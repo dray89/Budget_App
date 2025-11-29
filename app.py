@@ -27,7 +27,7 @@ class App:
         self.logger = AsyncLogger(
             app_name=ViewConstants.APP_NAME.value,
             log_level=logging.INFO,
-            enable_console=False
+            enable_console=False,
             enable_file=True,
             enable_json_format=False
         )

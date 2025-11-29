@@ -42,8 +42,9 @@ Sent from {ViewConstants.APP_NAME.value}
 class Assets(Enum):
     # Menu item text images
     WELCOME = "Assets/welcome_sidebar_text.png"
+    EXPENSES = "Assets/expenses_sidebar_text.png"
+    INCOME = "Assets/income_sidebar_text.png"
     DASHBOARD = "Assets/dashboard_sidebar_text.png"
-    TRANSACTIONS = "Assets/transactions_sidebar_text.png"
     PLAID = "Assets/plaid_sidebar_text.png"
     CONTACT = "Assets/contact_sidebar_text.png"
   

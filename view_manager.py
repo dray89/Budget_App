@@ -2,7 +2,8 @@ from typing import Dict, Any
 from welcome import GettingStarted
 from eula import Eula
 from dashboard import Dashboard
-from transactions import Transactions
+from income import Income
+from expenses import Expenses
 from plaid_view import PlaidView
 from cash_flow import CashFlow
 from mock_data_source import MockDataSource
@@ -28,7 +29,8 @@ class ViewManager:
         self.view_classes: Dict[str, Any] = {
             'Welcome': GettingStarted,
             'Dashboard': Dashboard,
-            'Transactions': Transactions,
+            'Income': Income,
+            'Expenses': Expenses,
             'Plaid': PlaidView,
             'Eula': Eula
         }
@@ -58,6 +60,22 @@ class ViewManager:
         elif view_name == 'Transactions':
             # Get recent transactions
             return self.data_source.get_transactions(days=90)
+        elif view_name == 'Expenses':
+            # Get actual expenses (negative amounts) and planned expenses
+            all_transactions = self.data_source.get_transactions(days=90)
+            actual_expenses = [t for t in all_transactions if t.get('amount', 0) < 0]
+            return {
+                'actual': actual_expenses,
+                'planned': []  # TODO: Add planned expenses from database
+            }
+        elif view_name == 'Income':
+            # Get actual income (positive amounts) and scheduled income
+            all_transactions = self.data_source.get_transactions(days=90)
+            actual_income = [t for t in all_transactions if t.get('amount', 0) > 0]
+            return {
+                'actual': actual_income,
+                'scheduled': []  # TODO: Add scheduled income from database
+            }
         elif view_name == 'Plaid':
             # Get connected accounts and status
             return {

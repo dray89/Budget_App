@@ -93,13 +93,18 @@ class Transactions:
         x = ViewConstants.CARD_X.value + TransactionsConstants.START_X_OFFSET.value
         y = ViewConstants.CARD_Y.value + TransactionsConstants.TITLE_Y.value
 
-        self.text_renderer.draw_text(
+        self.text_renderer.get_font(
+            ViewConstants.FONT_TYPE.value,
+            TransactionsConstants.TITLE_SIZE.value
+        )
+
+        self.text_renderer.draw_text_over_image(
             TransactionsConstants.TITLE_TEXT.value,
             x,
             y,
-            TransactionsConstants.TITLE_SIZE.value,
-            TransactionsConstants.TEXT_PRIMARY.value,
-            letter_spacing=TransactionsConstants.TITLE_LETTER_SPACING.value
+            ViewConstants.WINDOW_WIDTH.value,
+            ViewConstants.WINDOW_HEIGHT.value,
+            TransactionsConstants.TEXT_PRIMARY.value
         )
 
     def draw_header(self):
@@ -119,30 +124,38 @@ class Transactions:
         # Column headers
         padding = TransactionsConstants.ROW_PADDING.value
 
+        self.text_renderer.get_font(
+            ViewConstants.FONT_TYPE.value,
+            TransactionsConstants.HEADER_SIZE.value
+        )
+
         # Date header
-        self.text_renderer.draw_text(
+        self.text_renderer.draw_text_over_image(
             "Date",
             x + padding,
             y + padding,
-            TransactionsConstants.HEADER_SIZE.value,
+            ViewConstants.WINDOW_WIDTH.value,
+            ViewConstants.WINDOW_HEIGHT.value,
             TransactionsConstants.TEXT_SECONDARY.value
         )
 
         # Description header
-        self.text_renderer.draw_text(
+        self.text_renderer.draw_text_over_image(
             "Description",
             x + TransactionsConstants.DATE_COLUMN_WIDTH.value + padding,
             y + padding,
-            TransactionsConstants.HEADER_SIZE.value,
+            ViewConstants.WINDOW_WIDTH.value,
+            ViewConstants.WINDOW_HEIGHT.value,
             TransactionsConstants.TEXT_SECONDARY.value
         )
 
         # Amount header
-        self.text_renderer.draw_text(
+        self.text_renderer.draw_text_over_image(
             "Amount",
             x + TransactionsConstants.DATE_COLUMN_WIDTH.value + TransactionsConstants.DESCRIPTION_COLUMN_WIDTH.value + padding,
             y + padding,
-            TransactionsConstants.HEADER_SIZE.value,
+            ViewConstants.WINDOW_WIDTH.value,
+            ViewConstants.WINDOW_HEIGHT.value,
             TransactionsConstants.TEXT_SECONDARY.value
         )
 
@@ -172,21 +185,34 @@ class Transactions:
         if hasattr(date_str, 'strftime'):
             date_str = date_str.strftime('%Y-%m-%d')
 
-        self.text_renderer.draw_text(
+        self.text_renderer.get_font(
+            ViewConstants.FONT_TYPE.value,
+            TransactionsConstants.DATE_SIZE.value
+        )
+
+        self.text_renderer.draw_text_over_image(
             str(date_str),
             x + padding,
             y + padding,
-            TransactionsConstants.DATE_SIZE.value,
+            ViewConstants.WINDOW_WIDTH.value,
+            ViewConstants.WINDOW_HEIGHT.value,
             TransactionsConstants.TEXT_SECONDARY.value
         )
 
         # Description
         description = transaction.get('description', transaction.get('name', 'Unknown'))
-        self.text_renderer.draw_text(
+
+        self.text_renderer.get_font(
+            ViewConstants.FONT_TYPE.value,
+            TransactionsConstants.CELL_SIZE.value
+        )
+
+        self.text_renderer.draw_text_over_image(
             str(description)[:40],  # Truncate long descriptions
             x + TransactionsConstants.DATE_COLUMN_WIDTH.value + padding,
             y + padding,
-            TransactionsConstants.CELL_SIZE.value,
+            ViewConstants.WINDOW_WIDTH.value,
+            ViewConstants.WINDOW_HEIGHT.value,
             TransactionsConstants.TEXT_PRIMARY.value
         )
 
@@ -199,11 +225,12 @@ class Transactions:
         else:
             amount_str = f"+{amount_str}"
 
-        self.text_renderer.draw_text(
+        self.text_renderer.draw_text_over_image(
             amount_str,
             x + TransactionsConstants.DATE_COLUMN_WIDTH.value + TransactionsConstants.DESCRIPTION_COLUMN_WIDTH.value + padding,
             y + padding,
-            TransactionsConstants.CELL_SIZE.value,
+            ViewConstants.WINDOW_WIDTH.value,
+            ViewConstants.WINDOW_HEIGHT.value,
             amount_color
         )
 

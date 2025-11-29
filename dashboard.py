@@ -90,13 +90,19 @@ class Dashboard:
         x = ViewConstants.CARD_X.value + DashboardConstants.START_X_OFFSET.value
         y = ViewConstants.CARD_Y.value + DashboardConstants.TITLE_Y.value
 
-        self.text_renderer.draw_text(
+        # Set font size for title
+        self.text_renderer.get_font(
+            ViewConstants.FONT_TYPE.value,
+            DashboardConstants.TITLE_SIZE.value
+        )
+
+        self.text_renderer.draw_text_over_image(
             DashboardConstants.TITLE_TEXT.value,
             x,
             y,
-            DashboardConstants.TITLE_SIZE.value,
-            DashboardConstants.TEXT_PRIMARY.value,
-            letter_spacing=DashboardConstants.TITLE_LETTER_SPACING.value
+            ViewConstants.WINDOW_WIDTH.value,
+            ViewConstants.WINDOW_HEIGHT.value,
+            DashboardConstants.TEXT_PRIMARY.value
         )
 
     def draw_metric_card(self, x: float, y: float, label: str, value: str, color: tuple):
@@ -132,11 +138,17 @@ class Dashboard:
         label_x = x + DashboardConstants.CARD_PADDING.value
         label_y = y + DashboardConstants.METRIC_LABEL_Y_OFFSET.value
 
-        self.text_renderer.draw_text(
+        self.text_renderer.get_font(
+            ViewConstants.FONT_TYPE.value,
+            DashboardConstants.METRIC_LABEL_SIZE.value
+        )
+
+        self.text_renderer.draw_text_over_image(
             label,
             label_x,
             label_y,
-            DashboardConstants.METRIC_LABEL_SIZE.value,
+            ViewConstants.WINDOW_WIDTH.value,
+            ViewConstants.WINDOW_HEIGHT.value,
             DashboardConstants.TEXT_SECONDARY.value
         )
 
@@ -144,11 +156,17 @@ class Dashboard:
         value_x = x + DashboardConstants.CARD_PADDING.value
         value_y = y + DashboardConstants.METRIC_VALUE_Y_OFFSET.value
 
-        self.text_renderer.draw_text(
+        self.text_renderer.get_font(
+            ViewConstants.FONT_TYPE.value,
+            DashboardConstants.METRIC_VALUE_SIZE.value
+        )
+
+        self.text_renderer.draw_text_over_image(
             value,
             value_x,
             value_y,
-            DashboardConstants.METRIC_VALUE_SIZE.value,
+            ViewConstants.WINDOW_WIDTH.value,
+            ViewConstants.WINDOW_HEIGHT.value,
             color
         )
 

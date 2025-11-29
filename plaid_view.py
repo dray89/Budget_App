@@ -37,6 +37,9 @@ class PlaidConstants(Enum):
     ACCOUNT_CARD_WIDTH = 640
     ACCOUNT_CARD_HEIGHT = 70
     ACCOUNT_CARD_RADIUS = 8
+    ACCOUNT_INSTITUTION_SIZE = 16
+    ACCOUNT_NAME_SIZE = 14
+    ACCOUNT_STATUS_SIZE = 12
 
     # Button
     CONNECT_BTN_Y = 450
@@ -113,13 +116,18 @@ class PlaidView:
         x = ViewConstants.CARD_X.value + PlaidConstants.START_X_OFFSET.value
         y = ViewConstants.CARD_Y.value + PlaidConstants.TITLE_Y.value
 
-        self.text_renderer.draw_text(
+        self.text_renderer.get_font(
+            ViewConstants.FONT_TYPE.value,
+            PlaidConstants.TITLE_SIZE.value
+        )
+
+        self.text_renderer.draw_text_over_image(
             PlaidConstants.TITLE_TEXT.value,
             x,
             y,
-            PlaidConstants.TITLE_SIZE.value,
-            PlaidConstants.TEXT_PRIMARY.value,
-            letter_spacing=PlaidConstants.TITLE_LETTER_SPACING.value
+            ViewConstants.WINDOW_WIDTH.value,
+            ViewConstants.WINDOW_HEIGHT.value,
+            PlaidConstants.TEXT_PRIMARY.value
         )
 
     def draw_instructions(self):
@@ -127,11 +135,17 @@ class PlaidView:
         x = ViewConstants.CARD_X.value + PlaidConstants.START_X_OFFSET.value
         y = ViewConstants.CARD_Y.value + PlaidConstants.INSTRUCTIONS_Y.value
 
-        self.text_renderer.draw_text(
+        self.text_renderer.get_font(
+            ViewConstants.FONT_TYPE.value,
+            PlaidConstants.INSTRUCTIONS_SIZE.value
+        )
+
+        self.text_renderer.draw_text_over_image(
             PlaidConstants.INSTRUCTIONS_TEXT.value,
             x,
             y,
-            PlaidConstants.INSTRUCTIONS_SIZE.value,
+            ViewConstants.WINDOW_WIDTH.value,
+            ViewConstants.WINDOW_HEIGHT.value,
             PlaidConstants.TEXT_SECONDARY.value
         )
 
@@ -140,11 +154,17 @@ class PlaidView:
         x = ViewConstants.CARD_X.value + PlaidConstants.START_X_OFFSET.value
         y = ViewConstants.CARD_Y.value + PlaidConstants.ACCOUNTS_TITLE_Y.value
 
-        self.text_renderer.draw_text(
+        self.text_renderer.get_font(
+            ViewConstants.FONT_TYPE.value,
+            PlaidConstants.ACCOUNTS_TITLE_SIZE.value
+        )
+
+        self.text_renderer.draw_text_over_image(
             PlaidConstants.ACCOUNTS_TITLE_TEXT.value,
             x,
             y,
-            PlaidConstants.ACCOUNTS_TITLE_SIZE.value,
+            ViewConstants.WINDOW_WIDTH.value,
+            ViewConstants.WINDOW_HEIGHT.value,
             PlaidConstants.TEXT_PRIMARY.value
         )
 
@@ -169,11 +189,18 @@ class PlaidView:
 
         # Institution name
         institution = account.get('institution', 'Unknown Bank')
-        self.text_renderer.draw_text(
+
+        self.text_renderer.get_font(
+            ViewConstants.FONT_TYPE.value,
+            PlaidConstants.ACCOUNT_INSTITUTION_SIZE.value
+        )
+
+        self.text_renderer.draw_text_over_image(
             institution,
             x + padding,
             y + padding,
-            16,
+            ViewConstants.WINDOW_WIDTH.value,
+            ViewConstants.WINDOW_HEIGHT.value,
             PlaidConstants.TEXT_PRIMARY.value
         )
 
@@ -182,20 +209,32 @@ class PlaidView:
         account_mask = account.get('mask', '****')
         account_text = f"{account_name} ••{account_mask}"
 
-        self.text_renderer.draw_text(
+        self.text_renderer.get_font(
+            ViewConstants.FONT_TYPE.value,
+            PlaidConstants.ACCOUNT_NAME_SIZE.value
+        )
+
+        self.text_renderer.draw_text_over_image(
             account_text,
             x + padding,
             y + padding + 25,
-            14,
+            ViewConstants.WINDOW_WIDTH.value,
+            ViewConstants.WINDOW_HEIGHT.value,
             PlaidConstants.TEXT_SECONDARY.value
         )
 
         # Status
-        self.text_renderer.draw_text(
+        self.text_renderer.get_font(
+            ViewConstants.FONT_TYPE.value,
+            PlaidConstants.ACCOUNT_STATUS_SIZE.value
+        )
+
+        self.text_renderer.draw_text_over_image(
             "Connected",
             x + PlaidConstants.ACCOUNT_CARD_WIDTH.value - 100,
             y + padding + 10,
-            12,
+            ViewConstants.WINDOW_WIDTH.value,
+            ViewConstants.WINDOW_HEIGHT.value,
             PlaidConstants.TEXT_SUCCESS.value
         )
 
@@ -207,11 +246,18 @@ class PlaidView:
         if not accounts:
             # Show "no accounts" message
             x = ViewConstants.CARD_X.value + PlaidConstants.START_X_OFFSET.value
-            self.text_renderer.draw_text(
+
+            self.text_renderer.get_font(
+                ViewConstants.FONT_TYPE.value,
+                PlaidConstants.INSTRUCTIONS_SIZE.value
+            )
+
+            self.text_renderer.draw_text_over_image(
                 "No accounts connected yet.",
                 x,
                 start_y,
-                PlaidConstants.INSTRUCTIONS_SIZE.value,
+                ViewConstants.WINDOW_WIDTH.value,
+                ViewConstants.WINDOW_HEIGHT.value,
                 PlaidConstants.TEXT_SECONDARY.value
             )
             return
@@ -238,11 +284,17 @@ class PlaidView:
         text_x = self.connect_btn_x + (PlaidConstants.CONNECT_BTN_WIDTH.value // 2) - 80  # Approximate center
         text_y = self.connect_btn_y + (PlaidConstants.CONNECT_BTN_HEIGHT.value // 2) - 7
 
-        self.text_renderer.draw_text(
+        self.text_renderer.get_font(
+            ViewConstants.FONT_TYPE.value,
+            PlaidConstants.CONNECT_BTN_TEXT_SIZE.value
+        )
+
+        self.text_renderer.draw_text_over_image(
             PlaidConstants.CONNECT_BTN_TEXT.value,
             text_x,
             text_y,
-            PlaidConstants.CONNECT_BTN_TEXT_SIZE.value,
+            ViewConstants.WINDOW_WIDTH.value,
+            ViewConstants.WINDOW_HEIGHT.value,
             PlaidConstants.BUTTON_TEXT.value
         )
 
@@ -255,11 +307,17 @@ class PlaidView:
         x = ViewConstants.CARD_X.value + PlaidConstants.START_X_OFFSET.value
         y = ViewConstants.CARD_Y.value + PlaidConstants.STATUS_MESSAGE_Y.value
 
-        self.text_renderer.draw_text(
+        self.text_renderer.get_font(
+            ViewConstants.FONT_TYPE.value,
+            PlaidConstants.STATUS_MESSAGE_SIZE.value
+        )
+
+        self.text_renderer.draw_text_over_image(
             status,
             x,
             y,
-            PlaidConstants.STATUS_MESSAGE_SIZE.value,
+            ViewConstants.WINDOW_WIDTH.value,
+            ViewConstants.WINDOW_HEIGHT.value,
             PlaidConstants.TEXT_SECONDARY.value
         )
 

@@ -124,16 +124,6 @@ class Dashboard:
             DashboardConstants.CARD_BG.value
         )
 
-        # Card border
-        draw_rect(
-            x,
-            y,
-            DashboardConstants.CARD_WIDTH.value,
-            DashboardConstants.CARD_HEIGHT.value,
-            DashboardConstants.CARD_BORDER.value,
-            filled=False
-        )
-
         # Metric label
         label_x = x + DashboardConstants.CARD_PADDING.value
         label_y = y + DashboardConstants.METRIC_LABEL_Y_OFFSET.value

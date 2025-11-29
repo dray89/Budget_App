@@ -1,120 +1,155 @@
-from datetime import datetime
-from typing import Optional
-from pathlib import Path
-import pandas as pd
+from datetime import datetime, timedelta
+from typing import List, Dict, Optional
 
 
 class CashFlow:
-    """Manages cash flow data from budget spreadsheet."""
+    """Calculation functions for budget app cash flow metrics."""
 
-    def __init__(self, excel_file: str = "budget.xlsx"):
-        """Initialize CashFlow with data from Excel file.
+    def __init__(self):
+        """Initialize CashFlow calculator."""
+        pass
 
-        Args:
-            excel_file: Path to the Excel budget file
-        """
-        self.excel_file = Path(excel_file)
-        self.data = None
-        self.load_data()
-
-    def load_data(self) -> None:
-        """Load data from Excel file into dataframe."""
-        try:
-            self.data = pd.read_excel(self.excel_file)
-        except FileNotFoundError as e:
-            raise FileNotFoundError(f"Excel file not found: {self.excel_file}") from e
-        except Exception as e:
-            raise Exception(f"Error loading Excel file: {e}") from e
-
-    def get_balance(self) -> Optional[float]:
-        """Get the most recent balance.
-
-        Returns:
-            Current balance or None if no data
-        """
-        if self.data is None or self.data.empty:
-            return None
-        return self.data['balance'].iloc[-1]
-
-    def get_total_income(self) -> Optional[float]:
-        """Get the most recent total income.
-
-        Returns:
-            Total income or None if no data
-        """
-        if self.data is None or self.data.empty:
-            return None
-        return self.data['total_income'].iloc[-1]
-
-    def get_income_last_30(self) -> Optional[float]:
-        """Get income from last 30 days.
-
-        Returns:
-            Income from last 30 days or None if no data
-        """
-        if self.data is None or self.data.empty:
-            return None
-        return self.data['Income Last 30'].iloc[-1]
-
-    def get_expense_last_30(self) -> Optional[float]:
-        """Get expenses from last 30 days.
-
-        Returns:
-            Expenses from last 30 days or None if no data
-        """
-        if self.data is None or self.data.empty:
-            return None
-        return self.data['Expense Last 30'].iloc[-1]
-
-    def get_average_daily_income(self) -> Optional[float]:
-        """Get average daily income.
-
-        Returns:
-            Average daily income or None if no data
-        """
-        if self.data is None or self.data.empty:
-            return None
-        return self.data['Average Daily Income'].iloc[-1]
-
-    def get_average_daily_expense(self) -> Optional[float]:
-        """Get average daily expense.
-
-        Returns:
-            Average daily expense or None if no data
-        """
-        if self.data is None or self.data.empty:
-            return None
-        return self.data['Average Daily Expense '].iloc[-1]
-
-    def get_data_by_date_range(self, start_date: datetime, end_date: datetime) -> pd.DataFrame:
-        """Get data within a specific date range.
+    def calculate_balance(self, transactions: List[Dict]) -> float:
+        """Calculate current balance from transactions.
 
         Args:
-            start_date: Start date for filtering
-            end_date: End date for filtering
+            transactions: List of transaction dicts with 'amount' key
 
         Returns:
-            Filtered dataframe
+            Current balance
         """
-        if self.data is None or self.data.empty:
-            return pd.DataFrame()
+        return sum(t.get('amount', 0) for t in transactions)
 
-        # Convert Date Available column to datetime if not already
-        date_col = pd.to_datetime(self.data['Date Available '])
-        mask = (date_col >= start_date) & (date_col <= end_date)
-        return self.data[mask]
+    def calculate_total_income(self, transactions: List[Dict]) -> float:
+        """Calculate total income from all transactions.
 
-    def get_summary(self) -> dict:
-        """Get summary of current cash flow metrics.
+        Args:
+            transactions: List of transaction dicts with 'amount' key
 
         Returns:
-            Dictionary with key metrics
+            Total income (sum of positive amounts)
         """
+        return sum(t.get('amount', 0) for t in transactions if t.get('amount', 0) > 0)
+
+    def calculate_total_expenses(self, transactions: List[Dict]) -> float:
+        """Calculate total expenses from all transactions.
+
+        Args:
+            transactions: List of transaction dicts with 'amount' key
+
+        Returns:
+            Total expenses (sum of negative amounts, as positive number)
+        """
+        return abs(sum(t.get('amount', 0) for t in transactions if t.get('amount', 0) < 0))
+
+    def calculate_income_last_n_days(self, transactions: List[Dict], days: int = 30) -> float:
+        """Calculate income for last N days.
+
+        Args:
+            transactions: List of transaction dicts with 'amount' and 'date' keys
+            days: Number of days to look back
+
+        Returns:
+            Income for last N days
+        """
+        cutoff_date = datetime.now() - timedelta(days=days)
+        recent_transactions = [
+            t for t in transactions
+            if t.get('date') and t['date'] >= cutoff_date and t.get('amount', 0) > 0
+        ]
+        return sum(t.get('amount', 0) for t in recent_transactions)
+
+    def calculate_expense_last_n_days(self, transactions: List[Dict], days: int = 30) -> float:
+        """Calculate expenses for last N days.
+
+        Args:
+            transactions: List of transaction dicts with 'amount' and 'date' keys
+            days: Number of days to look back
+
+        Returns:
+            Expenses for last N days (as positive number)
+        """
+        cutoff_date = datetime.now() - timedelta(days=days)
+        recent_transactions = [
+            t for t in transactions
+            if t.get('date') and t['date'] >= cutoff_date and t.get('amount', 0) < 0
+        ]
+        return abs(sum(t.get('amount', 0) for t in recent_transactions))
+
+    def calculate_average_daily_income(self, transactions: List[Dict], days: int = 30) -> float:
+        """Calculate average daily income.
+
+        Args:
+            transactions: List of transaction dicts with 'amount' and 'date' keys
+            days: Number of days to average over
+
+        Returns:
+            Average daily income
+        """
+        income = self.calculate_income_last_n_days(transactions, days)
+        return income / days if days > 0 else 0
+
+    def calculate_average_daily_expense(self, transactions: List[Dict], days: int = 30) -> float:
+        """Calculate average daily expense.
+
+        Args:
+            transactions: List of transaction dicts with 'amount' and 'date' keys
+            days: Number of days to average over
+
+        Returns:
+            Average daily expense
+        """
+        expense = self.calculate_expense_last_n_days(transactions, days)
+        return expense / days if days > 0 else 0
+
+    def calculate_net_last_n_days(self, transactions: List[Dict], days: int = 30) -> float:
+        """Calculate net cash flow for last N days.
+
+        Args:
+            transactions: List of transaction dicts with 'amount' and 'date' keys
+            days: Number of days to look back
+
+        Returns:
+            Net cash flow (income - expenses)
+        """
+        income = self.calculate_income_last_n_days(transactions, days)
+        expense = self.calculate_expense_last_n_days(transactions, days)
+        return income - expense
+
+    def calculate_running_total(self, transactions: List[Dict]) -> List[float]:
+        """Calculate running total for each transaction.
+
+        Args:
+            transactions: List of transaction dicts with 'amount' key
+
+        Returns:
+            List of running totals
+        """
+        running_total = 0
+        totals = []
+        for t in transactions:
+            running_total += t.get('amount', 0)
+            totals.append(running_total)
+        return totals
+
+    def calculate_summary(self, transactions: List[Dict]) -> Dict[str, float]:
+        """Calculate summary of all cash flow metrics.
+
+        Args:
+            transactions: List of transaction dicts with 'amount' and 'date' keys
+
+        Returns:
+            Dictionary with all calculated metrics
+        """
+        balance = self.calculate_balance(transactions)
         return {
-            'balance': self.get_balance(),
-            'total_income': self.get_total_income(),
-            'income_last_30': self.get_income_last_30(),
-            'expense_last_30': self.get_expense_last_30(),
-            'avg_daily_income': self.get_average_daily_income(),
-            'avg_daily_expense': self.get_average_daily_expense()
+            'balance': balance,
+            'total_income': self.calculate_total_income(transactions),
+            'total_expenses': self.calculate_total_expenses(transactions),
+            'income_last_30': self.calculate_income_last_n_days(transactions, 30),
+            'expense_last_30': self.calculate_expense_last_n_days(transactions, 30),
+            'net_last_30': self.calculate_net_last_n_days(transactions, 30),
+            'avg_daily_income': self.calculate_average_daily_income(transactions, 30),
+            'avg_daily_expense': self.calculate_average_daily_expense(transactions, 30),
+            'amount_transferable': self.calculate_amount_transferable(balance)
         }

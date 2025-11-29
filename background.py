@@ -3,7 +3,6 @@ import gl_wrapper as gl
 from helpers import draw_texture, draw_card_with_shadow, resource_path
 from menu import MenuConstants
 from gui import AppWindowConstants
-from text_cutout_effect import TextCutoutEffect
 from PIL import Image
 
 class BackgroundConstants(Enum):
@@ -54,15 +53,6 @@ class Background:
             raise FileNotFoundError(f"Background image not found: {background_image}") from e
         except Exception as e:
             raise RuntimeError(f"Failed to load background texture from {background_image}") from e
-
-        # Initialize text cutout effect
-        self.cutout_effect = TextCutoutEffect(
-            background_texture_id=self.texture_id,
-            bg_x=BackgroundConstants.SIDEBAR_WIDTH.value,
-            bg_y=0,
-            bg_width=BackgroundConstants.BG_WIDTH.value,
-            bg_height=BackgroundConstants.WINDOW_HEIGHT.value
-        )
 
     def draw(self):
         """Draw the background texture and white card."""

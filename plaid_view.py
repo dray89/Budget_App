@@ -1,0 +1,338 @@
+from enum import Enum
+from render_text import TextRenderer
+from helpers import draw_rect, resource_path
+from view_constants import ViewConstants
+import gl_wrapper as gl
+
+
+class PlaidConstants(Enum):
+    """Plaid connection screen configuration constants."""
+
+    # Layout positioning
+    START_X_OFFSET = 60
+    CONTENT_WIDTH = 640
+
+    # Title
+    TITLE_Y = 40
+    TITLE_SIZE = 32
+    TITLE_THICKNESS = 1
+    TITLE_LETTER_SPACING = 1
+    TITLE_TEXT = "Connect Bank Account"
+
+    # Instructions
+    INSTRUCTIONS_Y = 100
+    INSTRUCTIONS_SIZE = 14
+    INSTRUCTIONS_TEXT = "Link your bank account to automatically sync transactions and balances."
+
+    # Connected accounts section
+    ACCOUNTS_TITLE_Y = 160
+    ACCOUNTS_TITLE_SIZE = 18
+    ACCOUNTS_TITLE_TEXT = "Connected Accounts"
+
+    ACCOUNTS_LIST_START_Y = 200
+    ACCOUNT_ROW_HEIGHT = 80
+    ACCOUNT_ROW_PADDING = 15
+
+    # Account card
+    ACCOUNT_CARD_WIDTH = 640
+    ACCOUNT_CARD_HEIGHT = 70
+    ACCOUNT_CARD_RADIUS = 8
+
+    # Button
+    CONNECT_BTN_Y = 450
+    CONNECT_BTN_WIDTH = 200
+    CONNECT_BTN_HEIGHT = 50
+    CONNECT_BTN_RADIUS = 8
+    CONNECT_BTN_TEXT = "Connect New Account"
+    CONNECT_BTN_TEXT_SIZE = 14
+
+    # Colors
+    TEXT_PRIMARY = (45, 55, 72, 255)
+    TEXT_SECONDARY = (113, 128, 150, 255)
+    TEXT_SUCCESS = (34, 139, 34, 255)
+    BUTTON_BG = (21, 101, 192, 255)
+    BUTTON_TEXT = (255, 255, 255, 255)
+    BUTTON_HOVER = (30, 120, 220, 255)
+    ACCOUNT_CARD_BG = (0.98, 0.98, 0.98, 1)
+    CARD_BORDER = (0.9, 0.9, 0.9, 1)
+
+    # Back button
+    BACK_BTN_X_OFFSET = 20
+    BACK_BTN_Y_OFFSET = 20
+    BACK_BTN_WIDTH = 80
+    BACK_BTN_HEIGHT = 75
+    BACK_BTN_ICON = "Assets/arrow_right.png"
+    BACK_BTN_DEST = "Welcome"
+
+    # Status messages
+    STATUS_MESSAGE_Y = 550
+    STATUS_MESSAGE_SIZE = 12
+
+
+class PlaidView:
+    """Plaid connection view for linking bank accounts."""
+
+    def __init__(self, data=None, background=None):
+        """Initialize the Plaid view.
+
+        Args:
+            data: Dictionary containing connected accounts and status
+            background: The shared Background instance for text cutout effects
+        """
+        self.background = background
+        self.text_renderer = TextRenderer()
+        self.data = data or {'accounts': [], 'status': ''}
+        self.hover_connect_btn = False
+
+        # Load back button
+        self.back_btn_texture = gl.load_texture(
+            resource_path(PlaidConstants.BACK_BTN_ICON.value),
+            transpose=True
+        )
+        self.back_btn_x = ViewConstants.SIDEBAR_WIDTH.value + PlaidConstants.BACK_BTN_X_OFFSET.value
+        self.back_btn_y = PlaidConstants.BACK_BTN_Y_OFFSET.value
+
+        # Connect button bounds
+        self.connect_btn_x = ViewConstants.CARD_X.value + PlaidConstants.START_X_OFFSET.value
+        self.connect_btn_y = ViewConstants.CARD_Y.value + PlaidConstants.CONNECT_BTN_Y.value
+
+    def get_data(self):
+        """Get current Plaid data."""
+        return self.data
+
+    def update_data(self, data: dict):
+        """Update Plaid connection data.
+
+        Args:
+            data: Dictionary containing accounts and status
+        """
+        self.data = data
+
+    def draw_title(self):
+        """Draw the title."""
+        x = ViewConstants.CARD_X.value + PlaidConstants.START_X_OFFSET.value
+        y = ViewConstants.CARD_Y.value + PlaidConstants.TITLE_Y.value
+
+        self.text_renderer.draw_text(
+            PlaidConstants.TITLE_TEXT.value,
+            x,
+            y,
+            PlaidConstants.TITLE_SIZE.value,
+            PlaidConstants.TEXT_PRIMARY.value,
+            letter_spacing=PlaidConstants.TITLE_LETTER_SPACING.value
+        )
+
+    def draw_instructions(self):
+        """Draw instruction text."""
+        x = ViewConstants.CARD_X.value + PlaidConstants.START_X_OFFSET.value
+        y = ViewConstants.CARD_Y.value + PlaidConstants.INSTRUCTIONS_Y.value
+
+        self.text_renderer.draw_text(
+            PlaidConstants.INSTRUCTIONS_TEXT.value,
+            x,
+            y,
+            PlaidConstants.INSTRUCTIONS_SIZE.value,
+            PlaidConstants.TEXT_SECONDARY.value
+        )
+
+    def draw_accounts_section_title(self):
+        """Draw connected accounts section title."""
+        x = ViewConstants.CARD_X.value + PlaidConstants.START_X_OFFSET.value
+        y = ViewConstants.CARD_Y.value + PlaidConstants.ACCOUNTS_TITLE_Y.value
+
+        self.text_renderer.draw_text(
+            PlaidConstants.ACCOUNTS_TITLE_TEXT.value,
+            x,
+            y,
+            PlaidConstants.ACCOUNTS_TITLE_SIZE.value,
+            PlaidConstants.TEXT_PRIMARY.value
+        )
+
+    def draw_account_card(self, account: dict, y: float):
+        """Draw a single connected account card.
+
+        Args:
+            account: Account dictionary with name and institution
+            y: Y position for the card
+        """
+        x = ViewConstants.CARD_X.value + PlaidConstants.START_X_OFFSET.value
+        padding = PlaidConstants.ACCOUNT_ROW_PADDING.value
+
+        # Card background
+        draw_rect(
+            x,
+            y,
+            PlaidConstants.ACCOUNT_CARD_WIDTH.value,
+            PlaidConstants.ACCOUNT_CARD_HEIGHT.value,
+            PlaidConstants.ACCOUNT_CARD_BG.value
+        )
+
+        # Institution name
+        institution = account.get('institution', 'Unknown Bank')
+        self.text_renderer.draw_text(
+            institution,
+            x + padding,
+            y + padding,
+            16,
+            PlaidConstants.TEXT_PRIMARY.value
+        )
+
+        # Account name and mask
+        account_name = account.get('name', 'Checking')
+        account_mask = account.get('mask', '****')
+        account_text = f"{account_name} ••{account_mask}"
+
+        self.text_renderer.draw_text(
+            account_text,
+            x + padding,
+            y + padding + 25,
+            14,
+            PlaidConstants.TEXT_SECONDARY.value
+        )
+
+        # Status
+        self.text_renderer.draw_text(
+            "Connected",
+            x + PlaidConstants.ACCOUNT_CARD_WIDTH.value - 100,
+            y + padding + 10,
+            12,
+            PlaidConstants.TEXT_SUCCESS.value
+        )
+
+    def draw_connected_accounts(self):
+        """Draw all connected account cards."""
+        accounts = self.data.get('accounts', [])
+        start_y = ViewConstants.CARD_Y.value + PlaidConstants.ACCOUNTS_LIST_START_Y.value
+
+        if not accounts:
+            # Show "no accounts" message
+            x = ViewConstants.CARD_X.value + PlaidConstants.START_X_OFFSET.value
+            self.text_renderer.draw_text(
+                "No accounts connected yet.",
+                x,
+                start_y,
+                PlaidConstants.INSTRUCTIONS_SIZE.value,
+                PlaidConstants.TEXT_SECONDARY.value
+            )
+            return
+
+        for idx, account in enumerate(accounts):
+            card_y = start_y + (idx * PlaidConstants.ACCOUNT_ROW_HEIGHT.value)
+            self.draw_account_card(account, card_y)
+
+    def draw_connect_button(self):
+        """Draw the connect new account button."""
+        # Button background
+        btn_color = PlaidConstants.BUTTON_HOVER.value if self.hover_connect_btn else PlaidConstants.BUTTON_BG.value
+        btn_color_normalized = tuple(c / 255 if c > 1 else c for c in btn_color)
+
+        draw_rect(
+            self.connect_btn_x,
+            self.connect_btn_y,
+            PlaidConstants.CONNECT_BTN_WIDTH.value,
+            PlaidConstants.CONNECT_BTN_HEIGHT.value,
+            btn_color_normalized
+        )
+
+        # Button text
+        text_x = self.connect_btn_x + (PlaidConstants.CONNECT_BTN_WIDTH.value // 2) - 80  # Approximate center
+        text_y = self.connect_btn_y + (PlaidConstants.CONNECT_BTN_HEIGHT.value // 2) - 7
+
+        self.text_renderer.draw_text(
+            PlaidConstants.CONNECT_BTN_TEXT.value,
+            text_x,
+            text_y,
+            PlaidConstants.CONNECT_BTN_TEXT_SIZE.value,
+            PlaidConstants.BUTTON_TEXT.value
+        )
+
+    def draw_status_message(self):
+        """Draw status message if any."""
+        status = self.data.get('status', '')
+        if not status:
+            return
+
+        x = ViewConstants.CARD_X.value + PlaidConstants.START_X_OFFSET.value
+        y = ViewConstants.CARD_Y.value + PlaidConstants.STATUS_MESSAGE_Y.value
+
+        self.text_renderer.draw_text(
+            status,
+            x,
+            y,
+            PlaidConstants.STATUS_MESSAGE_SIZE.value,
+            PlaidConstants.TEXT_SECONDARY.value
+        )
+
+    def draw_back_button(self):
+        """Draw the back button."""
+        from helpers import draw_texture
+        draw_texture(
+            self.back_btn_texture[0],
+            self.back_btn_x,
+            self.back_btn_y,
+            PlaidConstants.BACK_BTN_WIDTH.value,
+            PlaidConstants.BACK_BTN_HEIGHT.value
+        )
+
+    def draw(self):
+        """Draw the Plaid connection view."""
+        self.draw_back_button()
+        self.draw_title()
+        self.draw_instructions()
+        self.draw_accounts_section_title()
+        self.draw_connected_accounts()
+        self.draw_connect_button()
+        self.draw_status_message()
+
+    def get_content_height(self) -> float:
+        """Calculate total content height for scrolling.
+
+        Returns:
+            Total height of content
+        """
+        accounts = self.data.get('accounts', [])
+        return (
+            PlaidConstants.ACCOUNTS_LIST_START_Y.value +
+            (len(accounts) * PlaidConstants.ACCOUNT_ROW_HEIGHT.value) +
+            200  # Space for button and status
+        )
+
+    def handle_click(self, x: float, y: float) -> str:
+        """Handle mouse clicks.
+
+        Args:
+            x: Mouse X position
+            y: Mouse Y position
+
+        Returns:
+            View name to switch to, or None
+        """
+        # Check back button click
+        if (self.back_btn_x <= x <= self.back_btn_x + PlaidConstants.BACK_BTN_WIDTH.value and
+            self.back_btn_y <= y <= self.back_btn_y + PlaidConstants.BACK_BTN_HEIGHT.value):
+            return PlaidConstants.BACK_BTN_DEST.value
+
+        # Check connect button click
+        if (self.connect_btn_x <= x <= self.connect_btn_x + PlaidConstants.CONNECT_BTN_WIDTH.value and
+            self.connect_btn_y <= y <= self.connect_btn_y + PlaidConstants.CONNECT_BTN_HEIGHT.value):
+            # TODO: Trigger Plaid Link flow
+            self.data['status'] = "Opening Plaid Link..."
+            return None
+
+        return None
+
+    def handle_mouse_move(self, x: float, y: float):
+        """Handle mouse movement for hover effects."""
+        # Check if hovering over connect button
+        self.hover_connect_btn = (
+            self.connect_btn_x <= x <= self.connect_btn_x + PlaidConstants.CONNECT_BTN_WIDTH.value and
+            self.connect_btn_y <= y <= self.connect_btn_y + PlaidConstants.CONNECT_BTN_HEIGHT.value
+        )
+
+    def handle_scroll(self, yoffset: float):
+        """Handle scroll events."""
+        pass
+
+    def handle_key(self, key, scancode, action, mods, window=None):
+        """Handle keyboard input."""
+        pass

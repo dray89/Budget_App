@@ -7,8 +7,8 @@ class ViewConstants(Enum):
     APP_NAME = "Spend-aholic"
 
     # Window dimensions (source of truth)
-    WINDOW_WIDTH = 900
-    WINDOW_HEIGHT = 700
+    WINDOW_WIDTH = 1024
+    WINDOW_HEIGHT = 768
     SIDEBAR_WIDTH = 160
 
     # Layout calculations

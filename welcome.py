@@ -190,7 +190,7 @@ class GettingStarted:
         start_x = ViewConstants.CARD_X.value + (ViewConstants.CARD_WIDTH.value - full_width) // 2
         eula_y = ViewConstants.CARD_Y.value + WelcomeConstants.EULA_Y_OFFSET.value
 
-        # Draw "By using Tide Sort, you agree to the " as texture
+        # Draw "By using Spend-aholic, you agree to the " as texture
         draw_texture(
             self.eula_1[0],
             start_x,

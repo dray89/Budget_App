@@ -1,9 +1,9 @@
 from typing import Dict, Any
 from welcome import GettingStarted
-from organizer import FolderOrganizer
-from history import History
-from preview import Preview
 from eula import Eula
+from dashboard import Dashboard
+from transactions import Transactions
+from plaid_view import PlaidView
 
 class ViewManager:
     """Manages switching between different views (screens) in the app."""
@@ -21,9 +21,9 @@ class ViewManager:
         # Create all view instances (pass background to each)
         self.view_classes: Dict[str, Any] = {
             'Welcome': GettingStarted,
-            'Organizer': FolderOrganizer,
-            'History': History,
-            'Summary': Preview,
+            'Dashboard': Dashboard,
+            'Transactions': Transactions,
+            'Plaid': PlaidView,
             'Eula': Eula
         }
 

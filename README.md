@@ -1,6 +1,6 @@
-# Budget App
+# Spend-aholic
 
-A cash flow calculation system for budget applications with Plaid API integration.
+A cash flow management application with Plaid API integration and modern UI.
 
 ## Features
 
@@ -17,9 +17,25 @@ A cash flow calculation system for budget applications with Plaid API integratio
 
 ## Files
 
+### Core Logic
 - `cash_flow.py`: CashFlow class with calculation functions
 - `plaid_client.py`: PlaidClient class for Plaid API integration
 - `budget.xlsx`: Sample budget spreadsheet
+
+### UI Components
+- `view_constants.py`: UI constants and configuration
+- `view_manager.py`: View management system
+- `background.py`: Background rendering
+- `gl_wrapper.py`: OpenGL wrapper utilities
+- `glfw_wrapper.py`: GLFW window wrapper
+- `gui.py`: GUI components
+- `icon.py`: Application icon handling
+- `render_text.py`: Text rendering system
+- `scrollbar.py`: Scrollbar component
+- `welcome.py`: Welcome screen view
+- `menu.py`: Menu view
+- `helpers.py`: Helper utilities
+- `Assets/`: UI assets directory
 
 ## Usage
 

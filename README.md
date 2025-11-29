@@ -33,9 +33,14 @@ A cash flow management application with Plaid API integration and modern UI.
 - `render_text.py`: Text rendering system
 - `scrollbar.py`: Scrollbar component
 - `welcome.py`: Welcome screen view
-- `menu.py`: Menu view
+- `menu.py`: Sidebar menu navigation
+- `eula.py`: End User License Agreement view
+- `dashboard.py`: Dashboard view (to be restructured to Cash Flow)
+- `transactions.py`: Transactions view (to be split into Expenses/Income)
+- `plaid_view.py`: Plaid connection view (to be moved to Settings)
 - `helpers.py`: Helper utilities
 - `Assets/`: UI assets directory
+- `create_placeholders.py`: Script to generate placeholder images
 
 ## Usage
 
@@ -100,6 +105,26 @@ transactions = plaid.get_recent_transactions(access_token, days=30)
 
 - Python 3.x
 - requests
+- Pillow (for placeholder image generation)
+- PyOpenGL
+- glfw
+
+## Development
+
+### Generating Placeholder Images
+
+To regenerate placeholder images for new views:
+
+```bash
+python create_placeholders.py
+```
+
+This creates temporary sidebar text and icon images in the `Assets/` directory. Replace these with final branded assets when ready.
+
+### App Structure
+
+See `app_plan.md` for detailed architecture and feature specifications.
+See `todo.md` for current development tasks.
 
 ## Links
 

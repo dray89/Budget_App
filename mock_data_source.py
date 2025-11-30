@@ -3,6 +3,7 @@ from typing import List, Dict
 import random
 import pandas as pd
 import numpy as np
+from planned_expense_repository import PlannedExpenseRepository
 
 
 class MockDataSource:
@@ -13,8 +14,10 @@ class MockDataSource:
         self.sheets = sheets
         self.combined = self.read_excel(filepath, sheets[0])
         self.detailed_expenses = self.read_excel(filepath, sheets[1])
+        self.planned_expense_repo = PlannedExpenseRepository()
         self.income = self.income()
         self.expenses = self.expenses()
+        self.planned_expenses = self.planned_expense_repo.get_all(active_only=True)
 
     def read_excel(self, filepath, sheet_name):
         return pd.read_excel(filepath, sheet_name=sheet_name).to_dict()

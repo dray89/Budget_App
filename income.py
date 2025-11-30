@@ -3,6 +3,7 @@ from render_text import TextRenderer
 from helpers import draw_rect, resource_path
 from view_constants import ViewConstants
 import gl_wrapper as gl
+import numpy as np
 
 
 class IncomeConstants(Enum):
@@ -68,15 +69,18 @@ class IncomeConstants(Enum):
 class Income:
     """Income view showing actual and scheduled income."""
 
-    def __init__(self, data=None, background=None):
+    def __init__(self, income=None, expenses=None, background=None):
         """Initialize the income view.
 
         Args:
-            data: Dictionary with 'actual' and 'scheduled' income lists
+            income: Income data as numpy array
+            expenses: Expenses data as numpy array
             background: The shared Background instance for text cutout effects
         """
         self.background = background
         self.text_renderer = TextRenderer()
+        self.income = income if income is not None else np.array([])
+        self.expenses = expenses if expenses is not None else np.array([])
 
         if data is None:
             data = {'actual': [], 'scheduled': []}

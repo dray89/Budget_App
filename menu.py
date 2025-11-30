@@ -135,7 +135,7 @@ class Sidebar:
                 # Otherwise, switch to the view
                 self.active = name.lower()
                 if self.view_mgr:
-                    self.view_mgr.switch_to(name.capitalize())
+                    self.view_mgr.switch_to(name)
 
                 return True
 

@@ -48,7 +48,7 @@ class EulaConstants(Enum):
 class Eula:
     """EULA screen showing the End User License Agreement."""
 
-    def __init__(self, data=None, background=None):
+    def __init__(self, income=None, expenses=None, background=None):
         """Initialize the EULA screen.
 
         Parameters

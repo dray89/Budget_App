@@ -3,6 +3,7 @@ from render_text import TextRenderer
 from helpers import draw_rect, resource_path
 from view_constants import ViewConstants
 import gl_wrapper as gl
+import numpy as np
 
 
 class PlaidConstants(Enum):
@@ -75,15 +76,18 @@ class PlaidConstants(Enum):
 class PlaidView:
     """Plaid connection view for linking bank accounts."""
 
-    def __init__(self, data=None, background=None):
+    def __init__(self, income=None, expenses=None, background=None):
         """Initialize the Plaid view.
 
         Args:
-            data: Dictionary containing connected accounts and status
+            income: Income data as numpy array
+            expenses: Expenses data as numpy array
             background: The shared Background instance for text cutout effects
         """
         self.background = background
         self.text_renderer = TextRenderer()
+        self.income = income if income is not None else np.array([])
+        self.expenses = expenses if expenses is not None else np.array([])
         self.data = data or {'accounts': [], 'status': ''}
         self.hover_connect_btn = False
 

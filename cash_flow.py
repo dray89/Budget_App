@@ -129,7 +129,7 @@ class CashFlow:
             totals.append(running_total)
         return totals
 
-    def calculate_summary(self, transactions: List[Dict], days = 30) -> Dict[str, float]:
+    def calculate_summary(self, income, expenses, days = 30) -> Dict[str, float]:
         """Calculate summary of all cash flow metrics.
 
         Args:
@@ -138,15 +138,15 @@ class CashFlow:
         Returns:
             Dictionary with all calculated metrics
         """
-        balance = self.calculate_balance(transactions)
+        balance = self.calculate_balance(income, expenses)
         return {
             'balance': balance,
-            'total_income': self.calculate_total_income(transactions),
-            'total_expenses': self.calculate_total_expenses(transactions),
-            'income_last_30': self.calculate_income_last_n_days(transactions, days),
-            'expense_last_30': self.calculate_expense_last_n_days(transactions, days),
-            'net_last_30': self.calculate_net_last_n_days(transactions, days),
-            'avg_daily_income': self.calculate_average_daily_income(transactions, days),
-            'avg_daily_expense': self.calculate_average_daily_expense(transactions, days),
+            'total_income': self.calculate_total_income(income),
+            'total_expenses': self.calculate_total_expenses(expenses),
+            'income_last_30': self.calculate_income_last_n_days(income, days),
+            'expense_last_30': self.calculate_expense_last_n_days(expenses, days),
+            'net_last_30': self.calculate_net_last_n_days(income, expenses, days),
+            'avg_daily_income': self.calculate_average_daily_income(income, days),
+            'avg_daily_expense': self.calculate_average_daily_expense(expenses, days),
             'amount_transferable': self.calculate_amount_transferable(balance)
         }

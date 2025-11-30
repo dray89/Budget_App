@@ -3,6 +3,7 @@ from render_text import TextRenderer
 from helpers import draw_rect, resource_path
 from view_constants import ViewConstants
 import gl_wrapper as gl
+import numpy as np
 
 
 class ExpensesConstants(Enum):
@@ -68,21 +69,19 @@ class ExpensesConstants(Enum):
 class Expenses:
     """Expenses view showing actual and planned expenses."""
 
-    def __init__(self, data=None, background=None):
+    def __init__(self, income=None, expenses=None, background=None):
         """Initialize the expenses view.
 
         Args:
-            data: Dictionary with 'actual' and 'planned' expense lists
+            income: Income data as numpy array
+            expenses: Expenses data as numpy array
             background: The shared Background instance for text cutout effects
         """
         self.background = background
         self.text_renderer = TextRenderer()
-
-        if data is None:
-            data = {'actual': [], 'planned': []}
-
-        self.actual_expenses = data.get('actual', [])
-        self.planned_expenses = data.get('planned', [])
+        self.income = income if income is not None else np.array([])
+        self.expenses = expenses if expenses is not None else np.array([])
+        self.planned_expenses = None #Need to create logic to allow users to input planned expenses and store the information in a compliant way on their local computer. 
 
         # Load back button
         self.back_btn_texture = gl.load_texture(
@@ -94,19 +93,7 @@ class Expenses:
 
     def get_data(self):
         """Get current expenses data."""
-        return {
-            'actual': self.actual_expenses,
-            'planned': self.planned_expenses
-        }
-
-    def update_data(self, data: dict):
-        """Update expenses data.
-
-        Args:
-            data: Dictionary with 'actual' and 'planned' expense lists
-        """
-        self.actual_expenses = data.get('actual', [])
-        self.planned_expenses = data.get('planned', [])
+        return self.expenses
 
     def draw_title(self):
         """Draw the expenses title."""
@@ -236,7 +223,7 @@ class Expenses:
 
         # Draw up to MAX_ACTUAL_ROWS
         start_y = section_y + ExpensesConstants.LIST_START_OFFSET.value
-        expenses_to_show = self.actual_expenses[:ExpensesConstants.MAX_ACTUAL_ROWS.value]
+        expenses_to_show = self.expenses[:ExpensesConstants.MAX_ACTUAL_ROWS.value]
 
         for idx, expense in enumerate(expenses_to_show):
             row_y = start_y + (idx * ExpensesConstants.ROW_HEIGHT.value)
@@ -279,7 +266,7 @@ class Expenses:
         Returns:
             Total height of expenses content
         """
-        actual_count = min(len(self.actual_expenses), ExpensesConstants.MAX_ACTUAL_ROWS.value)
+        actual_count = min(len(self.expenses), ExpensesConstants.MAX_ACTUAL_ROWS.value)
         planned_count = min(len(self.planned_expenses), ExpensesConstants.MAX_PLANNED_ROWS.value)
 
         return (

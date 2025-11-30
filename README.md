@@ -20,6 +20,8 @@ A cash flow management application with Plaid API integration and modern UI.
 ### Core Logic
 - `cash_flow.py`: CashFlow class with calculation functions
 - `plaid_client.py`: PlaidClient class for Plaid API integration
+- `mock_data_source.py`: MockDataSource for testing with Excel data
+- `planned_expense_repository.py`: SQLite repository for user-entered planned expenses
 - `budget.xlsx`: Sample budget spreadsheet
 
 ### UI Components
@@ -101,6 +103,41 @@ balances = plaid.get_balance(access_token)
 transactions = plaid.get_recent_transactions(access_token, days=30)
 ```
 
+### Planned Expense Repository
+
+```python
+from planned_expense_repository import PlannedExpenseRepository, Recurrence
+
+# Initialize repository (uses AppData by default)
+repo = PlannedExpenseRepository()
+
+# Create a planned expense
+expense_id = repo.create(
+    description="Netflix Subscription",
+    amount=15.99,
+    category="Entertainment",
+    recurrence=Recurrence.MONTHLY.value,
+    start_date="2025-01-01",
+    tags=["streaming", "subscription"]
+)
+
+# Update an expense
+repo.update(expense_id, amount=17.99)
+
+# Get all active expenses
+expenses = repo.get_all(active_only=True)
+
+# Generate occurrences for date range
+occurrences = repo.generate_occurrences("2025-01-01", "2025-12-31")
+
+# Add/remove tags
+repo.add_tag(expense_id, "entertainment")
+repo.remove_tag(expense_id, "subscription")
+
+# Soft delete
+repo.delete(expense_id)
+```
+
 ## Requirements
 
 - Python 3.x
@@ -108,6 +145,9 @@ transactions = plaid.get_recent_transactions(access_token, days=30)
 - Pillow (for placeholder image generation)
 - PyOpenGL
 - glfw
+- pandas (for Excel data reading)
+- numpy (for data arrays)
+- openpyxl (for Excel file support)
 
 ## Development
 

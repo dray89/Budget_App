@@ -82,7 +82,7 @@ class ExpensesConstants(Enum):
 class Expenses:
     """Expenses view showing actual and planned expenses."""
 
-    def __init__(self, income=None, expenses=None, background=None):
+    def __init__(self, income=None, expenses=None, planned_expenses= None, background=None):
         """Initialize the expenses view.
 
         Args:
@@ -94,7 +94,7 @@ class Expenses:
         self.text_renderer = TextRenderer()
         self.income = income if income is not None else pd.DataFrame()
         self.expenses = expenses if expenses is not None else pd.DataFrame()
-        self.planned_expenses = expenses 
+        self.planned_expenses = planned_expenses
         self.start_y = ExpensesConstants.START_Y.value
 
         # Load back button

@@ -34,8 +34,11 @@ class ViewManager:
         self.data_source = data_source or MockDataSource()
         self.cash_flow = CashFlow()
         self.current_view_name: str = Views.WELCOME.name
-        self.views: Dict[str, Any] = {}        
+        self.views: Dict[str, Any] = {}
         self.view_classes = Views
+
+        # Initialize the welcome view
+        self.switch_to(Views.WELCOME.name)
 
     def switch_to(self, view_name: str) -> None:
         """Change which screen is showing.
@@ -50,7 +53,7 @@ class ViewManager:
 
         view = getattr(self.view_classes, view_name).value
 
-        self.views[view_name] = view(income=self.data_source.income, expenses=self.data_source.expenses, background=self.background)
+        self.views[view_name] = view(income=self.data_source.income, expenses=self.data_source.expenses, planned_expenses=self.data_source.planned_expenses, background=self.background)
         self.current_view_name = view_name
 
     def get_current_view(self) -> Any:
@@ -63,9 +66,5 @@ class ViewManager:
         """
         if not hasattr(self.view_classes, self.current_view_name):
             return 
-
-        if self.current_view_name not in self.views:
-            view = getattr(self.view_classes, self.current_view_name).value
-            self.views[self.current_view_name] = view(income=self.data_source.income, expenses=self.data_source.expenses, background=self.background)
 
         return self.views.get(self.current_view_name)

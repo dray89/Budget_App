@@ -92,8 +92,6 @@ class DataTableView:
         """
         return num_rows * row_height
 
-
-
     def filter_df_by_date(self, df, column):
         return df[df[column] <= self.today]
 
@@ -102,4 +100,7 @@ class DataTableView:
 
     def filter_df_by_zero(self, df, column):
         return df[df[column] != 0]
+
+    def filter_df_by_future_dates(self, df, column):
+        return  df[df[column] >= self.today]
 

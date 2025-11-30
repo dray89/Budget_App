@@ -206,7 +206,11 @@ class Income(DataTableView):
         self.draw_section_header(IncomeConstants.SCHEDULED_SECTION_TEXT.value, section_y)
 
         self.start_y = section_y + IncomeConstants.LIST_START_OFFSET.value
-        income_to_show = self.income.head(IncomeConstants.MAX_SCHEDULED_ROWS.value)
+
+        filtered_income = self.filter_dataframe_by_na(self.income, ColumnNames.INCOME_AMOUNT.value)
+        filtered_income = self.filter_df_by_zero(filtered_income, ColumnNames.INCOME_AMOUNT.value)
+        filtered_income = self.filter_df_by_future_dates(filtered_income, ColumnNames.INCOME_DATE_AVAILABLE.value)
+        income_to_show = filtered_income.head(IncomeConstants.MAX_SCHEDULED_ROWS.value)
 
         if not income_to_show.empty:
             self.draw_income_rows(income_to_show, ColumnNames.INCOME_DATE_AVAILABLE.value, ColumnNames.INCOME_DESCRIPTION.value, ColumnNames.INCOME_NAME.value, ColumnNames.INCOME_AMOUNT.value)

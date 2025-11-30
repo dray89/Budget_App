@@ -201,6 +201,8 @@ class Expenses(DataTableView):
             return
 
         filtered_expenses = self.filter_dataframe_by_na(self.planned_expenses, ColumnNames.PLANNED_EXPENSE_AMOUNT.value)
+        filtered_expenses = self.filter_df_by_zero(filtered_expenses, ColumnNames.PLANNED_EXPENSE_AMOUNT.value)
+        filtered_expenses = self.filter_df_by_future_dates(filtered_expenses, ColumnNames.PLANNED_EXPENSE_DATE.value)
         expenses_to_show = filtered_expenses.head(ExpensesConstants.MAX_PLANNED_ROWS.value)
 
         if not expenses_to_show.empty:

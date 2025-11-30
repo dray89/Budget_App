@@ -32,31 +32,35 @@ class MockDataSource:
         Returns:
             DataFrame with income data
         """
-        df = pd.DataFrame({
-            "date_available": self.combined.get("Date Available"),
-            "date_earned": self.combined.get("Work Date"),
-            "description": self.combined.get("name"),
-            "name": self.combined.get("description"),
-            "income": self.combined.get(amount_transferable),
-            "transfer_flag": self.combined.get(transfer_flag)
-        })
+
+        combined_df = self.get_data(["Date Available ", "Work Date", amount_transferable, transfer_flag])
+        combined_df["description"] = np.array(["placeholder" for x in range(0,889)])
+        combined_df["name"] = np.array(["placeholder" for x in range(0,889)])
 
         # Filter rows where transfer flag is set
-        df = df[df['transfer_flag'].notna()]
-        return df
+        combined_df = combined_df[combined_df['transfer '].notnull()]
+        return combined_df
 
+    def get_data(self, columns):
+        combined_df=self.to_dataframe()
+        combined_df = self.filter_df_by_columns(combined_df, columns)
+        return combined_df 
 
-    def expenses(self, location="Total"):
+    def filter_df_by_columns(self, dataframe, columns):
+        return dataframe[columns]
+
+    def to_dataframe(self):
+        return pd.DataFrame(self.combined)
+
+    def expenses(self, location="Total "):
         """Get expenses from combined sheet.
 
         Returns:
             DataFrame with expense data
         """
-        df = pd.DataFrame({
-            "date": self.combined.get("Date Available"),
-            "description": self.combined.get("Description"),
-            "name": self.combined.get("name"),
-            "expenses": self.combined.get(location)
-        })
+        df = self.get_data(["Date Available ", "Total "])
+        df["description"] = np.array(["placeholder"]*889)
+        df["name"] = np.array(["placeholder"]*889)
+
         return df
 

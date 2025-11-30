@@ -73,7 +73,7 @@ class ExpensesConstants(Enum):
     NAME_COLUMN = "name"
     DATE_COLUMN = "Date Available "
 
-    START_Y =  ViewConstants.TITLE_Y.value + 50 
+    START_Y =  TITLE_Y + 50 
 
 class Expenses:
     """Expenses view showing actual and planned expenses."""
@@ -178,17 +178,20 @@ class Expenses:
             ExpensesConstants.SEPARATOR_COLOR.value
         )
 
+    def draw_data_rows(self, expenses_to_show):
+        self.draw_row_backgrounds(len(expenses_to_show), self.start_y)
+        self.draw_dates(expenses_to_show[ExpensesConstants.DATE_COLUMN.value], self.start_y)
+        self.draw_descriptions(expenses_to_show[ExpensesConstants.DESCRIPTION_COLUMN.value], expenses_to_show[ExpensesConstants.NAME_COLUMN.value], self.start_y)
+        self.draw_amounts(expenses_to_show[ExpensesConstants.AMOUNT_COLUMN.value], self.start_y)
+        self.draw_separators(len(expenses_to_show), self.start_y)
+
     def draw_actual_expenses(self):
         """Draw actual expenses section."""
         section_y = ViewConstants.CARD_Y.value + ExpensesConstants.ACTUAL_SECTION_Y.value
         self.draw_section_header(ExpensesConstants.ACTUAL_SECTION_TEXT.value, section_y)
         expenses_to_show = self.expenses.head(ExpensesConstants.MAX_ACTUAL_ROWS.value)
 
-        self.draw_row_backgrounds(len(expenses_to_show), self.start_y)
-        self.draw_dates(expenses_to_show[ExpensesConstants.DATE_COLUMN.value], self.start_y)
-        self.draw_descriptions(expenses_to_show[ExpensesConstants.DESCRIPTION_COLUMN.value], expenses_to_show[ExpensesConstants.NAME_COLUMN.value], self.start_y)
-        self.draw_amounts(expenses_to_show[ExpensesConstants.AMOUNT_COLUMN.value], self.start_y)
-        self.draw_separators(len(expenses_to_show), self.start_y)
+        self.draw_data_rows(expenses_to_show)
 
         # Update start_y for next section
         self.start_y += (len(expenses_to_show) * ExpensesConstants.ROW_HEIGHT.value) + ExpensesConstants.SECTION_SPACING.value
@@ -199,11 +202,7 @@ class Expenses:
         self.draw_section_header(ExpensesConstants.PLANNED_SECTION_TEXT.value, section_y)
         expenses_to_show = self.planned_expenses.head(ExpensesConstants.MAX_PLANNED_ROWS.value)
 
-        self.draw_row_backgrounds(len(expenses_to_show), self.start_y)
-        self.draw_dates(expenses_to_show[ExpensesConstants.DATE_COLUMN.value], self.start_y)
-        self.draw_descriptions(expenses_to_show[ExpensesConstants.DESCRIPTION_COLUMN.value], expenses_to_show[ExpensesConstants.NAME_COLUMN.value], self.start_y)
-        self.draw_amounts(expenses_to_show[ExpensesConstants.AMOUNT_COLUMN.value], self.start_y)
-        self.draw_separators(len(expenses_to_show), self.start_y)
+        self.draw_data_rows(expenses_to_show)
 
         # Update start_y for next section (if needed)
         self.start_y += (len(expenses_to_show) * ExpensesConstants.ROW_HEIGHT.value) + ExpensesConstants.SECTION_SPACING.value
@@ -221,6 +220,7 @@ class Expenses:
 
     def draw(self):
         """Draw the expenses view."""
+        self.start_y = ExpensesConstants.START_Y.value
         self.draw_back_button()
         self.draw_title()
         self.draw_actual_expenses()

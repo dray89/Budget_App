@@ -173,9 +173,7 @@ class Expenses(DataTableView):
             ExpensesConstants.CELL_SIZE.value,
             ExpensesConstants.TEXT_PRIMARY.value,
             amount_x,
-            ExpensesConstants.TEXT_EXPENSE.value,
-            ExpensesConstants.SEPARATOR_HEIGHT.value,
-            ExpensesConstants.SEPARATOR_COLOR.value
+            ExpensesConstants.TEXT_EXPENSE.value
         )
 
     def draw_actual_expenses(self):
@@ -193,15 +191,6 @@ class Expenses(DataTableView):
 
         # Update start_y for next section
         self.start_y += (len(expenses_to_show) * ExpensesConstants.ROW_HEIGHT.value) + ExpensesConstants.SECTION_SPACING.value
-
-    def filter_df_by_date(self, df, column):
-        return df[df[column] <= self.today]
-
-    def filter_dataframe_by_na(self, df, column):
-        return df[df[column].notnull()]
-
-    def filter_df_by_zero(self, df, column):
-        return df[df[column] != 0]
 
     def draw_planned_expenses(self):
         """Draw planned expenses section."""

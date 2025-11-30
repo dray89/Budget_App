@@ -72,14 +72,13 @@ class DataTableView:
                        x, content_width, row_height, row_bg_even, row_bg_odd,
                        date_x, date_size, text_secondary,
                        desc_x, cell_size, text_primary,
-                       amount_x, amount_color,
-                       separator_height, separator_color):
+                       amount_x, amount_color):
         """Draw all data rows (backgrounds, dates, descriptions, amounts, separators)."""
         self.draw_row_backgrounds(len(data_to_show), self.start_y, x, content_width, row_height, row_bg_even, row_bg_odd)
         self.draw_dates(data_to_show[date_column_name], self.start_y, date_x, row_height, date_size, text_secondary)
         self.draw_descriptions(data_to_show[description_column_name], data_to_show[name_column_name], self.start_y, desc_x, row_height, cell_size, text_primary)
         self.draw_amounts(data_to_show[amount_column_name], self.start_y, amount_x, row_height, amount_color)
-        self.draw_separators(len(data_to_show), self.start_y, x, row_height, content_width, separator_height, separator_color)
+
 
     def get_content_height(self, num_rows, row_height):
         """Calculate total content height for scrolling.
@@ -92,3 +91,15 @@ class DataTableView:
             Total height of content
         """
         return num_rows * row_height
+
+
+
+    def filter_df_by_date(self, df, column):
+        return df[df[column] <= self.today]
+
+    def filter_dataframe_by_na(self, df, column):
+        return df[df[column].notnull()]
+
+    def filter_df_by_zero(self, df, column):
+        return df[df[column] != 0]
+

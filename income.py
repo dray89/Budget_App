@@ -180,9 +180,7 @@ class Income(DataTableView):
             IncomeConstants.CELL_SIZE.value,
             IncomeConstants.TEXT_PRIMARY.value,
             amount_x,
-            IncomeConstants.TEXT_INCOME.value,
-            IncomeConstants.SEPARATOR_HEIGHT.value,
-            IncomeConstants.SEPARATOR_COLOR.value
+            IncomeConstants.TEXT_INCOME.value
         )
 
     def draw_actual_income(self):
@@ -191,7 +189,7 @@ class Income(DataTableView):
         self.draw_section_header(IncomeConstants.ACTUAL_SECTION_TEXT.value, section_y)
 
         self.start_y = section_y + IncomeConstants.LIST_START_OFFSET.value
-        income_to_show = self.income.head(IncomeConstants.MAX_ACTUAL_ROWS.value)
+        income_to_show = self.income.tail(IncomeConstants.MAX_ACTUAL_ROWS.value)
 
         if not income_to_show.empty:
             self.draw_income_rows(income_to_show, ColumnNames.INCOME_DATE_AVAILABLE.value, ColumnNames.INCOME_DESCRIPTION.value, ColumnNames.INCOME_NAME.value, ColumnNames.INCOME_AMOUNT.value)

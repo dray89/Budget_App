@@ -2,6 +2,8 @@ from enum import Enum
 from render_text import TextRenderer
 from helpers import draw_rect, resource_path
 from view_constants import ViewConstants
+from data_table_view import DataTableView
+from column_names import ColumnNames
 import gl_wrapper as gl
 import numpy as np
 import pandas as pd
@@ -67,7 +69,7 @@ class IncomeConstants(Enum):
     MAX_SCHEDULED_ROWS = 3
 
 
-class Income:
+class Income(DataTableView):
     """Income view showing actual and scheduled income."""
 
     def __init__(self, income=None, expenses=None, planned_expenses=None, background=None):
@@ -79,8 +81,7 @@ class Income:
             planned_expenses: Planned expenses data as DataFrame
             background: The shared Background instance for text cutout effects
         """
-        self.background = background
-        self.text_renderer = TextRenderer()
+        super().__init__(background)
         self.income = income if income is not None else pd.DataFrame()
         self.expenses = expenses if expenses is not None else pd.DataFrame()
 
@@ -150,110 +151,27 @@ class Income:
             IncomeConstants.SECTION_HEADER_COLOR.value
         )
 
-    def draw_income_row(self, income: dict, row_index: int, y: float):
-        """Draw a single income row.
-
-        Args:
-            income: Income dictionary with date, description, amount
-            row_index: Index of row for alternating colors
-            y: Y position for the row
-        """
-        x = ViewConstants.CARD_X.value + IncomeConstants.START_X_OFFSET.value
-        padding = IncomeConstants.ROW_PADDING.value
-
-        # Row background (alternating colors)
-        bg_color = IncomeConstants.ROW_BG_EVEN.value if row_index % 2 == 0 else IncomeConstants.ROW_BG_ODD.value
-        draw_rect(
-            x,
-            y,
-            IncomeConstants.CONTENT_WIDTH.value,
-            IncomeConstants.ROW_HEIGHT.value,
-            bg_color
-        )
-
-        # Date
-        date_str = income.get('date', 'N/A')
-        if hasattr(date_str, 'strftime'):
-            date_str = date_str.strftime('%Y-%m-%d')
-
-        self.text_renderer.get_font(
-            ViewConstants.FONT_TYPE.value,
-            IncomeConstants.DATE_SIZE.value
-        )
-
-        self.text_renderer.draw_text_over_image(
-            str(date_str),
-            x + padding,
-            y + padding,
-            ViewConstants.WINDOW_WIDTH.value,
-            ViewConstants.WINDOW_HEIGHT.value,
-            IncomeConstants.TEXT_SECONDARY.value
-        )
-
-        # Description
-        description = income.get('description', income.get('name', 'Unknown'))
-
-        self.text_renderer.get_font(
-            ViewConstants.FONT_TYPE.value,
-            IncomeConstants.CELL_SIZE.value
-        )
-
-        self.text_renderer.draw_text_over_image(
-            str(description)[:40],  # Truncate long descriptions
-            x + IncomeConstants.DATE_COLUMN_WIDTH.value + padding,
-            y + padding,
-            ViewConstants.WINDOW_WIDTH.value,
-            ViewConstants.WINDOW_HEIGHT.value,
-            IncomeConstants.TEXT_PRIMARY.value
-        )
-
-        # Amount
-        amount = abs(income.get('amount', 0))  # Show as positive
-        amount_str = f"+${amount:,.2f}"
-
-        self.text_renderer.draw_text_over_image(
-            amount_str,
-            x + IncomeConstants.DATE_COLUMN_WIDTH.value + IncomeConstants.DESCRIPTION_COLUMN_WIDTH.value + padding,
-            y + padding,
-            ViewConstants.WINDOW_WIDTH.value,
-            ViewConstants.WINDOW_HEIGHT.value,
-            IncomeConstants.TEXT_INCOME.value
-        )
-
-        # Bottom separator
-        draw_rect(
-            x,
-            y + IncomeConstants.ROW_HEIGHT.value,
-            IncomeConstants.CONTENT_WIDTH.value,
-            IncomeConstants.SEPARATOR_HEIGHT.value,
-            IncomeConstants.SEPARATOR_COLOR.value
-        )
-
     def draw_actual_income(self):
         """Draw actual income section."""
         section_y = ViewConstants.CARD_Y.value + IncomeConstants.ACTUAL_SECTION_Y.value
         self.draw_section_header(IncomeConstants.ACTUAL_SECTION_TEXT.value, section_y)
 
-        # Draw up to MAX_ACTUAL_ROWS
-        start_y = section_y + IncomeConstants.LIST_START_OFFSET.value
+        self.start_y = section_y + IncomeConstants.LIST_START_OFFSET.value
         income_to_show = self.income.head(IncomeConstants.MAX_ACTUAL_ROWS.value)
 
-        for idx, income in enumerate(income_to_show):
-            row_y = start_y + (idx * IncomeConstants.ROW_HEIGHT.value)
-            self.draw_income_row(income, idx, row_y)
+        if not income_to_show.empty:
+            self.draw_data_rows(income_to_show, ColumnNames.INCOME_DATE_AVAILABLE.value, ColumnNames.INCOME_DESCRIPTION.value, ColumnNames.INCOME_NAME.value, ColumnNames.INCOME_AMOUNT.value)
 
     def draw_scheduled_income(self):
         """Draw scheduled income section."""
         section_y = ViewConstants.CARD_Y.value + IncomeConstants.SCHEDULED_SECTION_Y.value
         self.draw_section_header(IncomeConstants.SCHEDULED_SECTION_TEXT.value, section_y)
 
-        # Draw up to MAX_SCHEDULED_ROWS
-        start_y = section_y + IncomeConstants.LIST_START_OFFSET.value
+        self.start_y = section_y + IncomeConstants.LIST_START_OFFSET.value
         income_to_show = self.income.head(IncomeConstants.MAX_SCHEDULED_ROWS.value)
 
-        for idx, income in enumerate(income_to_show):
-            row_y = start_y + (idx * IncomeConstants.ROW_HEIGHT.value)
-            self.draw_income_row(income, idx, row_y)
+        if not income_to_show.empty:
+            self.draw_data_rows(income_to_show, ColumnNames.INCOME_DATE_AVAILABLE.value, ColumnNames.INCOME_DESCRIPTION.value, ColumnNames.INCOME_NAME.value, ColumnNames.INCOME_AMOUNT.value)
 
     def draw_back_button(self):
         """Draw the back button."""

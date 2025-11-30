@@ -1029,6 +1029,7 @@ def draw_table_borders(x: float, y: float, width: float, height: float,
     if row_positions:
         for row_y in row_positions:
             draw_rect(x, row_y, width, border_width, border_color)
+
 def draw_data_row_backgrounds(num_rows: int, start_y: float, start_x: float,
                              row_height: float, content_width: float,
                              even_color: Tuple[float, float, float, float],

@@ -174,15 +174,6 @@ class Expenses:
         )
 
       
-        # Bottom separator
-        draw_rect(
-            x,
-            y + ExpensesConstants.ROW_HEIGHT.value,
-            ExpensesConstants.CONTENT_WIDTH.value,
-            ExpensesConstants.SEPARATOR_HEIGHT.value,
-            ExpensesConstants.SEPARATOR_COLOR.value
-        )
-
     def draw_data_rows(self, expenses_to_show):
         self.draw_row_backgrounds(len(expenses_to_show), self.start_y)
         self.draw_dates(expenses_to_show[ExpensesConstants.DATE_COLUMN.value], self.start_y)
@@ -229,21 +220,10 @@ class Expenses:
         # Update start_y for next section (if needed)
         self.start_y += (len(expenses_to_show) * ExpensesConstants.ROW_HEIGHT.value) + ExpensesConstants.SECTION_SPACING.value
 
-    def draw_back_button(self):
-        """Draw the back button."""
-        
-        draw_texture(
-            self.back_btn_texture[0],
-            self.back_btn_x,
-            self.back_btn_y,
-            ExpensesConstants.BACK_BTN_WIDTH.value,
-            ExpensesConstants.BACK_BTN_HEIGHT.value
-        )
 
     def draw(self):
         """Draw the expenses view."""
         self.start_y = ExpensesConstants.START_Y.value
-        self.draw_back_button()
         self.draw_title()
         self.draw_actual_expenses()
         self.draw_planned_expenses()

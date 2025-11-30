@@ -2,6 +2,8 @@ from enum import Enum
 from render_text import TextRenderer
 from helpers import draw_rect, resource_path
 from view_constants import ViewConstants
+from column_names import ColumnNames
+from datetime import datetime
 import gl_wrapper as gl
 import numpy as np
 import pandas as pd
@@ -170,15 +172,30 @@ class Dashboard:
         start_x = ViewConstants.CARD_X.value + DashboardConstants.START_X_OFFSET.value
         start_y = ViewConstants.CARD_Y.value + DashboardConstants.CARDS_START_Y.value
 
+        # Calculate YTD income and expenses
+        current_year = datetime.now().year
+
+        ytd_income = 0
+        if not self.income.empty:
+            income_this_year = self.income[self.income[ColumnNames.INCOME_DATE_AVAILABLE.value].dt.year == current_year]
+            ytd_income = income_this_year[ColumnNames.INCOME_AMOUNT.value].sum()
+
+        ytd_expenses = 0
+        if not self.expenses.empty:
+            expenses_this_year = self.expenses[self.expenses[ColumnNames.EXPENSE_DATE.value].dt.year == current_year]
+            ytd_expenses = expenses_this_year[ColumnNames.EXPENSE_AMOUNT.value].sum()
+
+        balance = ytd_income - ytd_expenses
+
         metrics = [
-            ("Balance", f"${self.data.get('balance', 0):,.2f}", DashboardConstants.TEXT_PRIMARY.value),
-            ("Total Income", f"${self.data.get('total_income', 0):,.2f}", DashboardConstants.TEXT_POSITIVE.value),
-            ("Total Expenses", f"${self.data.get('total_expenses', 0):,.2f}", DashboardConstants.TEXT_NEGATIVE.value),
-            ("Income (30 days)", f"${self.data.get('income_last_30', 0):,.2f}", DashboardConstants.TEXT_POSITIVE.value),
-            ("Expenses (30 days)", f"${self.data.get('expense_last_30', 0):,.2f}", DashboardConstants.TEXT_NEGATIVE.value),
-            ("Avg Daily Income", f"${self.data.get('avg_daily_income', 0):,.2f}", DashboardConstants.TEXT_POSITIVE.value),
-            ("Avg Daily Expense", f"${self.data.get('avg_daily_expense', 0):,.2f}", DashboardConstants.TEXT_NEGATIVE.value),
-            ("Transferable", f"${self.data.get('amount_transferable', 0):,.2f}", DashboardConstants.TEXT_PRIMARY.value),
+            ("Balance", f"${balance:,.2f}", DashboardConstants.TEXT_PRIMARY.value),
+            ("YTD Income", f"${ytd_income:,.2f}", DashboardConstants.TEXT_POSITIVE.value),
+            ("YTD Expenses", f"${ytd_expenses:,.2f}", DashboardConstants.TEXT_NEGATIVE.value),
+            ("Income (30 days)", f"$0.00", DashboardConstants.TEXT_POSITIVE.value),
+            ("Expenses (30 days)", f"$0.00", DashboardConstants.TEXT_NEGATIVE.value),
+            ("Avg Daily Income", f"$0.00", DashboardConstants.TEXT_POSITIVE.value),
+            ("Avg Daily Expense", f"$0.00", DashboardConstants.TEXT_NEGATIVE.value),
+            ("Transferable", f"${ytd_income:,.2f}", DashboardConstants.TEXT_PRIMARY.value),
         ]
 
         for idx, (label, value, color) in enumerate(metrics):
@@ -213,7 +230,8 @@ class Dashboard:
         Returns:
             Total height of dashboard content
         """
-        num_rows = (len(self.data) + DashboardConstants.CARDS_PER_ROW.value - 1) // DashboardConstants.CARDS_PER_ROW.value
+        num_metrics = 8  # Number of metric cards
+        num_rows = (num_metrics + DashboardConstants.CARDS_PER_ROW.value - 1) // DashboardConstants.CARDS_PER_ROW.value
         return (
             DashboardConstants.CARDS_START_Y.value +
             (num_rows * DashboardConstants.CARD_HEIGHT.value) +

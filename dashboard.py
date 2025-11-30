@@ -177,12 +177,16 @@ class Dashboard:
 
         ytd_income = 0
         if not self.income.empty:
-            income_this_year = self.income[self.income[ColumnNames.INCOME_DATE_AVAILABLE.value].dt.year == current_year]
+            income_df = self.income.copy()
+            income_df[ColumnNames.INCOME_DATE_AVAILABLE.value] = pd.to_datetime(income_df[ColumnNames.INCOME_DATE_AVAILABLE.value], errors='coerce')
+            income_this_year = income_df[income_df[ColumnNames.INCOME_DATE_AVAILABLE.value].dt.year == current_year]
             ytd_income = income_this_year[ColumnNames.INCOME_AMOUNT.value].sum()
 
         ytd_expenses = 0
         if not self.expenses.empty:
-            expenses_this_year = self.expenses[self.expenses[ColumnNames.EXPENSE_DATE.value].dt.year == current_year]
+            expenses_df = self.expenses.copy()
+            expenses_df[ColumnNames.EXPENSE_DATE.value] = pd.to_datetime(expenses_df[ColumnNames.EXPENSE_DATE.value], errors='coerce')
+            expenses_this_year = expenses_df[expenses_df[ColumnNames.EXPENSE_DATE.value].dt.year == current_year]
             ytd_expenses = expenses_this_year[ColumnNames.EXPENSE_AMOUNT.value].sum()
 
         balance = ytd_income - ytd_expenses

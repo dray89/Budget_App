@@ -1029,6 +1029,35 @@ def draw_table_borders(x: float, y: float, width: float, height: float,
     if row_positions:
         for row_y in row_positions:
             draw_rect(x, row_y, width, border_width, border_color)
+def draw_data_row_backgrounds(num_rows: int, start_y: float, start_x: float,
+                             row_height: float, content_width: float,
+                             even_color: Tuple[float, float, float, float],
+                             odd_color: Tuple[float, float, float, float]) -> None:
+    """Draw alternating row backgrounds for data tables.
+
+    Parameters
+    ----------
+    num_rows : int
+        Number of rows to draw
+    start_y : float
+        Y position to start drawing rows
+    start_x : float
+        X position for row backgrounds
+    row_height : float
+        Height of each row
+    content_width : float
+        Width of the content area
+    even_color : Tuple[float, float, float, float]
+        Background color for even rows
+    odd_color : Tuple[float, float, float, float]
+        Background color for odd rows
+    """
+    for idx in range(num_rows):
+        row_y = start_y + (idx * row_height)
+        bg_color = even_color if idx % 2 == 0 else odd_color
+        draw_rect(start_x, row_y, content_width, row_height, bg_color)
+
+
 '''
 def sample_background_color(self, x: int, y: int):
     # Sample background colors once for all text elements

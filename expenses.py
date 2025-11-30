@@ -34,7 +34,8 @@ class ExpensesConstants(Enum):
     # Transaction list
     LIST_START_OFFSET = 40
     ROW_HEIGHT = 60
-    ROW_PADDING = 15
+    ROW_PADDING_X = 15
+    ROW_PADDING_Y = 15
     SEPARATOR_HEIGHT = 1
     SECTION_SPACING = 60  # Space between sections
 
@@ -144,28 +145,39 @@ class Expenses(DataTableView):
             ExpensesConstants.SECTION_HEADER_COLOR.value
         )
 
-    def draw_expense_row(self, expense: dict, row_index: int, y: float):
-        """Draw a single expense row.
-
-        Args:
-            expense: Expense dictionary with date, description, amount
-            row_index: Index of row for alternating colors
-            y: Y position for the row
-        """
+    def draw_expense_rows(self, expenses_to_show, date_col, desc_col, name_col, amount_col):
+        """Draw expense rows using base class draw_data_rows."""
         x = ViewConstants.CARD_X.value + ExpensesConstants.START_X_OFFSET.value
-        padding = ExpensesConstants.ROW_PADDING.value
+        pad_x = ExpensesConstants.ROW_PADDING_X.value
+        pad_y = ExpensesConstants.ROW_PADDING_Y.value
 
-        # Row background (alternating colors)
-        bg_color = ExpensesConstants.ROW_BG_EVEN.value if row_index % 2 == 0 else ExpensesConstants.ROW_BG_ODD.value
-        draw_rect(
+        date_x = x + pad_x
+        desc_x = x + ExpensesConstants.DATE_COLUMN_WIDTH.value + pad_x
+        amount_x = x + ExpensesConstants.DATE_COLUMN_WIDTH.value + ExpensesConstants.DESCRIPTION_COLUMN_WIDTH.value + pad_x
+
+        self.draw_data_rows(
+            expenses_to_show,
+            date_col,
+            desc_col,
+            name_col,
+            amount_col,
             x,
-            y,
             ExpensesConstants.CONTENT_WIDTH.value,
             ExpensesConstants.ROW_HEIGHT.value,
-            bg_color
+            ExpensesConstants.ROW_BG_EVEN.value,
+            ExpensesConstants.ROW_BG_ODD.value,
+            date_x,
+            ExpensesConstants.DATE_SIZE.value,
+            ExpensesConstants.TEXT_SECONDARY.value,
+            desc_x,
+            ExpensesConstants.CELL_SIZE.value,
+            ExpensesConstants.TEXT_PRIMARY.value,
+            amount_x,
+            ExpensesConstants.TEXT_EXPENSE.value,
+            ExpensesConstants.SEPARATOR_HEIGHT.value,
+            ExpensesConstants.SEPARATOR_COLOR.value
         )
 
-      
     def draw_actual_expenses(self):
         """Draw actual expenses section."""
         section_y = ViewConstants.CARD_Y.value + ExpensesConstants.ACTUAL_SECTION_Y.value
@@ -177,7 +189,7 @@ class Expenses(DataTableView):
         expenses_to_show = filtered_expenses.tail(ExpensesConstants.MAX_ACTUAL_ROWS.value)
 
         if not expenses_to_show.empty:
-            self.draw_data_rows(expenses_to_show, ColumnNames.EXPENSE_DATE.value, ColumnNames.EXPENSE_DESCRIPTION.value, ColumnNames.EXPENSE_NAME.value, ColumnNames.EXPENSE_AMOUNT.value)
+            self.draw_expense_rows(expenses_to_show, ColumnNames.EXPENSE_DATE.value, ColumnNames.EXPENSE_DESCRIPTION.value, ColumnNames.EXPENSE_NAME.value, ColumnNames.EXPENSE_AMOUNT.value)
 
         # Update start_y for next section
         self.start_y += (len(expenses_to_show) * ExpensesConstants.ROW_HEIGHT.value) + ExpensesConstants.SECTION_SPACING.value
@@ -203,7 +215,7 @@ class Expenses(DataTableView):
         expenses_to_show = filtered_expenses.head(ExpensesConstants.MAX_PLANNED_ROWS.value)
 
         if not expenses_to_show.empty:
-            self.draw_data_rows(expenses_to_show, ColumnNames.PLANNED_EXPENSE_DATE.value, ColumnNames.PLANNED_EXPENSE_DESCRIPTION.value, ColumnNames.PLANNED_EXPENSE_NAME.value, ColumnNames.PLANNED_EXPENSE_AMOUNT.value)
+            self.draw_expense_rows(expenses_to_show, ColumnNames.PLANNED_EXPENSE_DATE.value, ColumnNames.PLANNED_EXPENSE_DESCRIPTION.value, ColumnNames.PLANNED_EXPENSE_NAME.value, ColumnNames.PLANNED_EXPENSE_AMOUNT.value)
 
         # Update start_y for next section (if needed)
         self.start_y += (len(expenses_to_show) * ExpensesConstants.ROW_HEIGHT.value) + ExpensesConstants.SECTION_SPACING.value

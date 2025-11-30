@@ -28,19 +28,35 @@ class MockDataSource:
 
         Column C represents total income earned between transfer periods.
         Only return rows where transfer flag is set.
+
+        Returns:
+            DataFrame with income data
         """
-        amount_dict = self.combined.get(amount_transferable, {})
-        flag_dict = self.combined.get(transfer_flag, {})
+        df = pd.DataFrame({
+            "date_available": self.combined.get("Date Available"),
+            "date_earned": self.combined.get("Work Date"),
+            "description": self.combined.get("name"),
+            "name": self.combined.get("description"),
+            "income": self.combined.get(amount_transferable),
+            "transfer_flag": self.combined.get(transfer_flag)
+        })
 
-        if not len(amount_dict) == len(flag_dict):
-            print("ERROR") #debug 
-
-        filtered = [amount_dict.get(idx) for idx in flag_dict if pd.notna(flag_dict.get(idx))]
-        return np.array(filtered)
+        # Filter rows where transfer flag is set
+        df = df[df['transfer_flag'].notna()]
+        return df
 
 
     def expenses(self, location="Total"):
-        return np.array(list(self.combined.get(location, {}).values()))
+        """Get expenses from combined sheet.
 
-
+        Returns:
+            DataFrame with expense data
+        """
+        df = pd.DataFrame({
+            "date": self.combined.get("Date Available"),
+            "description": self.combined.get("Description"),
+            "name": self.combined.get("name"),
+            "expenses": self.combined.get(location)
+        })
+        return df
 

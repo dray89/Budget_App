@@ -4,6 +4,7 @@ from helpers import draw_rect, resource_path
 from view_constants import ViewConstants
 import gl_wrapper as gl
 import numpy as np
+import pandas as pd
 
 
 class DashboardConstants(Enum):
@@ -59,14 +60,14 @@ class Dashboard:
         """Initialize the dashboard view.
 
         Args:
-            income: Income data as numpy array
-            expenses: Expenses data as numpy array
+            income: Income data as DataFrame
+            expenses: Expenses data as DataFrame
             background: The shared Background instance for text cutout effects
         """
         self.background = background
         self.text_renderer = TextRenderer()
-        self.income = income if income is not None else np.array([])
-        self.expenses = expenses if expenses is not None else np.array([])
+        self.income = income if income is not None else pd.DataFrame()
+        self.expenses = expenses if expenses is not None else pd.DataFrame()
 
         # Load back button
         self.back_btn_texture = gl.load_texture(

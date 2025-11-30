@@ -4,6 +4,7 @@ from helpers import draw_rect, resource_path
 from view_constants import ViewConstants
 import gl_wrapper as gl
 import numpy as np
+import pandas as pd
 
 
 class ExpensesConstants(Enum):
@@ -73,15 +74,15 @@ class Expenses:
         """Initialize the expenses view.
 
         Args:
-            income: Income data as numpy array
-            expenses: Expenses data as numpy array
+            income: Income data as DataFrame
+            expenses: Expenses data as DataFrame
             background: The shared Background instance for text cutout effects
         """
         self.background = background
         self.text_renderer = TextRenderer()
-        self.income = income if income is not None else np.array([])
-        self.expenses = expenses if expenses is not None else np.array([])
-        self.planned_expenses = None #Need to create logic to allow users to input planned expenses and store the information in a compliant way on their local computer. 
+        self.income = income if income is not None else pd.DataFrame()
+        self.expenses = expenses if expenses is not None else pd.DataFrame()
+        self.planned_expenses = expenses 
 
         # Load back button
         self.back_btn_texture = gl.load_texture(
@@ -223,11 +224,11 @@ class Expenses:
 
         # Draw up to MAX_ACTUAL_ROWS
         start_y = section_y + ExpensesConstants.LIST_START_OFFSET.value
-        expenses_to_show = self.expenses[:ExpensesConstants.MAX_ACTUAL_ROWS.value]
+        expenses_to_show = self.expenses.head(ExpensesConstants.MAX_ACTUAL_ROWS.value)
 
-        for idx, expense in enumerate(expenses_to_show):
+        for idx, (row_idx, expense) in enumerate(expenses_to_show.iterrows()):
             row_y = start_y + (idx * ExpensesConstants.ROW_HEIGHT.value)
-            self.draw_expense_row(expense, idx, row_y)
+            self.draw_expense_row(expense.to_dict(), idx, row_y)
 
     def draw_planned_expenses(self):
         """Draw planned expenses section."""
@@ -236,11 +237,11 @@ class Expenses:
 
         # Draw up to MAX_PLANNED_ROWS
         start_y = section_y + ExpensesConstants.LIST_START_OFFSET.value
-        expenses_to_show = self.planned_expenses[:ExpensesConstants.MAX_PLANNED_ROWS.value]
+        expenses_to_show = self.planned_expenses.head(ExpensesConstants.MAX_PLANNED_ROWS.value)
 
-        for idx, expense in enumerate(expenses_to_show):
+        for idx, (row_idx, expense) in enumerate(expenses_to_show.iterrows()):
             row_y = start_y + (idx * ExpensesConstants.ROW_HEIGHT.value)
-            self.draw_expense_row(expense, idx, row_y)
+            self.draw_expense_row(expense.to_dict(), idx, row_y)
 
     def draw_back_button(self):
         """Draw the back button."""

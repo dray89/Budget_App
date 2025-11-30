@@ -72,6 +72,10 @@ class ExpensesConstants(Enum):
     DESCRIPTION_COLUMN = "description"
     NAME_COLUMN = "name"
     DATE_COLUMN = "Date Available "
+    PLANNED_EXPENSES_AMOUNT = "amount"
+    PLANNED_EXPENSES_DESCRIPTION = "What"
+    PLANNED_EXPENSES_NAME = "Payee"
+    PLANNED_EXPENSES_DATE = "date"
 
     START_Y =  TITLE_Y + 50 
 
@@ -189,18 +193,27 @@ class Expenses:
         """Draw actual expenses section."""
         section_y = ViewConstants.CARD_Y.value + ExpensesConstants.ACTUAL_SECTION_Y.value
         self.draw_section_header(ExpensesConstants.ACTUAL_SECTION_TEXT.value, section_y)
-        expenses_to_show = self.expenses.head(ExpensesConstants.MAX_ACTUAL_ROWS.value)
+        filtered_expenses = self.filter_dataframe_by_na(self.expenses, ExpensesConstants.AMOUNT_COLUMN.value)
+        expenses_to_show = filtered_expenses.head(ExpensesConstants.MAX_ACTUAL_ROWS.value)
 
         self.draw_data_rows(expenses_to_show)
 
         # Update start_y for next section
         self.start_y += (len(expenses_to_show) * ExpensesConstants.ROW_HEIGHT.value) + ExpensesConstants.SECTION_SPACING.value
 
+    def filter_dataframe_by_na(self, df, column):
+        return df[df[column].notnull()]
+
     def draw_planned_expenses(self):
         """Draw planned expenses section."""
         section_y = self.start_y - ExpensesConstants.LIST_START_OFFSET.value
         self.draw_section_header(ExpensesConstants.PLANNED_SECTION_TEXT.value, section_y)
-        expenses_to_show = self.planned_expenses.head(ExpensesConstants.MAX_PLANNED_ROWS.value)
+
+        if self.planned_expenses.empty:
+            return
+
+        filtered_expenses = self.filter_dataframe_by_na(self.planned_expenses, ExpensesConstants.PLANNED_EXPENSES_AMOUNT.value)
+        expenses_to_show = filtered_expenses.head(ExpensesConstants.MAX_PLANNED_ROWS.value)
 
         self.draw_data_rows(expenses_to_show)
 

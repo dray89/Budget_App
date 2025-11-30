@@ -17,7 +17,7 @@ class MockDataSource:
         self.planned_expense_repo = PlannedExpenseRepository()
         self.income = self.income()
         self.expenses = self.expenses()
-        self.planned_expenses = self.planned_expense_repo.get_all(active_only=True)
+        self.planned_expenses = pd.DataFrame(self.planned_expense_repo.get_all(active_only=True))
 
     def read_excel(self, filepath, sheet_name):
         return pd.read_excel(filepath, sheet_name=sheet_name).to_dict()

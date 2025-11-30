@@ -6,7 +6,7 @@ import gl_wrapper as gl
 import numpy as np
 import pandas as pd
 from helpers import draw_texture
-
+from datetime import datetime
 
 class ExpensesConstants(Enum):
     """Expenses screen configuration constants."""
@@ -90,6 +90,7 @@ class Expenses:
             expenses: Expenses data as DataFrame
             background: The shared Background instance for text cutout effects
         """
+        self.today = datetime.now()
         self.background = background
         self.text_renderer = TextRenderer()
         self.income = income if income is not None else pd.DataFrame()
@@ -195,13 +196,16 @@ class Expenses:
         self.draw_section_header(ExpensesConstants.ACTUAL_SECTION_TEXT.value, section_y)
         filtered_expenses = self.filter_dataframe_by_na(self.expenses, ExpensesConstants.AMOUNT_COLUMN.value)
         filtered_expenses = self.filter_df_by_zero(filtered_expenses, ExpensesConstants.AMOUNT_COLUMN.value)
-        expenses_to_show = filtered_expenses.tail(ExpensesConstants.MAX_ACTUAL_ROWS.value)
+        filtered_expenses = self.filter_df_by_date(filtered_expenses, ExpensesConstants.DATE_COLUMN.value)
+        expenses_to_show = filtered_expenses.head(ExpensesConstants.MAX_ACTUAL_ROWS.value)
 
         self.draw_data_rows(expenses_to_show)
 
         # Update start_y for next section
         self.start_y += (len(expenses_to_show) * ExpensesConstants.ROW_HEIGHT.value) + ExpensesConstants.SECTION_SPACING.value
 
+    def filter_dataframe_by_date(self, df, column):
+        return df[df[column] <= self.today]
     def filter_dataframe_by_na(self, df, column):
         return df[df[column].notnull()]
 

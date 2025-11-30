@@ -33,7 +33,8 @@ class IncomeConstants(Enum):
     # Transaction list
     LIST_START_OFFSET = 40
     ROW_HEIGHT = 60
-    ROW_PADDING = 15
+    ROW_PADDING_X = 15
+    ROW_PADDING_Y = 15
     SEPARATOR_HEIGHT = 1
 
     # Column widths
@@ -151,6 +152,39 @@ class Income(DataTableView):
             IncomeConstants.SECTION_HEADER_COLOR.value
         )
 
+    def draw_income_rows(self, income_to_show, date_col, desc_col, name_col, amount_col):
+        """Draw income rows using base class draw_data_rows."""
+        x = ViewConstants.CARD_X.value + IncomeConstants.START_X_OFFSET.value
+        pad_x = IncomeConstants.ROW_PADDING_X.value
+        pad_y = IncomeConstants.ROW_PADDING_Y.value
+
+        date_x = x + pad_x
+        desc_x = x + IncomeConstants.DATE_COLUMN_WIDTH.value + pad_x
+        amount_x = x + IncomeConstants.DATE_COLUMN_WIDTH.value + IncomeConstants.DESCRIPTION_COLUMN_WIDTH.value + pad_x
+
+        self.draw_data_rows(
+            income_to_show,
+            date_col,
+            desc_col,
+            name_col,
+            amount_col,
+            x,
+            IncomeConstants.CONTENT_WIDTH.value,
+            IncomeConstants.ROW_HEIGHT.value,
+            IncomeConstants.ROW_BG_EVEN.value,
+            IncomeConstants.ROW_BG_ODD.value,
+            date_x,
+            IncomeConstants.DATE_SIZE.value,
+            IncomeConstants.TEXT_SECONDARY.value,
+            desc_x,
+            IncomeConstants.CELL_SIZE.value,
+            IncomeConstants.TEXT_PRIMARY.value,
+            amount_x,
+            IncomeConstants.TEXT_INCOME.value,
+            IncomeConstants.SEPARATOR_HEIGHT.value,
+            IncomeConstants.SEPARATOR_COLOR.value
+        )
+
     def draw_actual_income(self):
         """Draw actual income section."""
         section_y = ViewConstants.CARD_Y.value + IncomeConstants.ACTUAL_SECTION_Y.value
@@ -160,7 +194,7 @@ class Income(DataTableView):
         income_to_show = self.income.head(IncomeConstants.MAX_ACTUAL_ROWS.value)
 
         if not income_to_show.empty:
-            self.draw_data_rows(income_to_show, ColumnNames.INCOME_DATE_AVAILABLE.value, ColumnNames.INCOME_DESCRIPTION.value, ColumnNames.INCOME_NAME.value, ColumnNames.INCOME_AMOUNT.value)
+            self.draw_income_rows(income_to_show, ColumnNames.INCOME_DATE_AVAILABLE.value, ColumnNames.INCOME_DESCRIPTION.value, ColumnNames.INCOME_NAME.value, ColumnNames.INCOME_AMOUNT.value)
 
     def draw_scheduled_income(self):
         """Draw scheduled income section."""
@@ -171,7 +205,7 @@ class Income(DataTableView):
         income_to_show = self.income.head(IncomeConstants.MAX_SCHEDULED_ROWS.value)
 
         if not income_to_show.empty:
-            self.draw_data_rows(income_to_show, ColumnNames.INCOME_DATE_AVAILABLE.value, ColumnNames.INCOME_DESCRIPTION.value, ColumnNames.INCOME_NAME.value, ColumnNames.INCOME_AMOUNT.value)
+            self.draw_income_rows(income_to_show, ColumnNames.INCOME_DATE_AVAILABLE.value, ColumnNames.INCOME_DESCRIPTION.value, ColumnNames.INCOME_NAME.value, ColumnNames.INCOME_AMOUNT.value)
 
     def draw_back_button(self):
         """Draw the back button."""

@@ -2,6 +2,8 @@ from enum import Enum
 from render_text import TextRenderer
 from helpers import draw_rect, resource_path
 from view_constants import ViewConstants
+from data_table_view import DataTableView
+from column_names import ColumnNames
 import gl_wrapper as gl
 import numpy as np
 import pandas as pd
@@ -68,18 +70,9 @@ class ExpensesConstants(Enum):
     MAX_ACTUAL_ROWS = 5
     MAX_PLANNED_ROWS = 3
 
-    AMOUNT_COLUMN = "Total "
-    DESCRIPTION_COLUMN = "description"
-    NAME_COLUMN = "name"
-    DATE_COLUMN = "Date Available "
-    PLANNED_EXPENSES_AMOUNT = "amount"
-    PLANNED_EXPENSES_DESCRIPTION = "What"
-    PLANNED_EXPENSES_NAME = "Payee"
-    PLANNED_EXPENSES_DATE = "date"
-
     START_Y =  TITLE_Y + 50 
 
-class Expenses:
+class Expenses(DataTableView):
     """Expenses view showing actual and planned expenses."""
 
     def __init__(self, income=None, expenses=None, planned_expenses= None, background=None):
@@ -90,9 +83,8 @@ class Expenses:
             expenses: Expenses data as DataFrame
             background: The shared Background instance for text cutout effects
         """
+        super().__init__(background)
         self.today = datetime.now()
-        self.background = background
-        self.text_renderer = TextRenderer()
         self.income = income if income is not None else pd.DataFrame()
         self.expenses = expenses if expenses is not None else pd.DataFrame()
         self.planned_expenses = planned_expenses
@@ -174,23 +166,18 @@ class Expenses:
         )
 
       
-    def draw_data_rows(self, expenses_to_show):
-        self.draw_row_backgrounds(len(expenses_to_show), self.start_y)
-        self.draw_dates(expenses_to_show[ExpensesConstants.DATE_COLUMN.value], self.start_y)
-        self.draw_descriptions(expenses_to_show[ExpensesConstants.DESCRIPTION_COLUMN.value], expenses_to_show[ExpensesConstants.NAME_COLUMN.value], self.start_y)
-        self.draw_amounts(expenses_to_show[ExpensesConstants.AMOUNT_COLUMN.value], self.start_y)
-        self.draw_separators(len(expenses_to_show), self.start_y)
-
     def draw_actual_expenses(self):
         """Draw actual expenses section."""
         section_y = ViewConstants.CARD_Y.value + ExpensesConstants.ACTUAL_SECTION_Y.value
         self.draw_section_header(ExpensesConstants.ACTUAL_SECTION_TEXT.value, section_y)
-        filtered_expenses = self.filter_dataframe_by_na(self.expenses, ExpensesConstants.AMOUNT_COLUMN.value)
-        filtered_expenses = self.filter_df_by_zero(filtered_expenses, ExpensesConstants.AMOUNT_COLUMN.value)
-        filtered_expenses = self.filter_df_by_date(filtered_expenses, ExpensesConstants.DATE_COLUMN.value)
+
+        filtered_expenses = self.filter_dataframe_by_na(self.expenses, ColumnNames.EXPENSE_AMOUNT.value)
+        filtered_expenses = self.filter_df_by_zero(filtered_expenses, ColumnNames.EXPENSE_AMOUNT.value)
+        filtered_expenses = self.filter_df_by_date(filtered_expenses, ColumnNames.EXPENSE_DATE.value)
         expenses_to_show = filtered_expenses.tail(ExpensesConstants.MAX_ACTUAL_ROWS.value)
 
-        self.draw_data_rows(expenses_to_show)
+        if not expenses_to_show.empty:
+            self.draw_data_rows(expenses_to_show, ColumnNames.EXPENSE_DATE.value, ColumnNames.EXPENSE_DESCRIPTION.value, ColumnNames.EXPENSE_NAME.value, ColumnNames.EXPENSE_AMOUNT.value)
 
         # Update start_y for next section
         self.start_y += (len(expenses_to_show) * ExpensesConstants.ROW_HEIGHT.value) + ExpensesConstants.SECTION_SPACING.value
@@ -212,10 +199,11 @@ class Expenses:
         if self.planned_expenses.empty:
             return
 
-        filtered_expenses = self.filter_dataframe_by_na(self.planned_expenses, ExpensesConstants.PLANNED_EXPENSES_AMOUNT.value)
+        filtered_expenses = self.filter_dataframe_by_na(self.planned_expenses, ColumnNames.PLANNED_EXPENSE_AMOUNT.value)
         expenses_to_show = filtered_expenses.head(ExpensesConstants.MAX_PLANNED_ROWS.value)
 
-        self.draw_data_rows(expenses_to_show)
+        if not expenses_to_show.empty:
+            self.draw_data_rows(expenses_to_show, ColumnNames.PLANNED_EXPENSE_DATE.value, ColumnNames.PLANNED_EXPENSE_DESCRIPTION.value, ColumnNames.PLANNED_EXPENSE_NAME.value, ColumnNames.PLANNED_EXPENSE_AMOUNT.value)
 
         # Update start_y for next section (if needed)
         self.start_y += (len(expenses_to_show) * ExpensesConstants.ROW_HEIGHT.value) + ExpensesConstants.SECTION_SPACING.value
@@ -272,59 +260,3 @@ class Expenses:
         """Handle keyboard input."""
         pass
 
-    def get_row_y(self, idx):
-        """Calculate Y position for a row index."""
-        return self.start_y + (idx * ExpensesConstants.ROW_HEIGHT.value)
-
-    def draw_row_backgrounds(self, num_rows, start_y):
-        """Draw all row backgrounds."""
-        self.start_y = start_y
-        x = ViewConstants.CARD_X.value + ExpensesConstants.START_X_OFFSET.value
-        for idx in range(num_rows):
-            row_y = self.get_row_y(idx)
-            bg_color = ExpensesConstants.ROW_BG_EVEN.value if idx % 2 == 0 else ExpensesConstants.ROW_BG_ODD.value
-            draw_rect(x, row_y, ExpensesConstants.CONTENT_WIDTH.value, ExpensesConstants.ROW_HEIGHT.value, bg_color)
-
-    def draw_dates(self, date_column, start_y):
-        """Draw all dates from the date column."""
-        self.start_y = start_y
-        x = ViewConstants.CARD_X.value + ExpensesConstants.START_X_OFFSET.value
-        padding = ExpensesConstants.ROW_PADDING.value
-        self.text_renderer.get_font(ViewConstants.FONT_TYPE.value, ExpensesConstants.DATE_SIZE.value)
-
-        for idx, date_val in enumerate(date_column):
-            row_y = self.get_row_y(idx)
-            date_str = date_val.strftime('%Y-%m-%d') if hasattr(date_val, 'strftime') else ('N/A' if pd.isna(date_val) else str(date_val))
-            self.text_renderer.draw_text_over_image(date_str, x + padding, row_y + padding, ViewConstants.WINDOW_WIDTH.value, ViewConstants.WINDOW_HEIGHT.value, ExpensesConstants.TEXT_SECONDARY.value)
-
-    def draw_descriptions(self, description_column, name_column, start_y):
-        """Draw all descriptions from the description/name columns."""
-        self.start_y = start_y
-        x = ViewConstants.CARD_X.value + ExpensesConstants.START_X_OFFSET.value
-        padding = ExpensesConstants.ROW_PADDING.value
-        self.text_renderer.get_font(ViewConstants.FONT_TYPE.value, ExpensesConstants.CELL_SIZE.value)
-
-        for idx, (desc, name) in enumerate(zip(description_column, name_column)):
-            row_y = self.get_row_y(idx)
-            description = desc if pd.notna(desc) else (name if pd.notna(name) else 'N/A')
-            self.text_renderer.draw_text_over_image(str(description)[:40], x + ExpensesConstants.DATE_COLUMN_WIDTH.value + padding, row_y + padding, ViewConstants.WINDOW_WIDTH.value, ViewConstants.WINDOW_HEIGHT.value, ExpensesConstants.TEXT_PRIMARY.value)
-
-    def draw_amounts(self, amount_column, start_y):
-        """Draw all amounts from the amount column."""
-        self.start_y = start_y
-        x = ViewConstants.CARD_X.value + ExpensesConstants.START_X_OFFSET.value
-        padding = ExpensesConstants.ROW_PADDING.value
-
-        for idx, amount_val in enumerate(amount_column):
-            row_y = self.get_row_y(idx)
-            amount = amount_val if pd.notna(amount_val) else 0
-            amount_str = f"${amount:,.2f}"
-            self.text_renderer.draw_text_over_image(amount_str, x + ExpensesConstants.DATE_COLUMN_WIDTH.value + ExpensesConstants.DESCRIPTION_COLUMN_WIDTH.value + padding, row_y + padding, ViewConstants.WINDOW_WIDTH.value, ViewConstants.WINDOW_HEIGHT.value, ExpensesConstants.TEXT_EXPENSE.value)
-
-    def draw_separators(self, num_rows, start_y):
-        """Draw all bottom separators."""
-        self.start_y = start_y
-        x = ViewConstants.CARD_X.value + ExpensesConstants.START_X_OFFSET.value
-        for idx in range(num_rows):
-            row_y = self.get_row_y(idx)
-            draw_rect(x, row_y + ExpensesConstants.ROW_HEIGHT.value, ExpensesConstants.CONTENT_WIDTH.value, ExpensesConstants.SEPARATOR_HEIGHT.value, ExpensesConstants.SEPARATOR_COLOR.value)

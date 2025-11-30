@@ -236,7 +236,7 @@ class Income:
 
         # Draw up to MAX_ACTUAL_ROWS
         start_y = section_y + IncomeConstants.LIST_START_OFFSET.value
-        income_to_show = self.actual_income[:IncomeConstants.MAX_ACTUAL_ROWS.value]
+        income_to_show = self.income.head(IncomeConstants.MAX_ACTUAL_ROWS.value)
 
         for idx, income in enumerate(income_to_show):
             row_y = start_y + (idx * IncomeConstants.ROW_HEIGHT.value)
@@ -249,7 +249,7 @@ class Income:
 
         # Draw up to MAX_SCHEDULED_ROWS
         start_y = section_y + IncomeConstants.LIST_START_OFFSET.value
-        income_to_show = self.scheduled_income[:IncomeConstants.MAX_SCHEDULED_ROWS.value]
+        income_to_show = self.income.head(IncomeConstants.MAX_SCHEDULED_ROWS.value)
 
         for idx, income in enumerate(income_to_show):
             row_y = start_y + (idx * IncomeConstants.ROW_HEIGHT.value)

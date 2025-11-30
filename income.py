@@ -242,8 +242,8 @@ class Income(DataTableView):
         Returns:
             Total height of income content
         """
-        actual_count = min(len(self.actual_income), IncomeConstants.MAX_ACTUAL_ROWS.value)
-        scheduled_count = min(len(self.scheduled_income), IncomeConstants.MAX_SCHEDULED_ROWS.value)
+        actual_count = min(len(self.income), IncomeConstants.MAX_ACTUAL_ROWS.value)
+        scheduled_count = min(len(self.income), IncomeConstants.MAX_SCHEDULED_ROWS.value)
 
         return (
             IncomeConstants.SCHEDULED_SECTION_Y.value +

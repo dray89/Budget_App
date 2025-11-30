@@ -34,6 +34,7 @@ class ExpensesConstants(Enum):
     ROW_HEIGHT = 60
     ROW_PADDING = 15
     SEPARATOR_HEIGHT = 1
+    SECTION_SPACING = 60  # Space between sections
 
     # Column widths
     DATE_COLUMN_WIDTH = 120
@@ -72,6 +73,8 @@ class ExpensesConstants(Enum):
     NAME_COLUMN = "name"
     DATE_COLUMN = "Date Available "
 
+    START_Y =  ViewConstants.TITLE_Y.value + 50 
+
 class Expenses:
     """Expenses view showing actual and planned expenses."""
 
@@ -88,6 +91,7 @@ class Expenses:
         self.income = income if income is not None else pd.DataFrame()
         self.expenses = expenses if expenses is not None else pd.DataFrame()
         self.planned_expenses = expenses 
+        self.start_y = ExpensesConstants.START_Y.value
 
         # Load back button
         self.back_btn_texture = gl.load_texture(
@@ -178,27 +182,31 @@ class Expenses:
         """Draw actual expenses section."""
         section_y = ViewConstants.CARD_Y.value + ExpensesConstants.ACTUAL_SECTION_Y.value
         self.draw_section_header(ExpensesConstants.ACTUAL_SECTION_TEXT.value, section_y)
-        start_y = section_y + ExpensesConstants.LIST_START_OFFSET.value
         expenses_to_show = self.expenses.head(ExpensesConstants.MAX_ACTUAL_ROWS.value)
 
-        self.draw_row_backgrounds(len(expenses_to_show), start_y)
-        self.draw_dates(expenses_to_show[ExpensesConstants.DATE_COLUMN.value], start_y)
-        self.draw_descriptions(expenses_to_show[ExpensesConstants.DESCRIPTION_COLUMN.value], expenses_to_show[ExpensesConstants.NAME_COLUMN.value], start_y)
-        self.draw_amounts(expenses_to_show[ExpensesConstants.AMOUNT_COLUMN.value], start_y)
-        self.draw_separators(len(expenses_to_show), start_y)
+        self.draw_row_backgrounds(len(expenses_to_show), self.start_y)
+        self.draw_dates(expenses_to_show[ExpensesConstants.DATE_COLUMN.value], self.start_y)
+        self.draw_descriptions(expenses_to_show[ExpensesConstants.DESCRIPTION_COLUMN.value], expenses_to_show[ExpensesConstants.NAME_COLUMN.value], self.start_y)
+        self.draw_amounts(expenses_to_show[ExpensesConstants.AMOUNT_COLUMN.value], self.start_y)
+        self.draw_separators(len(expenses_to_show), self.start_y)
+
+        # Update start_y for next section
+        self.start_y += (len(expenses_to_show) * ExpensesConstants.ROW_HEIGHT.value) + ExpensesConstants.SECTION_SPACING.value
 
     def draw_planned_expenses(self):
         """Draw planned expenses section."""
-        section_y = ViewConstants.CARD_Y.value + ExpensesConstants.PLANNED_SECTION_Y.value
+        section_y = self.start_y - ExpensesConstants.LIST_START_OFFSET.value
         self.draw_section_header(ExpensesConstants.PLANNED_SECTION_TEXT.value, section_y)
-        start_y = section_y + ExpensesConstants.LIST_START_OFFSET.value
         expenses_to_show = self.planned_expenses.head(ExpensesConstants.MAX_PLANNED_ROWS.value)
 
-        self.draw_row_backgrounds(len(expenses_to_show), start_y)
-        self.draw_dates(expenses_to_show[ExpensesConstants.DATE_COLUMN.value], start_y)
-        self.draw_descriptions(expenses_to_show[ExpensesConstants.DESCRIPTION_COLUMN.value], expenses_to_show[ExpensesConstants.NAME_COLUMN.value], start_y)
-        self.draw_amounts(expenses_to_show[ExpensesConstants.AMOUNT_COLUMN.value], start_y)
-        self.draw_separators(len(expenses_to_show), start_y)
+        self.draw_row_backgrounds(len(expenses_to_show), self.start_y)
+        self.draw_dates(expenses_to_show[ExpensesConstants.DATE_COLUMN.value], self.start_y)
+        self.draw_descriptions(expenses_to_show[ExpensesConstants.DESCRIPTION_COLUMN.value], expenses_to_show[ExpensesConstants.NAME_COLUMN.value], self.start_y)
+        self.draw_amounts(expenses_to_show[ExpensesConstants.AMOUNT_COLUMN.value], self.start_y)
+        self.draw_separators(len(expenses_to_show), self.start_y)
+
+        # Update start_y for next section (if needed)
+        self.start_y += (len(expenses_to_show) * ExpensesConstants.ROW_HEIGHT.value) + ExpensesConstants.SECTION_SPACING.value
 
     def draw_back_button(self):
         """Draw the back button."""

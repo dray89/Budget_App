@@ -56,12 +56,13 @@ class DashboardConstants(Enum):
 class Dashboard:
     """Dashboard view showing cash flow metrics."""
 
-    def __init__(self, income=None, expenses=None, background=None):
+    def __init__(self, income=None, expenses=None, planned_expenses=None, background=None):
         """Initialize the dashboard view.
 
         Args:
             income: Income data as DataFrame
             expenses: Expenses data as DataFrame
+            planned_expenses: Planned expenses data as DataFrame
             background: The shared Background instance for text cutout effects
         """
         self.background = background

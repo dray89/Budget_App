@@ -81,7 +81,7 @@ class FeatureImageConstants(Enum):
 class GettingStarted:
     """The first page people see when they open the app."""
 
-    def __init__(self, income=None, expenses=None, background=None):
+    def __init__(self, income=None, expenses=None, planned_expenses=None, background=None):
         """Set up the welcome screen with modern premium design.
 
         Args:

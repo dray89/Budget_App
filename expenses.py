@@ -122,6 +122,8 @@ class Expenses(DataTableView):
             ExpensesConstants.TEXT_PRIMARY.value
         )
 
+        self.start_y = y + ExpensesConstants.TITLE_SIZE.value
+
     def draw_section_header(self, text: str, y: float):
         """Draw a section header.
 
@@ -144,6 +146,8 @@ class Expenses(DataTableView):
             ViewConstants.WINDOW_HEIGHT.value,
             ExpensesConstants.SECTION_HEADER_COLOR.value
         )
+
+        self.start_y = y + ExpensesConstants.SECTION_HEADER_SIZE.value + ExpensesConstants.LIST_START_OFFSET.value
 
     def draw_expense_rows(self, expenses_to_show, date_col, desc_col, name_col, amount_col):
         """Draw expense rows using base class draw_data_rows."""
@@ -178,8 +182,7 @@ class Expenses(DataTableView):
 
     def draw_actual_expenses(self):
         """Draw actual expenses section."""
-        section_y = ViewConstants.CARD_Y.value + ExpensesConstants.ACTUAL_SECTION_Y.value
-        self.draw_section_header(ExpensesConstants.ACTUAL_SECTION_TEXT.value, section_y)
+        self.draw_section_header(ExpensesConstants.ACTUAL_SECTION_TEXT.value, self.start_y)
 
         filtered_expenses = self.filter_dataframe_by_na(self.expenses, ColumnNames.EXPENSE_AMOUNT.value)
         filtered_expenses = self.filter_df_by_zero(filtered_expenses, ColumnNames.EXPENSE_AMOUNT.value)
@@ -188,14 +191,13 @@ class Expenses(DataTableView):
 
         if not expenses_to_show.empty:
             self.draw_expense_rows(expenses_to_show, ColumnNames.EXPENSE_DATE.value, ColumnNames.EXPENSE_DESCRIPTION.value, ColumnNames.EXPENSE_NAME.value, ColumnNames.EXPENSE_AMOUNT.value)
+            self.start_y += len(expenses_to_show) * ExpensesConstants.ROW_HEIGHT.value
 
-        # Update start_y for next section
-        self.start_y += (len(expenses_to_show) * ExpensesConstants.ROW_HEIGHT.value) + ExpensesConstants.SECTION_SPACING.value
+        self.start_y += ExpensesConstants.SECTION_SPACING.value
 
     def draw_planned_expenses(self):
         """Draw planned expenses section."""
-        section_y = self.start_y - ExpensesConstants.LIST_START_OFFSET.value
-        self.draw_section_header(ExpensesConstants.PLANNED_SECTION_TEXT.value, section_y)
+        self.draw_section_header(ExpensesConstants.PLANNED_SECTION_TEXT.value, self.start_y)
 
         if self.planned_expenses.empty:
             return
@@ -207,9 +209,7 @@ class Expenses(DataTableView):
 
         if not expenses_to_show.empty:
             self.draw_expense_rows(expenses_to_show, ColumnNames.PLANNED_EXPENSE_DATE.value, ColumnNames.PLANNED_EXPENSE_DESCRIPTION.value, ColumnNames.PLANNED_EXPENSE_NAME.value, ColumnNames.PLANNED_EXPENSE_AMOUNT.value)
-
-        # Update start_y for next section (if needed)
-        self.start_y += (len(expenses_to_show) * ExpensesConstants.ROW_HEIGHT.value) + ExpensesConstants.SECTION_SPACING.value
+            self.start_y += len(expenses_to_show) * ExpensesConstants.ROW_HEIGHT.value
 
 
     def draw(self):

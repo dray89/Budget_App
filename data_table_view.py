@@ -23,8 +23,6 @@ class DataTableView:
 
     def draw_row_backgrounds(self, num_rows, start_y, x, content_width, row_height, row_bg_even, row_bg_odd):
         """Draw all row backgrounds."""
-        self.start_y = start_y
-
         for idx in range(num_rows):
             row_y = self.get_row_y(idx, row_height)
             bg_color = row_bg_even if idx % 2 == 0 else row_bg_odd
@@ -32,7 +30,6 @@ class DataTableView:
 
     def draw_dates(self, date_column, start_y, x, row_height, date_size, text_secondary):
         """Draw all dates from the date column."""
-        self.start_y = start_y
         self.text_renderer.get_font(ViewConstants.FONT_TYPE.value, date_size)
 
         for idx, date_val in enumerate(date_column):
@@ -42,7 +39,6 @@ class DataTableView:
 
     def draw_descriptions(self, description_column, name_column, start_y, x, row_height, cell_size, text_primary):
         """Draw all descriptions from the description/name columns."""
-        self.start_y = start_y
         self.text_renderer.get_font(ViewConstants.FONT_TYPE.value, cell_size)
 
         for idx, (desc, name) in enumerate(zip(description_column, name_column)):
@@ -52,21 +48,11 @@ class DataTableView:
 
     def draw_amounts(self, amount_column, start_y, x, row_height, amount_color):
         """Draw all amounts from the amount column."""
-        self.start_y = start_y
-
         for idx, amount_val in enumerate(amount_column):
             row_y = self.get_row_y(idx, row_height)
             amount = amount_val if pd.notna(amount_val) else 0
             amount_str = f"${amount:,.2f}"
             self.text_renderer.draw_text_over_image(amount_str, x, row_y, ViewConstants.WINDOW_WIDTH.value, ViewConstants.WINDOW_HEIGHT.value, amount_color)
-
-    def draw_separators(self, num_rows, start_y, x, row_height, content_width, separator_height, separator_color):
-        """Draw all bottom separators."""
-        self.start_y = start_y
-
-        for idx in range(num_rows):
-            row_y = self.get_row_y(idx, row_height)
-            draw_rect(x, row_y + row_height, content_width, separator_height, separator_color)
 
     def draw_data_rows(self, data_to_show, date_column_name, description_column_name, name_column_name, amount_column_name,
                        x, content_width, row_height, row_bg_even, row_bg_odd,

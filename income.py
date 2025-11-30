@@ -37,6 +37,7 @@ class IncomeConstants(Enum):
     ROW_PADDING_X = 15
     ROW_PADDING_Y = 15
     SEPARATOR_HEIGHT = 1
+    SECTION_SPACING = 60
 
     # Column widths
     DATE_COLUMN_WIDTH = 120
@@ -131,6 +132,8 @@ class Income(DataTableView):
             IncomeConstants.TEXT_PRIMARY.value
         )
 
+        self.start_y = y + IncomeConstants.TITLE_SIZE.value
+
     def draw_section_header(self, text: str, y: float):
         """Draw a section header.
 
@@ -153,6 +156,8 @@ class Income(DataTableView):
             ViewConstants.WINDOW_HEIGHT.value,
             IncomeConstants.SECTION_HEADER_COLOR.value
         )
+
+        self.start_y = y + IncomeConstants.SECTION_HEADER_SIZE.value + IncomeConstants.LIST_START_OFFSET.value
 
     def draw_income_rows(self, income_to_show, date_col, desc_col, name_col, amount_col):
         """Draw income rows using base class draw_data_rows."""
@@ -187,10 +192,7 @@ class Income(DataTableView):
 
     def draw_actual_income(self):
         """Draw actual income section."""
-        section_y = ViewConstants.CARD_Y.value + IncomeConstants.ACTUAL_SECTION_Y.value
-        self.draw_section_header(IncomeConstants.ACTUAL_SECTION_TEXT.value, section_y)
-
-        self.start_y = section_y + IncomeConstants.LIST_START_OFFSET.value
+        self.draw_section_header(IncomeConstants.ACTUAL_SECTION_TEXT.value, self.start_y)
 
         filtered_income = self.filter_dataframe_by_na(self.income, ColumnNames.INCOME_AMOUNT.value)
         filtered_income = self.filter_df_by_zero(filtered_income, ColumnNames.INCOME_AMOUNT.value)
@@ -199,13 +201,13 @@ class Income(DataTableView):
 
         if not income_to_show.empty:
             self.draw_income_rows(income_to_show, ColumnNames.INCOME_DATE_AVAILABLE.value, ColumnNames.INCOME_DESCRIPTION.value, ColumnNames.INCOME_NAME.value, ColumnNames.INCOME_AMOUNT.value)
+            self.start_y += len(income_to_show) * IncomeConstants.ROW_HEIGHT.value
+
+        self.start_y += IncomeConstants.SECTION_SPACING.value
 
     def draw_scheduled_income(self):
         """Draw scheduled income section."""
-        section_y = ViewConstants.CARD_Y.value + IncomeConstants.SCHEDULED_SECTION_Y.value
-        self.draw_section_header(IncomeConstants.SCHEDULED_SECTION_TEXT.value, section_y)
-
-        self.start_y = section_y + IncomeConstants.LIST_START_OFFSET.value
+        self.draw_section_header(IncomeConstants.SCHEDULED_SECTION_TEXT.value, self.start_y)
 
         filtered_income = self.filter_dataframe_by_na(self.income, ColumnNames.INCOME_AMOUNT.value)
         filtered_income = self.filter_df_by_zero(filtered_income, ColumnNames.INCOME_AMOUNT.value)
@@ -214,6 +216,7 @@ class Income(DataTableView):
 
         if not income_to_show.empty:
             self.draw_income_rows(income_to_show, ColumnNames.INCOME_DATE_AVAILABLE.value, ColumnNames.INCOME_DESCRIPTION.value, ColumnNames.INCOME_NAME.value, ColumnNames.INCOME_AMOUNT.value)
+            self.start_y += len(income_to_show) * IncomeConstants.ROW_HEIGHT.value
 
     def draw_back_button(self):
         """Draw the back button."""

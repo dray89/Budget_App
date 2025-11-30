@@ -4,6 +4,7 @@ from helpers import draw_rect, resource_path
 from view_constants import ViewConstants
 from data_table_view import DataTableView
 from column_names import ColumnNames
+from datetime import datetime
 import gl_wrapper as gl
 import numpy as np
 import pandas as pd
@@ -83,6 +84,7 @@ class Income(DataTableView):
             background: The shared Background instance for text cutout effects
         """
         super().__init__(background)
+        self.today = datetime.now()
         self.income = income if income is not None else pd.DataFrame()
         self.expenses = expenses if expenses is not None else pd.DataFrame()
 
@@ -189,7 +191,11 @@ class Income(DataTableView):
         self.draw_section_header(IncomeConstants.ACTUAL_SECTION_TEXT.value, section_y)
 
         self.start_y = section_y + IncomeConstants.LIST_START_OFFSET.value
-        income_to_show = self.income.tail(IncomeConstants.MAX_ACTUAL_ROWS.value)
+
+        filtered_income = self.filter_dataframe_by_na(self.income, ColumnNames.INCOME_AMOUNT.value)
+        filtered_income = self.filter_df_by_zero(filtered_income, ColumnNames.INCOME_AMOUNT.value)
+        filtered_income = self.filter_df_by_date(filtered_income, ColumnNames.INCOME_DATE_AVAILABLE.value)
+        income_to_show = filtered_income.tail(IncomeConstants.MAX_ACTUAL_ROWS.value)
 
         if not income_to_show.empty:
             self.draw_income_rows(income_to_show, ColumnNames.INCOME_DATE_AVAILABLE.value, ColumnNames.INCOME_DESCRIPTION.value, ColumnNames.INCOME_NAME.value, ColumnNames.INCOME_AMOUNT.value)

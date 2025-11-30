@@ -29,12 +29,15 @@ class MockDataSource:
         amount_dict = self.combined.get(amount_transferable, {})
         flag_dict = self.combined.get(transfer_flag, {})
 
-        filtered = [amount_dict[idx] for idx in flag_dict if pd.notna(flag_dict[idx]) and amount_dict.get(idx, 0) > 0]
+        if not len(amount_dict) == len(flag_dict):
+            print("ERROR") #debug 
+
+        filtered = [amount_dict.get(idx) for idx in flag_dict if pd.notna(flag_dict.get(idx))]
         return np.array(filtered)
 
 
     def expenses(self, location="Total"):
-        return self.combined.get(location, {})
+        return np.array(list(self.combined.get(location, {}).values()))
 
 
 

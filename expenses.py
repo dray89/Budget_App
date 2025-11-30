@@ -194,7 +194,8 @@ class Expenses:
         section_y = ViewConstants.CARD_Y.value + ExpensesConstants.ACTUAL_SECTION_Y.value
         self.draw_section_header(ExpensesConstants.ACTUAL_SECTION_TEXT.value, section_y)
         filtered_expenses = self.filter_dataframe_by_na(self.expenses, ExpensesConstants.AMOUNT_COLUMN.value)
-        expenses_to_show = filtered_expenses.head(ExpensesConstants.MAX_ACTUAL_ROWS.value)
+        filtered_expenses = self.filter_df_by_zero(filtered_expenses, ExpensesConstants.AMOUNT_COLUMN.value)
+        expenses_to_show = filtered_expenses.tail(ExpensesConstants.MAX_ACTUAL_ROWS.value)
 
         self.draw_data_rows(expenses_to_show)
 
@@ -203,6 +204,9 @@ class Expenses:
 
     def filter_dataframe_by_na(self, df, column):
         return df[df[column].notnull()]
+
+    def filter_df_by_zero(self, df, column):
+        return df[df[column] != 0]
 
     def draw_planned_expenses(self):
         """Draw planned expenses section."""

@@ -84,12 +84,6 @@ class Income:
         self.income = income if income is not None else pd.DataFrame()
         self.expenses = expenses if expenses is not None else pd.DataFrame()
 
-        if data is None:
-            data = {'actual': [], 'scheduled': []}
-
-        self.actual_income = data.get('actual', [])
-        self.scheduled_income = data.get('scheduled', [])
-
         # Load back button
         self.back_btn_texture = gl.load_texture(
             resource_path(IncomeConstants.BACK_BTN_ICON.value),

@@ -197,15 +197,16 @@ class Expenses:
         filtered_expenses = self.filter_dataframe_by_na(self.expenses, ExpensesConstants.AMOUNT_COLUMN.value)
         filtered_expenses = self.filter_df_by_zero(filtered_expenses, ExpensesConstants.AMOUNT_COLUMN.value)
         filtered_expenses = self.filter_df_by_date(filtered_expenses, ExpensesConstants.DATE_COLUMN.value)
-        expenses_to_show = filtered_expenses.head(ExpensesConstants.MAX_ACTUAL_ROWS.value)
+        expenses_to_show = filtered_expenses.tail(ExpensesConstants.MAX_ACTUAL_ROWS.value)
 
         self.draw_data_rows(expenses_to_show)
 
         # Update start_y for next section
         self.start_y += (len(expenses_to_show) * ExpensesConstants.ROW_HEIGHT.value) + ExpensesConstants.SECTION_SPACING.value
 
-    def filter_dataframe_by_date(self, df, column):
+    def filter_df_by_date(self, df, column):
         return df[df[column] <= self.today]
+
     def filter_dataframe_by_na(self, df, column):
         return df[df[column].notnull()]
 

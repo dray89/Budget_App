@@ -262,50 +262,59 @@ class Expenses:
         """Handle keyboard input."""
         pass
 
+    def get_row_y(self, idx):
+        """Calculate Y position for a row index."""
+        return self.start_y + (idx * ExpensesConstants.ROW_HEIGHT.value)
+
     def draw_row_backgrounds(self, num_rows, start_y):
         """Draw all row backgrounds."""
+        self.start_y = start_y
         x = ViewConstants.CARD_X.value + ExpensesConstants.START_X_OFFSET.value
         for idx in range(num_rows):
-            row_y = start_y + (idx * ExpensesConstants.ROW_HEIGHT.value)
+            row_y = self.get_row_y(idx)
             bg_color = ExpensesConstants.ROW_BG_EVEN.value if idx % 2 == 0 else ExpensesConstants.ROW_BG_ODD.value
             draw_rect(x, row_y, ExpensesConstants.CONTENT_WIDTH.value, ExpensesConstants.ROW_HEIGHT.value, bg_color)
 
     def draw_dates(self, date_column, start_y):
         """Draw all dates from the date column."""
+        self.start_y = start_y
         x = ViewConstants.CARD_X.value + ExpensesConstants.START_X_OFFSET.value
         padding = ExpensesConstants.ROW_PADDING.value
         self.text_renderer.get_font(ViewConstants.FONT_TYPE.value, ExpensesConstants.DATE_SIZE.value)
 
         for idx, date_val in enumerate(date_column):
-            row_y = start_y + (idx * ExpensesConstants.ROW_HEIGHT.value)
+            row_y = self.get_row_y(idx)
             date_str = date_val.strftime('%Y-%m-%d') if hasattr(date_val, 'strftime') else ('N/A' if pd.isna(date_val) else str(date_val))
             self.text_renderer.draw_text_over_image(date_str, x + padding, row_y + padding, ViewConstants.WINDOW_WIDTH.value, ViewConstants.WINDOW_HEIGHT.value, ExpensesConstants.TEXT_SECONDARY.value)
 
     def draw_descriptions(self, description_column, name_column, start_y):
         """Draw all descriptions from the description/name columns."""
+        self.start_y = start_y
         x = ViewConstants.CARD_X.value + ExpensesConstants.START_X_OFFSET.value
         padding = ExpensesConstants.ROW_PADDING.value
         self.text_renderer.get_font(ViewConstants.FONT_TYPE.value, ExpensesConstants.CELL_SIZE.value)
 
         for idx, (desc, name) in enumerate(zip(description_column, name_column)):
-            row_y = start_y + (idx * ExpensesConstants.ROW_HEIGHT.value)
+            row_y = self.get_row_y(idx)
             description = desc if pd.notna(desc) else (name if pd.notna(name) else 'N/A')
             self.text_renderer.draw_text_over_image(str(description)[:40], x + ExpensesConstants.DATE_COLUMN_WIDTH.value + padding, row_y + padding, ViewConstants.WINDOW_WIDTH.value, ViewConstants.WINDOW_HEIGHT.value, ExpensesConstants.TEXT_PRIMARY.value)
 
     def draw_amounts(self, amount_column, start_y):
         """Draw all amounts from the amount column."""
+        self.start_y = start_y
         x = ViewConstants.CARD_X.value + ExpensesConstants.START_X_OFFSET.value
         padding = ExpensesConstants.ROW_PADDING.value
 
         for idx, amount_val in enumerate(amount_column):
-            row_y = start_y + (idx * ExpensesConstants.ROW_HEIGHT.value)
+            row_y = self.get_row_y(idx)
             amount = amount_val if pd.notna(amount_val) else 0
             amount_str = f"${amount:,.2f}"
             self.text_renderer.draw_text_over_image(amount_str, x + ExpensesConstants.DATE_COLUMN_WIDTH.value + ExpensesConstants.DESCRIPTION_COLUMN_WIDTH.value + padding, row_y + padding, ViewConstants.WINDOW_WIDTH.value, ViewConstants.WINDOW_HEIGHT.value, ExpensesConstants.TEXT_EXPENSE.value)
 
     def draw_separators(self, num_rows, start_y):
         """Draw all bottom separators."""
+        self.start_y = start_y
         x = ViewConstants.CARD_X.value + ExpensesConstants.START_X_OFFSET.value
         for idx in range(num_rows):
-            row_y = start_y + (idx * ExpensesConstants.ROW_HEIGHT.value)
+            row_y = self.get_row_y(idx)
             draw_rect(x, row_y + ExpensesConstants.ROW_HEIGHT.value, ExpensesConstants.CONTENT_WIDTH.value, ExpensesConstants.SEPARATOR_HEIGHT.value, ExpensesConstants.SEPARATOR_COLOR.value)

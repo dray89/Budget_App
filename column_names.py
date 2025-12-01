@@ -60,11 +60,6 @@ class DBColumnNames(Enum):
     PAYMENT_CHANNEL = "payment_channel"
     TRANSACTION_CODE = "transaction_code"
 
-    # Custom fields
-    TRANSFERABLE_AMOUNT = "transferable_amount"
-    TRANSFER_FLAG = "transfer_flag"
-    NOTES = "notes"
-
 
 class ColumnNames(Enum):
     """Column names for data sources (mapped from database to UI-expected format)."""

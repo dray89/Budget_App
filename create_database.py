@@ -63,12 +63,7 @@ def create_database(db_path: str = "budget_data.db"):
 
             -- Additional fields
             payment_channel TEXT,
-            transaction_code TEXT,
-
-            -- Custom fields for our app
-            transferable_amount REAL DEFAULT 0,
-            transfer_flag INTEGER DEFAULT 0,
-            notes TEXT
+            transaction_code TEXT
         )
     """)
 

@@ -57,10 +57,7 @@ def parse_bank_csv_to_plaid_format(csv_path: str) -> list:
                 'merchant_name': merchant_name,
                 'category_primary': category_primary,
                 'category_detailed': category_detailed,
-                'payment_channel': determine_payment_channel(description),
-                'transferable_amount': 0,
-                'transfer_flag': 0,
-                'notes': description
+                'payment_channel': determine_payment_channel(description)
             }
 
             transactions.append(transaction)
@@ -212,9 +209,8 @@ def import_transactions_to_db(transactions: list, db_path: str = "budget_data.db
                 INSERT INTO transactions (
                     transaction_id, account_id, amount, iso_currency_code,
                     date, authorized_date, pending, merchant_name,
-                    category_primary, category_detailed, payment_channel,
-                    transferable_amount, transfer_flag, notes
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    category_primary, category_detailed, payment_channel
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """, (
                 txn['transaction_id'],
                 txn['account_id'],
@@ -226,10 +222,7 @@ def import_transactions_to_db(transactions: list, db_path: str = "budget_data.db
                 txn['merchant_name'],
                 txn['category_primary'],
                 txn['category_detailed'],
-                txn['payment_channel'],
-                txn['transferable_amount'],
-                txn['transfer_flag'],
-                txn['notes']
+                txn['payment_channel']
             ))
             inserted_count += 1
         except sqlite3.IntegrityError as e:

@@ -42,10 +42,7 @@ class MockDataSource:
         query = f"""
             SELECT
                 {DBColumnNames.DATE.value} as "{ColumnNames.INCOME_DATE_AVAILABLE.value}",
-                {DBColumnNames.DATE.value} as "{ColumnNames.INCOME_DATE_EARNED.value}",
                 {DBColumnNames.AMOUNT.value} as "{ColumnNames.INCOME_AMOUNT.value}",
-                {DBColumnNames.TRANSFER_FLAG.value} as "{ColumnNames.INCOME_TRANSFER_FLAG.value}",
-                {DBColumnNames.MERCHANT_NAME.value} as {ColumnNames.INCOME_DESCRIPTION.value},
                 {DBColumnNames.MERCHANT_NAME.value} as {ColumnNames.INCOME_NAME.value}
             FROM {TableNames.TRANSACTIONS.value}
             WHERE {DBColumnNames.AMOUNT.value} > 0
@@ -54,6 +51,9 @@ class MockDataSource:
 
         df = pd.read_sql_query(query, conn)
         conn.close()
+
+        # Convert date strings to datetime objects
+        df[ColumnNames.INCOME_DATE_AVAILABLE.value] = pd.to_datetime(df[ColumnNames.INCOME_DATE_AVAILABLE.value])
 
         return df
 
@@ -71,7 +71,6 @@ class MockDataSource:
             SELECT
                 {DBColumnNames.DATE.value} as "{ColumnNames.EXPENSE_DATE.value}",
                 ABS({DBColumnNames.AMOUNT.value}) as "{ColumnNames.EXPENSE_AMOUNT.value}",
-                {DBColumnNames.MERCHANT_NAME.value} as {ColumnNames.EXPENSE_DESCRIPTION.value},
                 {DBColumnNames.MERCHANT_NAME.value} as {ColumnNames.EXPENSE_NAME.value},
                 {DBColumnNames.CATEGORY_PRIMARY.value},
                 {DBColumnNames.CATEGORY_DETAILED.value}
@@ -82,6 +81,9 @@ class MockDataSource:
 
         df = pd.read_sql_query(query, conn)
         conn.close()
+
+        # Convert date strings to datetime objects
+        df[ColumnNames.EXPENSE_DATE.value] = pd.to_datetime(df[ColumnNames.EXPENSE_DATE.value])
 
         return df
 

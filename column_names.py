@@ -1,8 +1,73 @@
 from enum import Enum
 
 
+class TableNames(Enum):
+    """Database table names."""
+    TRANSACTIONS = "transactions"
+    COUNTERPARTIES = "counterparties"
+
+
+class DBColumnNames(Enum):
+    """Database column names for transactions table."""
+
+    # Identification
+    TRANSACTION_ID = "transaction_id"
+    ACCOUNT_ID = "account_id"
+
+    # Financial
+    AMOUNT = "amount"
+    ISO_CURRENCY_CODE = "iso_currency_code"
+    UNOFFICIAL_CURRENCY_CODE = "unofficial_currency_code"
+
+    # Temporal
+    DATE = "date"
+    AUTHORIZED_DATE = "authorized_date"
+    DATETIME = "datetime"
+    AUTHORIZED_DATETIME = "authorized_datetime"
+
+    # Status
+    PENDING = "pending"
+    PENDING_TRANSACTION_ID = "pending_transaction_id"
+
+    # Merchant
+    MERCHANT_NAME = "merchant_name"
+    MERCHANT_ENTITY_ID = "merchant_entity_id"
+
+    # Location
+    LOCATION_ADDRESS = "location_address"
+    LOCATION_CITY = "location_city"
+    LOCATION_REGION = "location_region"
+    LOCATION_POSTAL_CODE = "location_postal_code"
+    LOCATION_COUNTRY = "location_country"
+    LOCATION_LAT = "location_lat"
+    LOCATION_LON = "location_lon"
+    LOCATION_STORE_NUMBER = "location_store_number"
+
+    # Payment metadata
+    PAYMENT_META_REFERENCE_NUMBER = "payment_meta_reference_number"
+    PAYMENT_META_PPD_ID = "payment_meta_ppd_id"
+    PAYMENT_META_PAYEE = "payment_meta_payee"
+    PAYMENT_META_PAYER = "payment_meta_payer"
+    PAYMENT_META_PAYMENT_METHOD = "payment_meta_payment_method"
+    PAYMENT_META_PAYMENT_PROCESSOR = "payment_meta_payment_processor"
+
+    # Categorization
+    CATEGORY_PRIMARY = "category_primary"
+    CATEGORY_DETAILED = "category_detailed"
+    CATEGORY_CONFIDENCE_LEVEL = "category_confidence_level"
+
+    # Additional
+    PAYMENT_CHANNEL = "payment_channel"
+    TRANSACTION_CODE = "transaction_code"
+
+    # Custom fields
+    TRANSFERABLE_AMOUNT = "transferable_amount"
+    TRANSFER_FLAG = "transfer_flag"
+    NOTES = "notes"
+
+
 class ColumnNames(Enum):
-    """Column names for data sources."""
+    """Column names for data sources (mapped from database to UI-expected format)."""
 
     # Actual expenses columns
     EXPENSE_AMOUNT = "Total "

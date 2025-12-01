@@ -1,66 +1,184 @@
-from datetime import datetime, timedelta
-from typing import List, Dict
-import random
+"""Data source for testing. Pulls from SQLite database matching Plaid structure."""
+import sqlite3
+from datetime import datetime
 import pandas as pd
-import numpy as np
 from planned_expense_repository import PlannedExpenseRepository
+from column_names import TableNames, DBColumnNames, ColumnNames
 
 
 class MockDataSource:
     """Mock data source for testing. Matches PlaidClient interface for easy swapping."""
 
-    def __init__(self, filepath="budget.xlsx", sheets=["Income Flow", "Expenses Itemized"]):
-        self.filepath = filepath
-        self.sheets = sheets
-        self.combined = self.read_excel(filepath, sheets[0])
-        self.detailed_expenses = self.read_excel(filepath, sheets[1])
+    def __init__(self, db_path="budget_data.db"):
+        """Initialize data source with SQLite database.
+
+        Args:
+            db_path: Path to SQLite database file
+        """
+        self.db_path = db_path
         self.planned_expense_repo = PlannedExpenseRepository()
-        self.income = self.income()
-        self.expenses = self.expenses()
+        self.income = self._load_income()
+        self.expenses = self._load_expenses()
         self.planned_expenses = pd.DataFrame(self.planned_expense_repo.get_all(active_only=True))
 
-    def read_excel(self, filepath, sheet_name):
-        return pd.read_excel(filepath, sheet_name=sheet_name).to_dict()
-
-
-    def income(self, transfer_flag='transfer ', amount_transferable='amount Transferable '):
-        """Get income transactions (rows with transfer flags set).
-
-        Column C represents total income earned between transfer periods.
-        Only return rows where transfer flag is set.
+    def _get_connection(self):
+        """Get database connection.
 
         Returns:
-            DataFrame with income data
+            SQLite connection object
         """
+        return sqlite3.connect(self.db_path)
 
-        combined_df = self.get_data(["Date Available ", "Work Date", amount_transferable, transfer_flag])
-        combined_df["description"] = np.array(["placeholder" for x in range(0,889)])
-        combined_df["name"] = np.array(["placeholder" for x in range(0,889)])
+    def _load_income(self):
+        """Get income transactions from database.
 
-        # Filter rows where transfer flag is set
-        combined_df = combined_df[combined_df['transfer '].notnull()]
-        return combined_df
-
-    def get_data(self, columns):
-        combined_df=self.to_dataframe()
-        combined_df = self.filter_df_by_columns(combined_df, columns)
-        return combined_df 
-
-    def filter_df_by_columns(self, dataframe, columns):
-        return dataframe[columns]
-
-    def to_dataframe(self):
-        return pd.DataFrame(self.combined)
-
-    def expenses(self, location="Total "):
-        """Get expenses from combined sheet.
+        Income is identified as transactions with positive amounts.
 
         Returns:
-            DataFrame with expense data
+            DataFrame with income data matching expected column names
         """
-        df = self.get_data(["Date Available ", "Total "])
-        df["description"] = np.array(["placeholder"]*889)
-        df["name"] = np.array(["placeholder"]*889)
+        conn = self._get_connection()
+
+        query = f"""
+            SELECT
+                {DBColumnNames.DATE.value} as "{ColumnNames.INCOME_DATE_AVAILABLE.value}",
+                {DBColumnNames.DATE.value} as "{ColumnNames.INCOME_DATE_EARNED.value}",
+                {DBColumnNames.AMOUNT.value} as "{ColumnNames.INCOME_AMOUNT.value}",
+                {DBColumnNames.TRANSFER_FLAG.value} as "{ColumnNames.INCOME_TRANSFER_FLAG.value}",
+                {DBColumnNames.MERCHANT_NAME.value} as {ColumnNames.INCOME_DESCRIPTION.value},
+                {DBColumnNames.MERCHANT_NAME.value} as {ColumnNames.INCOME_NAME.value}
+            FROM {TableNames.TRANSACTIONS.value}
+            WHERE {DBColumnNames.AMOUNT.value} > 0
+            ORDER BY {DBColumnNames.DATE.value} DESC
+        """
+
+        df = pd.read_sql_query(query, conn)
+        conn.close()
 
         return df
 
+    def _load_expenses(self):
+        """Get expense transactions from database.
+
+        Expenses are identified as transactions with negative amounts.
+
+        Returns:
+            DataFrame with expense data matching expected column names
+        """
+        conn = self._get_connection()
+
+        query = f"""
+            SELECT
+                {DBColumnNames.DATE.value} as "{ColumnNames.EXPENSE_DATE.value}",
+                ABS({DBColumnNames.AMOUNT.value}) as "{ColumnNames.EXPENSE_AMOUNT.value}",
+                {DBColumnNames.MERCHANT_NAME.value} as {ColumnNames.EXPENSE_DESCRIPTION.value},
+                {DBColumnNames.MERCHANT_NAME.value} as {ColumnNames.EXPENSE_NAME.value},
+                {DBColumnNames.CATEGORY_PRIMARY.value},
+                {DBColumnNames.CATEGORY_DETAILED.value}
+            FROM {TableNames.TRANSACTIONS.value}
+            WHERE {DBColumnNames.AMOUNT.value} < 0
+            ORDER BY {DBColumnNames.DATE.value} DESC
+        """
+
+        df = pd.read_sql_query(query, conn)
+        conn.close()
+
+        return df
+
+    def get_all_transactions(self):
+        """Get all transactions from database.
+
+        Returns:
+            DataFrame with all transaction data
+        """
+        conn = self._get_connection()
+
+        query = f"""
+            SELECT *
+            FROM {TableNames.TRANSACTIONS.value}
+            ORDER BY {DBColumnNames.DATE.value} DESC
+        """
+
+        df = pd.read_sql_query(query, conn)
+        conn.close()
+
+        return df
+
+    def get_transactions_by_category(self, category_primary=None):
+        """Get transactions filtered by category.
+
+        Args:
+            category_primary: Primary category to filter by
+
+        Returns:
+            DataFrame with filtered transactions
+        """
+        conn = self._get_connection()
+
+        if category_primary:
+            query = f"""
+                SELECT *
+                FROM {TableNames.TRANSACTIONS.value}
+                WHERE {DBColumnNames.CATEGORY_PRIMARY.value} = ?
+                ORDER BY {DBColumnNames.DATE.value} DESC
+            """
+            df = pd.read_sql_query(query, conn, params=(category_primary,))
+        else:
+            query = f"""
+                SELECT *
+                FROM {TableNames.TRANSACTIONS.value}
+                ORDER BY {DBColumnNames.DATE.value} DESC
+            """
+            df = pd.read_sql_query(query, conn)
+
+        conn.close()
+        return df
+
+    def get_transactions_by_date_range(self, start_date, end_date):
+        """Get transactions within date range.
+
+        Args:
+            start_date: Start date (YYYY-MM-DD format)
+            end_date: End date (YYYY-MM-DD format)
+
+        Returns:
+            DataFrame with transactions in date range
+        """
+        conn = self._get_connection()
+
+        query = f"""
+            SELECT *
+            FROM {TableNames.TRANSACTIONS.value}
+            WHERE {DBColumnNames.DATE.value} BETWEEN ? AND ?
+            ORDER BY {DBColumnNames.DATE.value} DESC
+        """
+
+        df = pd.read_sql_query(query, conn, params=(start_date, end_date))
+        conn.close()
+
+        return df
+
+    def get_summary_by_category(self):
+        """Get spending summary grouped by category.
+
+        Returns:
+            DataFrame with category totals
+        """
+        conn = self._get_connection()
+
+        query = f"""
+            SELECT
+                {DBColumnNames.CATEGORY_PRIMARY.value},
+                {DBColumnNames.CATEGORY_DETAILED.value},
+                COUNT(*) as transaction_count,
+                SUM(CASE WHEN {DBColumnNames.AMOUNT.value} < 0 THEN ABS({DBColumnNames.AMOUNT.value}) ELSE 0 END) as total_expenses,
+                SUM(CASE WHEN {DBColumnNames.AMOUNT.value} > 0 THEN {DBColumnNames.AMOUNT.value} ELSE 0 END) as total_income
+            FROM {TableNames.TRANSACTIONS.value}
+            GROUP BY {DBColumnNames.CATEGORY_PRIMARY.value}, {DBColumnNames.CATEGORY_DETAILED.value}
+            ORDER BY total_expenses DESC
+        """
+
+        df = pd.read_sql_query(query, conn)
+        conn.close()
+
+        return df

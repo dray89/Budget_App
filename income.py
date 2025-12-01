@@ -3,7 +3,7 @@ from render_text import TextRenderer
 from helpers import draw_rect, resource_path, draw_button_cutout, calculate_text_width
 from view_constants import ViewConstants
 from data_table_view import DataTableView
-from column_names import ColumnNames
+from column_names import ColumnNames, DBColumnNames, TransactionType
 from datetime import datetime
 import gl_wrapper as gl
 import numpy as np
@@ -164,6 +164,7 @@ class Income(DataTableView):
         filtered_income = self.filter_dataframe_by_na(self.income, ColumnNames.INCOME_AMOUNT.value)
         filtered_income = self.filter_df_by_zero(filtered_income, ColumnNames.INCOME_AMOUNT.value)
         filtered_income = self.filter_df_by_date(filtered_income, ColumnNames.INCOME_DATE_AVAILABLE.value)
+        filtered_income = self.filter_df_by_category(filtered_income, DBColumnNames.CATEGORY_PRIMARY.value, TransactionType.INCOME.value)
 
         total_rows = len(filtered_income)
         income_to_show = filtered_income.head(self.actual_rows_to_show)
@@ -204,6 +205,7 @@ class Income(DataTableView):
         filtered_income = self.filter_dataframe_by_na(self.income, ColumnNames.INCOME_AMOUNT.value)
         filtered_income = self.filter_df_by_zero(filtered_income, ColumnNames.INCOME_AMOUNT.value)
         filtered_income = self.filter_df_by_future_dates(filtered_income, ColumnNames.INCOME_DATE_AVAILABLE.value)
+        filtered_income = self.filter_df_by_category(filtered_income, DBColumnNames.CATEGORY_PRIMARY.value, TransactionType.INCOME.value)
 
         total_rows = len(filtered_income)
         income_to_show = filtered_income.head(self.scheduled_rows_to_show)

@@ -90,6 +90,25 @@ class DataTableView:
     def filter_df_by_future_dates(self, df, column):
         return  df[df[column] >= self.today]
 
+    def filter_df_by_category(self, df, category_column, category_value):
+        """Filter dataframe by category value.
+
+        Args:
+            df: DataFrame to filter
+            category_column: Name of category column
+            category_value: Category value to filter for (case-insensitive)
+
+        Returns:
+            Filtered DataFrame
+        """
+        if df.empty:
+            return df
+
+        if category_column not in df.columns:
+            return df
+
+        return df[df[category_column].str.upper() == category_value.upper()]
+
     def draw_title(self, title_text, title_size, start_x_offset, text_color, title_bottom_margin):
         """Draw a view title.
 

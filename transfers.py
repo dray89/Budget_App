@@ -1,0 +1,306 @@
+from enum import Enum
+from render_text import TextRenderer
+from helpers import draw_rect, resource_path, draw_button_cutout, calculate_text_width, draw_texture
+from view_constants import ViewConstants
+from data_table_view import DataTableView
+from column_names import ColumnNames
+import gl_wrapper as gl
+import numpy as np
+import pandas as pd
+from datetime import datetime
+
+
+class TransfersConstants(Enum):
+    """Transfers screen configuration constants."""
+
+    # Layout positioning
+    START_X_OFFSET = 60
+    CONTENT_WIDTH = 640
+
+    # Title
+    TITLE_SIZE = 32
+    TITLE_THICKNESS = 1
+    TITLE_LETTER_SPACING = 1
+    TITLE_TEXT = "Transfers"
+    TITLE_BOTTOM_MARGIN = 30
+
+    # Section headers
+    SECTION_HEADER_SIZE = 18
+    TRANSFER_IN_SECTION_TEXT = "Transfers In"
+    TRANSFER_OUT_SECTION_TEXT = "Transfers Out"
+
+    # Transaction list
+    LIST_START_OFFSET = 40
+    ROW_HEIGHT = 60
+    ROW_PADDING_X = 15
+    ROW_PADDING_Y = 15
+    SEPARATOR_HEIGHT = 1
+    SECTION_SPACING = 60
+
+    # Column widths
+    DATE_COLUMN_WIDTH = 120
+    DESCRIPTION_COLUMN_WIDTH = 320
+    AMOUNT_COLUMN_WIDTH = 150
+
+    # Text sizes
+    HEADER_SIZE = 14
+    CELL_SIZE = 13
+    DATE_SIZE = 12
+
+    # Colors
+    TEXT_PRIMARY = (45, 55, 72, 255)
+    TEXT_SECONDARY = (113, 128, 150, 255)
+    TEXT_TRANSFER_IN = (34, 139, 34, 255)  # Green for transfers in
+    TEXT_TRANSFER_OUT = (220, 53, 69, 255)  # Red for transfers out
+    ROW_BG_EVEN = (0.98, 0.98, 0.98, 1)
+    ROW_BG_ODD = (1, 1, 1, 1)
+    SEPARATOR_COLOR = (0.9, 0.9, 0.9, 1)
+    HEADER_BG = (0.95, 0.95, 0.95, 1)
+    SECTION_HEADER_COLOR = (21, 101, 192, 255)  # Blue accent
+
+    # Display limits
+    INITIAL_TRANSFER_IN_ROWS = 5
+    INITIAL_TRANSFER_OUT_ROWS = 5
+    ROWS_PER_LOAD = 5
+
+    # Load More button
+    LOAD_MORE_BTN_HEIGHT = 40
+    LOAD_MORE_BTN_WIDTH = 100
+    LOAD_MORE_BTN_MARGIN_TOP = 20
+    LOAD_MORE_BTN_MARGIN_BOTTOM = 20
+    LOAD_MORE_BTN_TEXT = "Load More"
+    LOAD_MORE_BTN_TEXT_SIZE = 14
+    LOAD_MORE_BTN_TEXT_OFFSET_X = 32
+    LOAD_MORE_BTN_TEXT_OFFSET_Y = 13
+    LOAD_MORE_BTN_TEXT_THICKNESS = 2
+    LOAD_MORE_BTN_TEXT_COLOR = (255, 255, 255, 255)
+    LOAD_MORE_BTN_SHADOW_COLOR = (80, 80, 80, 255)
+
+    BOTTOM_PADDING = 50
+    START_Y = 40
+
+
+class Transfers(DataTableView):
+    """Transfers view showing transfers in and out."""
+
+    def __init__(self, income=None, expenses=None, planned_expenses=None, background=None):
+        """Initialize the transfers view.
+
+        Args:
+            income: Income data as DataFrame (contains transfers in)
+            expenses: Expenses data as DataFrame (contains transfers out)
+            planned_expenses: Planned expenses data as DataFrame
+            background: The shared Background instance for text cutout effects
+        """
+        super().__init__(background)
+        self.today = datetime.now()
+        self.income = income if income is not None else pd.DataFrame()
+        self.expenses = expenses if expenses is not None else pd.DataFrame()
+        self.start_y = TransfersConstants.START_Y.value
+
+        # Track how many rows to display
+        self.transfer_in_rows_to_show = TransfersConstants.INITIAL_TRANSFER_IN_ROWS.value
+        self.transfer_out_rows_to_show = TransfersConstants.INITIAL_TRANSFER_OUT_ROWS.value
+
+        # Track button positions for click handling
+        self.transfer_in_load_more_btn_bounds = None
+        self.transfer_out_load_more_btn_bounds = None
+
+    def get_data(self):
+        """Get current transfers data."""
+        return {
+            'transfers_in': self.income,
+            'transfers_out': self.expenses
+        }
+
+
+    def draw_transfer_rows(self, transfers_to_show, date_col, desc_col, name_col, amount_col, amount_color):
+        """Draw transfer rows using base class draw_data_rows."""
+        x = ViewConstants.CARD_X.value + TransfersConstants.START_X_OFFSET.value
+        pad_x = TransfersConstants.ROW_PADDING_X.value
+        pad_y = TransfersConstants.ROW_PADDING_Y.value
+
+        date_x = x + pad_x
+        desc_x = x + TransfersConstants.DATE_COLUMN_WIDTH.value + pad_x
+        amount_x = x + TransfersConstants.DATE_COLUMN_WIDTH.value + TransfersConstants.DESCRIPTION_COLUMN_WIDTH.value + pad_x
+
+        self.draw_data_rows(
+            transfers_to_show,
+            date_col,
+            desc_col,
+            name_col,
+            amount_col,
+            x,
+            TransfersConstants.CONTENT_WIDTH.value,
+            TransfersConstants.ROW_HEIGHT.value,
+            TransfersConstants.ROW_BG_EVEN.value,
+            TransfersConstants.ROW_BG_ODD.value,
+            date_x,
+            TransfersConstants.DATE_SIZE.value,
+            TransfersConstants.TEXT_SECONDARY.value,
+            desc_x,
+            TransfersConstants.CELL_SIZE.value,
+            TransfersConstants.TEXT_PRIMARY.value,
+            amount_x,
+            amount_color
+        )
+
+
+    def draw_transfers_in(self):
+        """Draw transfers in section."""
+        self.draw_section_header(
+            TransfersConstants.TRANSFER_IN_SECTION_TEXT.value,
+            TransfersConstants.SECTION_HEADER_SIZE.value,
+            TransfersConstants.START_X_OFFSET.value,
+            TransfersConstants.SECTION_HEADER_COLOR.value,
+            TransfersConstants.LIST_START_OFFSET.value
+        )
+
+        # Filter income to only show TRANSFER_IN category
+        if not self.income.empty and 'category_primary' in self.income.columns:
+            filtered_transfers = self.income[self.income['category_primary'] == 'TRANSFER_IN']
+            filtered_transfers = self.filter_dataframe_by_na(filtered_transfers, ColumnNames.INCOME_AMOUNT.value)
+            filtered_transfers = self.filter_df_by_zero(filtered_transfers, ColumnNames.INCOME_AMOUNT.value)
+
+            total_rows = len(filtered_transfers)
+            transfers_to_show = filtered_transfers.head(self.transfer_in_rows_to_show)
+
+            if not transfers_to_show.empty:
+                self.draw_transfer_rows(
+                    transfers_to_show,
+                    ColumnNames.INCOME_DATE_AVAILABLE.value,
+                    ColumnNames.INCOME_DESCRIPTION.value,
+                    ColumnNames.INCOME_NAME.value,
+                    ColumnNames.INCOME_AMOUNT.value,
+                    TransfersConstants.TEXT_TRANSFER_IN.value
+                )
+                self.start_y += len(transfers_to_show) * TransfersConstants.ROW_HEIGHT.value
+
+            # Draw Load More button if there are more rows
+            has_more = total_rows > self.transfer_in_rows_to_show
+            self.transfer_in_load_more_btn_bounds = self.draw_load_more_button(
+                has_more,
+                TransfersConstants.START_X_OFFSET.value,
+                TransfersConstants.LOAD_MORE_BTN_WIDTH.value,
+                TransfersConstants.LOAD_MORE_BTN_HEIGHT.value,
+                TransfersConstants.LOAD_MORE_BTN_TEXT.value,
+                TransfersConstants.LOAD_MORE_BTN_TEXT_SIZE.value,
+                TransfersConstants.LOAD_MORE_BTN_TEXT_OFFSET_Y.value,
+                TransfersConstants.LOAD_MORE_BTN_TEXT_THICKNESS.value,
+                TransfersConstants.LOAD_MORE_BTN_TEXT_COLOR.value,
+                TransfersConstants.LOAD_MORE_BTN_SHADOW_COLOR.value,
+                TransfersConstants.LOAD_MORE_BTN_MARGIN_TOP.value,
+                TransfersConstants.LOAD_MORE_BTN_MARGIN_BOTTOM.value
+            )
+
+        self.start_y += TransfersConstants.SECTION_SPACING.value
+
+    def draw_transfers_out(self):
+        """Draw transfers out section."""
+        self.draw_section_header(
+            TransfersConstants.TRANSFER_OUT_SECTION_TEXT.value,
+            TransfersConstants.SECTION_HEADER_SIZE.value,
+            TransfersConstants.START_X_OFFSET.value,
+            TransfersConstants.SECTION_HEADER_COLOR.value,
+            TransfersConstants.LIST_START_OFFSET.value
+        )
+
+        # Filter expenses to only show TRANSFER_OUT category
+        if not self.expenses.empty and 'category_primary' in self.expenses.columns:
+            filtered_transfers = self.expenses[self.expenses['category_primary'] == 'TRANSFER_OUT']
+            filtered_transfers = self.filter_dataframe_by_na(filtered_transfers, ColumnNames.EXPENSE_AMOUNT.value)
+            filtered_transfers = self.filter_df_by_zero(filtered_transfers, ColumnNames.EXPENSE_AMOUNT.value)
+
+            total_rows = len(filtered_transfers)
+            transfers_to_show = filtered_transfers.head(self.transfer_out_rows_to_show)
+
+            if not transfers_to_show.empty:
+                self.draw_transfer_rows(
+                    transfers_to_show,
+                    ColumnNames.EXPENSE_DATE.value,
+                    ColumnNames.EXPENSE_DESCRIPTION.value,
+                    ColumnNames.EXPENSE_NAME.value,
+                    ColumnNames.EXPENSE_AMOUNT.value,
+                    TransfersConstants.TEXT_TRANSFER_OUT.value
+                )
+                self.start_y += len(transfers_to_show) * TransfersConstants.ROW_HEIGHT.value
+
+            # Draw Load More button if there are more rows
+            has_more = total_rows > self.transfer_out_rows_to_show
+            self.transfer_out_load_more_btn_bounds = self.draw_load_more_button(
+                has_more,
+                TransfersConstants.START_X_OFFSET.value,
+                TransfersConstants.LOAD_MORE_BTN_WIDTH.value,
+                TransfersConstants.LOAD_MORE_BTN_HEIGHT.value,
+                TransfersConstants.LOAD_MORE_BTN_TEXT.value,
+                TransfersConstants.LOAD_MORE_BTN_TEXT_SIZE.value,
+                TransfersConstants.LOAD_MORE_BTN_TEXT_OFFSET_Y.value,
+                TransfersConstants.LOAD_MORE_BTN_TEXT_THICKNESS.value,
+                TransfersConstants.LOAD_MORE_BTN_TEXT_COLOR.value,
+                TransfersConstants.LOAD_MORE_BTN_SHADOW_COLOR.value,
+                TransfersConstants.LOAD_MORE_BTN_MARGIN_TOP.value,
+                TransfersConstants.LOAD_MORE_BTN_MARGIN_BOTTOM.value
+            )
+
+
+    def draw(self):
+        """Draw the transfers view."""
+        self.start_y = TransfersConstants.START_Y.value
+        self.draw_title(
+            TransfersConstants.TITLE_TEXT.value,
+            TransfersConstants.TITLE_SIZE.value,
+            TransfersConstants.START_X_OFFSET.value,
+            TransfersConstants.TEXT_PRIMARY.value,
+            TransfersConstants.TITLE_BOTTOM_MARGIN.value
+        )
+        self.draw_transfers_in()
+        self.draw_transfers_out()
+
+    def get_content_height(self) -> float:
+        """Calculate total content height for scrolling.
+
+        Returns:
+            Total height of transfers content
+        """
+        return self.start_y + TransfersConstants.BOTTOM_PADDING.value
+
+    def handle_click(self, x: float, y: float) -> str:
+        """Handle mouse clicks.
+
+        Args:
+            x: Mouse X position
+            y: Mouse Y position
+
+        Returns:
+            View name to switch to, or None
+        """
+
+        # Check transfers in Load More button
+        if self.transfer_in_load_more_btn_bounds:
+            btn_x, btn_y, btn_width, btn_height = self.transfer_in_load_more_btn_bounds
+            if (btn_x <= x <= btn_x + btn_width and
+                btn_y <= y <= btn_y + btn_height):
+                self.transfer_in_rows_to_show += TransfersConstants.ROWS_PER_LOAD.value
+                return None
+
+        # Check transfers out Load More button
+        if self.transfer_out_load_more_btn_bounds:
+            btn_x, btn_y, btn_width, btn_height = self.transfer_out_load_more_btn_bounds
+            if (btn_x <= x <= btn_x + btn_width and
+                btn_y <= y <= btn_y + btn_height):
+                self.transfer_out_rows_to_show += TransfersConstants.ROWS_PER_LOAD.value
+                return None
+
+        return None
+
+    def handle_mouse_move(self, x: float, y: float):
+        """Handle mouse movement."""
+        pass
+
+    def handle_scroll(self, yoffset: float):
+        """Handle scroll events."""
+        pass
+
+    def handle_key(self, key, scancode, action, mods, window=None):
+        """Handle keyboard input."""
+        pass

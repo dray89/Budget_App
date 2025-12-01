@@ -44,7 +44,9 @@ class MockDataSource:
                 t.{DBColumnNames.DATE.value} as "{ColumnNames.INCOME_DATE_AVAILABLE.value}",
                 t.{DBColumnNames.AMOUNT.value} as "{ColumnNames.INCOME_AMOUNT.value}",
                 t.{DBColumnNames.MERCHANT_NAME.value} as {ColumnNames.INCOME_NAME.value},
-                u.{UserDataColumnNames.DESCRIPTION.value} as {ColumnNames.INCOME_DESCRIPTION.value}
+                u.{UserDataColumnNames.DESCRIPTION.value} as {ColumnNames.INCOME_DESCRIPTION.value},
+                u.{UserDataColumnNames.TRANSACTION_TYPE.value} as transaction_type,
+                t.{DBColumnNames.CATEGORY_PRIMARY.value} as category_primary
             FROM {TableNames.TRANSACTIONS.value} t
             LEFT JOIN {TableNames.USER_TRANSACTION_DATA.value} u
                 ON t.{DBColumnNames.TRANSACTION_ID.value} = u.{UserDataColumnNames.TRANSACTION_ID.value}

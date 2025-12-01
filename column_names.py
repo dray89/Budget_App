@@ -67,6 +67,16 @@ class UserDataColumnNames(Enum):
     TRANSACTION_ID = "transaction_id"
     DESCRIPTION = "description"
     NOTES = "notes"
+    TRANSACTION_TYPE = "transaction_type"
+
+
+class TransactionType(Enum):
+    """Transaction type classifications."""
+    INCOME = "income"
+    TRANSFER_IN = "transfer_in"
+    TRANSFER_OUT = "transfer_out"
+    REFUND = "refund"
+    PAYMENT = "payment"
 
 
 class ColumnNames(Enum):

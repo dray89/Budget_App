@@ -1,7 +1,7 @@
 import pandas as pd
 from render_text import TextRenderer
 from view_constants import ViewConstants
-from helpers import draw_rect
+from helpers import draw_rect, draw_button_cutout, calculate_text_width
 
 
 class DataTableView:
@@ -89,4 +89,113 @@ class DataTableView:
 
     def filter_df_by_future_dates(self, df, column):
         return  df[df[column] >= self.today]
+
+    def draw_title(self, title_text, title_size, start_x_offset, text_color, title_bottom_margin):
+        """Draw a view title.
+
+        Args:
+            title_text: Text to display
+            title_size: Font size for title
+            start_x_offset: X offset from card edge
+            text_color: RGBA color tuple for text
+            title_bottom_margin: Margin below title
+        """
+        x = ViewConstants.CARD_X.value + start_x_offset
+        y = self.start_y
+
+        self.text_renderer.get_font(ViewConstants.FONT_TYPE.value, title_size)
+
+        self.text_renderer.draw_text_over_image(
+            title_text,
+            x,
+            y,
+            ViewConstants.WINDOW_WIDTH.value,
+            ViewConstants.WINDOW_HEIGHT.value,
+            text_color
+        )
+
+        self.start_y += title_size + title_bottom_margin
+
+    def draw_section_header(self, text, section_header_size, start_x_offset, section_header_color, list_start_offset):
+        """Draw a section header.
+
+        Args:
+            text: Header text to display
+            section_header_size: Font size for section header
+            start_x_offset: X offset from card edge
+            section_header_color: RGBA color tuple for header text
+            list_start_offset: Offset after header before list starts
+        """
+        x = ViewConstants.CARD_X.value + start_x_offset
+        y = self.start_y
+
+        self.text_renderer.get_font(ViewConstants.FONT_TYPE.value, section_header_size)
+
+        self.text_renderer.draw_text_over_image(
+            text,
+            x,
+            y,
+            ViewConstants.WINDOW_WIDTH.value,
+            ViewConstants.WINDOW_HEIGHT.value,
+            section_header_color
+        )
+
+        self.start_y += section_header_size + list_start_offset
+
+    def draw_load_more_button(self, has_more_rows, start_x_offset, btn_width, btn_height,
+                               btn_text, btn_text_size, text_offset_y, text_thickness,
+                               text_color, shadow_color, margin_top, margin_bottom):
+        """Draw Load More button and return its bounds.
+
+        Args:
+            has_more_rows: Whether there are more rows to load
+            start_x_offset: X offset from card edge
+            btn_width: Button width
+            btn_height: Button height
+            btn_text: Button text
+            btn_text_size: Font size for button text
+            text_offset_y: Y offset for text within button
+            text_thickness: Thickness for 3D text effect
+            text_color: RGBA color for text
+            shadow_color: RGBA color for shadow
+            margin_top: Margin above button
+            margin_bottom: Margin below button
+
+        Returns:
+            Tuple of (x, y, width, height) or None if not shown
+        """
+        if not has_more_rows:
+            return None
+
+        self.start_y += margin_top
+
+        btn_x = ViewConstants.CARD_X.value + start_x_offset
+        btn_y = self.start_y
+
+        # Calculate text width for centering
+        font = self.text_renderer.get_font(ViewConstants.FONT_TYPE.value, btn_text_size)
+        text_width = calculate_text_width(btn_text, btn_text_size, font)
+        text_x = btn_width / 2 - text_width / 2
+
+        draw_button_cutout(
+            self.text_renderer,
+            self.background.texture_id,
+            btn_x,
+            btn_y,
+            btn_width,
+            btn_height,
+            btn_text,
+            text_width,
+            font,
+            text_x,
+            text_offset_y,
+            btn_text_size,
+            text_thickness,
+            text_color,
+            shadow_color
+        )
+
+        self.start_y += btn_height + margin_bottom
+
+        return (btn_x, btn_y, btn_width, btn_height)
 

@@ -86,6 +86,7 @@ def create_database(db_path: str = "budget_data.db"):
             transaction_id TEXT PRIMARY KEY,
             description TEXT,
             notes TEXT,
+            transaction_type TEXT DEFAULT 'income',
             FOREIGN KEY (transaction_id) REFERENCES transactions(transaction_id)
         )
     """)

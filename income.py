@@ -1,6 +1,6 @@
 from enum import Enum
 from render_text import TextRenderer
-from helpers import draw_rect, resource_path
+from helpers import draw_rect, resource_path, draw_button_cutout, calculate_text_width
 from view_constants import ViewConstants
 from data_table_view import DataTableView
 from column_names import ColumnNames
@@ -27,8 +27,8 @@ class IncomeConstants(Enum):
 
     # Section headers
     SECTION_HEADER_SIZE = 18
-    ACTUAL_SECTION_TEXT = "Actual Income"
-    SCHEDULED_SECTION_TEXT = "Scheduled Income"
+    ACTUAL_SECTION_TEXT = "Deposits"
+    SCHEDULED_SECTION_TEXT = "Scheduled Deposits"
 
     # Transaction list
     LIST_START_OFFSET = 40
@@ -59,8 +59,22 @@ class IncomeConstants(Enum):
     SECTION_HEADER_COLOR = (21, 101, 192, 255)  # Blue accent
 
     # Display limits
-    MAX_ACTUAL_ROWS = 5
-    MAX_SCHEDULED_ROWS = 3
+    INITIAL_ACTUAL_ROWS = 5
+    INITIAL_SCHEDULED_ROWS = 3
+    ROWS_PER_LOAD = 5
+
+    # Load More button
+    LOAD_MORE_BTN_HEIGHT = 40
+    LOAD_MORE_BTN_WIDTH = 100
+    LOAD_MORE_BTN_MARGIN_TOP = 20
+    LOAD_MORE_BTN_MARGIN_BOTTOM = 20
+    LOAD_MORE_BTN_TEXT = "Load More"
+    LOAD_MORE_BTN_TEXT_SIZE = 14
+    LOAD_MORE_BTN_TEXT_OFFSET_X = 32
+    LOAD_MORE_BTN_TEXT_OFFSET_Y = 13
+    LOAD_MORE_BTN_TEXT_THICKNESS = 2
+    LOAD_MORE_BTN_TEXT_COLOR = (255, 255, 255, 255)
+    LOAD_MORE_BTN_SHADOW_COLOR = (80, 80, 80, 255)
 
     START_Y = TITLE_Y + 50
     BOTTOM_PADDING = 50 
@@ -80,7 +94,15 @@ class Income(DataTableView):
         super().__init__(background)
         self.today = datetime.now()
         self.income = income if income is not None else pd.DataFrame()
-        self.start_y = IncomeConstants.START_Y.value 
+        self.start_y = IncomeConstants.START_Y.value
+
+        # Track how many rows to display
+        self.actual_rows_to_show = IncomeConstants.INITIAL_ACTUAL_ROWS.value
+        self.scheduled_rows_to_show = IncomeConstants.INITIAL_SCHEDULED_ROWS.value
+
+        # Track button positions for click handling
+        self.actual_load_more_btn_bounds = None
+        self.scheduled_load_more_btn_bounds = None 
 
     def get_data(self):
         """Get current income data."""
@@ -97,52 +119,6 @@ class Income(DataTableView):
         """
         self.actual_income = data.get('actual', [])
         self.scheduled_income = data.get('scheduled', [])
-
-    def draw_title(self):
-        """Draw the income title."""
-        x = ViewConstants.CARD_X.value + IncomeConstants.START_X_OFFSET.value
-        y = self.start_y
-
-        self.text_renderer.get_font(
-            ViewConstants.FONT_TYPE.value,
-            IncomeConstants.TITLE_SIZE.value
-        )
-
-        self.text_renderer.draw_text_over_image(
-            IncomeConstants.TITLE_TEXT.value,
-            x,
-            y,
-            ViewConstants.WINDOW_WIDTH.value,
-            ViewConstants.WINDOW_HEIGHT.value,
-            IncomeConstants.TEXT_PRIMARY.value
-        )
-
-        self.start_y += IncomeConstants.TITLE_SIZE.value + IncomeConstants.TITLE_BOTTOM_MARGIN.value
-
-    def draw_section_header(self, text: str):
-        """Draw a section header.
-
-        Args:
-            text: Header text
-        """
-        x = ViewConstants.CARD_X.value + IncomeConstants.START_X_OFFSET.value
-        y = self.start_y
-
-        self.text_renderer.get_font(
-            ViewConstants.FONT_TYPE.value,
-            IncomeConstants.SECTION_HEADER_SIZE.value
-        )
-
-        self.text_renderer.draw_text_over_image(
-            text,
-            x,
-            y,
-            ViewConstants.WINDOW_WIDTH.value,
-            ViewConstants.WINDOW_HEIGHT.value,
-            IncomeConstants.SECTION_HEADER_COLOR.value
-        )
-
-        self.start_y += IncomeConstants.SECTION_HEADER_SIZE.value + IncomeConstants.LIST_START_OFFSET.value
 
     def draw_income_rows(self, income_to_show, date_col, desc_col, name_col, amount_col):
         """Draw income rows using base class draw_data_rows."""
@@ -177,36 +153,92 @@ class Income(DataTableView):
 
     def draw_actual_income(self):
         """Draw actual income section."""
-        self.draw_section_header(IncomeConstants.ACTUAL_SECTION_TEXT.value)
+        self.draw_section_header(
+            IncomeConstants.ACTUAL_SECTION_TEXT.value,
+            IncomeConstants.SECTION_HEADER_SIZE.value,
+            IncomeConstants.START_X_OFFSET.value,
+            IncomeConstants.SECTION_HEADER_COLOR.value,
+            IncomeConstants.LIST_START_OFFSET.value
+        )
 
         filtered_income = self.filter_dataframe_by_na(self.income, ColumnNames.INCOME_AMOUNT.value)
         filtered_income = self.filter_df_by_zero(filtered_income, ColumnNames.INCOME_AMOUNT.value)
         filtered_income = self.filter_df_by_date(filtered_income, ColumnNames.INCOME_DATE_AVAILABLE.value)
-        income_to_show = filtered_income.head(IncomeConstants.MAX_ACTUAL_ROWS.value)
+
+        total_rows = len(filtered_income)
+        income_to_show = filtered_income.head(self.actual_rows_to_show)
 
         if not income_to_show.empty:
             self.draw_income_rows(income_to_show, ColumnNames.INCOME_DATE_AVAILABLE.value, ColumnNames.INCOME_DESCRIPTION.value, ColumnNames.INCOME_NAME.value, ColumnNames.INCOME_AMOUNT.value)
             self.start_y += len(income_to_show) * IncomeConstants.ROW_HEIGHT.value
+
+        # Draw Load More button if there are more rows
+        has_more = total_rows > self.actual_rows_to_show
+        self.actual_load_more_btn_bounds = self.draw_load_more_button(
+            has_more,
+            IncomeConstants.START_X_OFFSET.value,
+            IncomeConstants.LOAD_MORE_BTN_WIDTH.value,
+            IncomeConstants.LOAD_MORE_BTN_HEIGHT.value,
+            IncomeConstants.LOAD_MORE_BTN_TEXT.value,
+            IncomeConstants.LOAD_MORE_BTN_TEXT_SIZE.value,
+            IncomeConstants.LOAD_MORE_BTN_TEXT_OFFSET_Y.value,
+            IncomeConstants.LOAD_MORE_BTN_TEXT_THICKNESS.value,
+            IncomeConstants.LOAD_MORE_BTN_TEXT_COLOR.value,
+            IncomeConstants.LOAD_MORE_BTN_SHADOW_COLOR.value,
+            IncomeConstants.LOAD_MORE_BTN_MARGIN_TOP.value,
+            IncomeConstants.LOAD_MORE_BTN_MARGIN_BOTTOM.value
+        )
 
         self.start_y += IncomeConstants.SECTION_SPACING.value
 
     def draw_scheduled_income(self):
         """Draw scheduled income section."""
-        self.draw_section_header(IncomeConstants.SCHEDULED_SECTION_TEXT.value)
+        self.draw_section_header(
+            IncomeConstants.SCHEDULED_SECTION_TEXT.value,
+            IncomeConstants.SECTION_HEADER_SIZE.value,
+            IncomeConstants.START_X_OFFSET.value,
+            IncomeConstants.SECTION_HEADER_COLOR.value,
+            IncomeConstants.LIST_START_OFFSET.value
+        )
 
         filtered_income = self.filter_dataframe_by_na(self.income, ColumnNames.INCOME_AMOUNT.value)
         filtered_income = self.filter_df_by_zero(filtered_income, ColumnNames.INCOME_AMOUNT.value)
         filtered_income = self.filter_df_by_future_dates(filtered_income, ColumnNames.INCOME_DATE_AVAILABLE.value)
-        income_to_show = filtered_income.head(IncomeConstants.MAX_SCHEDULED_ROWS.value)
+
+        total_rows = len(filtered_income)
+        income_to_show = filtered_income.head(self.scheduled_rows_to_show)
 
         if not income_to_show.empty:
             self.draw_income_rows(income_to_show, ColumnNames.INCOME_DATE_AVAILABLE.value, ColumnNames.INCOME_DESCRIPTION.value, ColumnNames.INCOME_NAME.value, ColumnNames.INCOME_AMOUNT.value)
             self.start_y += len(income_to_show) * IncomeConstants.ROW_HEIGHT.value
 
+        # Draw Load More button if there are more rows
+        has_more = total_rows > self.scheduled_rows_to_show
+        self.scheduled_load_more_btn_bounds = self.draw_load_more_button(
+            has_more,
+            IncomeConstants.START_X_OFFSET.value,
+            IncomeConstants.LOAD_MORE_BTN_WIDTH.value,
+            IncomeConstants.LOAD_MORE_BTN_HEIGHT.value,
+            IncomeConstants.LOAD_MORE_BTN_TEXT.value,
+            IncomeConstants.LOAD_MORE_BTN_TEXT_SIZE.value,
+            IncomeConstants.LOAD_MORE_BTN_TEXT_OFFSET_Y.value,
+            IncomeConstants.LOAD_MORE_BTN_TEXT_THICKNESS.value,
+            IncomeConstants.LOAD_MORE_BTN_TEXT_COLOR.value,
+            IncomeConstants.LOAD_MORE_BTN_SHADOW_COLOR.value,
+            IncomeConstants.LOAD_MORE_BTN_MARGIN_TOP.value,
+            IncomeConstants.LOAD_MORE_BTN_MARGIN_BOTTOM.value
+        )
+
     def draw(self):
         """Draw the income view."""
         self.start_y = IncomeConstants.START_Y.value
-        self.draw_title()
+        self.draw_title(
+            IncomeConstants.TITLE_TEXT.value,
+            IncomeConstants.TITLE_SIZE.value,
+            IncomeConstants.START_X_OFFSET.value,
+            IncomeConstants.TEXT_PRIMARY.value,
+            IncomeConstants.TITLE_BOTTOM_MARGIN.value
+        )
         self.draw_actual_income()
         self.draw_scheduled_income()
 
@@ -216,15 +248,7 @@ class Income(DataTableView):
         Returns:
             Total height of income content
         """
-        actual_count = min(len(self.income), IncomeConstants.MAX_ACTUAL_ROWS.value)
-        scheduled_count = min(len(self.income), IncomeConstants.MAX_SCHEDULED_ROWS.value)
-
-        return (
-            IncomeConstants.SCHEDULED_SECTION_Y.value +
-            IncomeConstants.LIST_START_OFFSET.value +
-            (scheduled_count * IncomeConstants.ROW_HEIGHT.value) +
-            IncomeConstants.BOTTOM_PADDING.value  # Bottom padding
-        )
+        return self.start_y + IncomeConstants.BOTTOM_PADDING.value
 
     def handle_click(self, x: float, y: float) -> str:
         """Handle mouse clicks.
@@ -236,7 +260,23 @@ class Income(DataTableView):
         Returns:
             View name to switch to, or None
         """
-        pass
+        # Check actual income Load More button
+        if self.actual_load_more_btn_bounds:
+            btn_x, btn_y, btn_width, btn_height = self.actual_load_more_btn_bounds
+            if (btn_x <= x <= btn_x + btn_width and
+                btn_y <= y <= btn_y + btn_height):
+                self.actual_rows_to_show += IncomeConstants.ROWS_PER_LOAD.value
+                return None
+
+        # Check scheduled income Load More button
+        if self.scheduled_load_more_btn_bounds:
+            btn_x, btn_y, btn_width, btn_height = self.scheduled_load_more_btn_bounds
+            if (btn_x <= x <= btn_x + btn_width and
+                btn_y <= y <= btn_y + btn_height):
+                self.scheduled_rows_to_show += IncomeConstants.ROWS_PER_LOAD.value
+                return None
+
+        return None
 
     def handle_mouse_move(self, x: float, y: float):
         """Handle mouse movement."""

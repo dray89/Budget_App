@@ -1,13 +1,12 @@
 from enum import Enum
 from render_text import TextRenderer
-from helpers import draw_rect, resource_path
+from helpers import draw_rect, resource_path, draw_button_cutout, calculate_text_width, draw_texture
 from view_constants import ViewConstants
 from data_table_view import DataTableView
 from column_names import ColumnNames
 import gl_wrapper as gl
 import numpy as np
 import pandas as pd
-from helpers import draw_texture
 from datetime import datetime
 
 class ExpensesConstants(Enum):
@@ -57,17 +56,24 @@ class ExpensesConstants(Enum):
     HEADER_BG = (0.95, 0.95, 0.95, 1)
     SECTION_HEADER_COLOR = (21, 101, 192, 255)  # Blue accent
 
-    # Back button
-    BACK_BTN_X_OFFSET = 20
-    BACK_BTN_Y_OFFSET = 20
-    BACK_BTN_WIDTH = 80
-    BACK_BTN_HEIGHT = 75
-    BACK_BTN_ICON = "Assets/arrow_right.png"
-    BACK_BTN_DEST = "Welcome"
-
     # Display limits
-    MAX_ACTUAL_ROWS = 5
-    MAX_PLANNED_ROWS = 3
+    INITIAL_ACTUAL_ROWS = 5
+    INITIAL_PLANNED_ROWS = 3
+    ROWS_PER_LOAD = 5
+
+    # Load More button
+    LOAD_MORE_BTN_HEIGHT = 40
+    LOAD_MORE_BTN_WIDTH = 100
+    LOAD_MORE_BTN_MARGIN_TOP = 20
+    LOAD_MORE_BTN_MARGIN_BOTTOM = 20
+    LOAD_MORE_BTN_TEXT = "Load More"
+    LOAD_MORE_BTN_TEXT_SIZE = 14
+    LOAD_MORE_BTN_TEXT_OFFSET_X = 32
+    LOAD_MORE_BTN_TEXT_OFFSET_Y = 13
+    LOAD_MORE_BTN_TEXT_THICKNESS = 2
+    LOAD_MORE_BTN_TEXT_COLOR = (255, 255, 255, 255)
+    LOAD_MORE_BTN_SHADOW_COLOR = (80, 80, 80, 255)
+
     BOTTOM_PADDING = 50
     START_Y = 40
 
@@ -89,63 +95,17 @@ class Expenses(DataTableView):
         self.planned_expenses = planned_expenses
         self.start_y = ExpensesConstants.START_Y.value
 
-        # Load back button
-        self.back_btn_texture = gl.load_texture(
-            resource_path(ExpensesConstants.BACK_BTN_ICON.value),
-            transpose=True
-        )
-        self.back_btn_x = ViewConstants.SIDEBAR_WIDTH.value + ExpensesConstants.BACK_BTN_X_OFFSET.value
-        self.back_btn_y = ExpensesConstants.BACK_BTN_Y_OFFSET.value
+        # Track how many rows to display
+        self.actual_rows_to_show = ExpensesConstants.INITIAL_ACTUAL_ROWS.value
+        self.planned_rows_to_show = ExpensesConstants.INITIAL_PLANNED_ROWS.value
+
+        # Track button positions for click handling
+        self.actual_load_more_btn_bounds = None
+        self.planned_load_more_btn_bounds = None
 
     def get_data(self):
         """Get current expenses data."""
         return self.expenses
-
-    def draw_title(self):
-        """Draw the expenses title."""
-        x = ViewConstants.CARD_X.value + ExpensesConstants.START_X_OFFSET.value
-        y = self.start_y
-
-        self.text_renderer.get_font(
-            ViewConstants.FONT_TYPE.value,
-            ExpensesConstants.TITLE_SIZE.value
-        )
-
-        self.text_renderer.draw_text_over_image(
-            ExpensesConstants.TITLE_TEXT.value,
-            x,
-            y,
-            ViewConstants.WINDOW_WIDTH.value,
-            ViewConstants.WINDOW_HEIGHT.value,
-            ExpensesConstants.TEXT_PRIMARY.value
-        )
-
-        self.start_y += ExpensesConstants.TITLE_SIZE.value + ExpensesConstants.TITLE_BOTTOM_MARGIN.value
-
-    def draw_section_header(self, text: str, y: float):
-        """Draw a section header.
-
-        Args:
-            text: Header text
-            y: Y position
-        """
-        x = ViewConstants.CARD_X.value + ExpensesConstants.START_X_OFFSET.value
-
-        self.text_renderer.get_font(
-            ViewConstants.FONT_TYPE.value,
-            ExpensesConstants.SECTION_HEADER_SIZE.value
-        )
-
-        self.text_renderer.draw_text_over_image(
-            text,
-            x,
-            y,
-            ViewConstants.WINDOW_WIDTH.value,
-            ViewConstants.WINDOW_HEIGHT.value,
-            ExpensesConstants.SECTION_HEADER_COLOR.value
-        )
-
-        self.start_y += ExpensesConstants.SECTION_HEADER_SIZE.value + ExpensesConstants.LIST_START_OFFSET.value
 
     def draw_expense_rows(self, expenses_to_show, date_col, desc_col, name_col, amount_col):
         """Draw expense rows using base class draw_data_rows."""
@@ -180,22 +140,53 @@ class Expenses(DataTableView):
 
     def draw_actual_expenses(self):
         """Draw actual expenses section."""
-        self.draw_section_header(ExpensesConstants.ACTUAL_SECTION_TEXT.value, self.start_y)
+        self.draw_section_header(
+            ExpensesConstants.ACTUAL_SECTION_TEXT.value,
+            ExpensesConstants.SECTION_HEADER_SIZE.value,
+            ExpensesConstants.START_X_OFFSET.value,
+            ExpensesConstants.SECTION_HEADER_COLOR.value,
+            ExpensesConstants.LIST_START_OFFSET.value
+        )
 
         filtered_expenses = self.filter_dataframe_by_na(self.expenses, ColumnNames.EXPENSE_AMOUNT.value)
         filtered_expenses = self.filter_df_by_zero(filtered_expenses, ColumnNames.EXPENSE_AMOUNT.value)
         filtered_expenses = self.filter_df_by_date(filtered_expenses, ColumnNames.EXPENSE_DATE.value)
-        expenses_to_show = filtered_expenses.head(ExpensesConstants.MAX_ACTUAL_ROWS.value)
+
+        total_rows = len(filtered_expenses)
+        expenses_to_show = filtered_expenses.head(self.actual_rows_to_show)
 
         if not expenses_to_show.empty:
             self.draw_expense_rows(expenses_to_show, ColumnNames.EXPENSE_DATE.value, ColumnNames.EXPENSE_DESCRIPTION.value, ColumnNames.EXPENSE_NAME.value, ColumnNames.EXPENSE_AMOUNT.value)
             self.start_y += len(expenses_to_show) * ExpensesConstants.ROW_HEIGHT.value
 
+        # Draw Load More button if there are more rows
+        has_more = total_rows > self.actual_rows_to_show
+        self.actual_load_more_btn_bounds = self.draw_load_more_button(
+            has_more,
+            ExpensesConstants.START_X_OFFSET.value,
+            ExpensesConstants.LOAD_MORE_BTN_WIDTH.value,
+            ExpensesConstants.LOAD_MORE_BTN_HEIGHT.value,
+            ExpensesConstants.LOAD_MORE_BTN_TEXT.value,
+            ExpensesConstants.LOAD_MORE_BTN_TEXT_SIZE.value,
+            ExpensesConstants.LOAD_MORE_BTN_TEXT_OFFSET_Y.value,
+            ExpensesConstants.LOAD_MORE_BTN_TEXT_THICKNESS.value,
+            ExpensesConstants.LOAD_MORE_BTN_TEXT_COLOR.value,
+            ExpensesConstants.LOAD_MORE_BTN_SHADOW_COLOR.value,
+            ExpensesConstants.LOAD_MORE_BTN_MARGIN_TOP.value,
+            ExpensesConstants.LOAD_MORE_BTN_MARGIN_BOTTOM.value
+        )
+
         self.start_y += ExpensesConstants.SECTION_SPACING.value
 
     def draw_planned_expenses(self):
         """Draw planned expenses section."""
-        self.draw_section_header(ExpensesConstants.PLANNED_SECTION_TEXT.value, self.start_y)
+        self.draw_section_header(
+            ExpensesConstants.PLANNED_SECTION_TEXT.value,
+            ExpensesConstants.SECTION_HEADER_SIZE.value,
+            ExpensesConstants.START_X_OFFSET.value,
+            ExpensesConstants.SECTION_HEADER_COLOR.value,
+            ExpensesConstants.LIST_START_OFFSET.value
+        )
 
         if self.planned_expenses.empty:
             return
@@ -203,17 +194,42 @@ class Expenses(DataTableView):
         filtered_expenses = self.filter_dataframe_by_na(self.planned_expenses, ColumnNames.PLANNED_EXPENSE_AMOUNT.value)
         filtered_expenses = self.filter_df_by_zero(filtered_expenses, ColumnNames.PLANNED_EXPENSE_AMOUNT.value)
         filtered_expenses = self.filter_df_by_future_dates(filtered_expenses, ColumnNames.PLANNED_EXPENSE_DATE.value)
-        expenses_to_show = filtered_expenses.head(ExpensesConstants.MAX_PLANNED_ROWS.value)
+
+        total_rows = len(filtered_expenses)
+        expenses_to_show = filtered_expenses.head(self.planned_rows_to_show)
 
         if not expenses_to_show.empty:
             self.draw_expense_rows(expenses_to_show, ColumnNames.PLANNED_EXPENSE_DATE.value, ColumnNames.PLANNED_EXPENSE_DESCRIPTION.value, ColumnNames.PLANNED_EXPENSE_NAME.value, ColumnNames.PLANNED_EXPENSE_AMOUNT.value)
             self.start_y += len(expenses_to_show) * ExpensesConstants.ROW_HEIGHT.value
 
+        # Draw Load More button if there are more rows
+        has_more = total_rows > self.planned_rows_to_show
+        self.planned_load_more_btn_bounds = self.draw_load_more_button(
+            has_more,
+            ExpensesConstants.START_X_OFFSET.value,
+            ExpensesConstants.LOAD_MORE_BTN_WIDTH.value,
+            ExpensesConstants.LOAD_MORE_BTN_HEIGHT.value,
+            ExpensesConstants.LOAD_MORE_BTN_TEXT.value,
+            ExpensesConstants.LOAD_MORE_BTN_TEXT_SIZE.value,
+            ExpensesConstants.LOAD_MORE_BTN_TEXT_OFFSET_Y.value,
+            ExpensesConstants.LOAD_MORE_BTN_TEXT_THICKNESS.value,
+            ExpensesConstants.LOAD_MORE_BTN_TEXT_COLOR.value,
+            ExpensesConstants.LOAD_MORE_BTN_SHADOW_COLOR.value,
+            ExpensesConstants.LOAD_MORE_BTN_MARGIN_TOP.value,
+            ExpensesConstants.LOAD_MORE_BTN_MARGIN_BOTTOM.value
+        )
+
 
     def draw(self):
         """Draw the expenses view."""
         self.start_y = ExpensesConstants.START_Y.value
-        self.draw_title()
+        self.draw_title(
+            ExpensesConstants.TITLE_TEXT.value,
+            ExpensesConstants.TITLE_SIZE.value,
+            ExpensesConstants.START_X_OFFSET.value,
+            ExpensesConstants.TEXT_PRIMARY.value,
+            ExpensesConstants.TITLE_BOTTOM_MARGIN.value
+        )
         self.draw_actual_expenses()
         self.draw_planned_expenses()
 
@@ -223,15 +239,7 @@ class Expenses(DataTableView):
         Returns:
             Total height of expenses content
         """
-        actual_count = min(len(self.expenses), ExpensesConstants.MAX_ACTUAL_ROWS.value)
-        planned_count = min(len(self.planned_expenses), ExpensesConstants.MAX_PLANNED_ROWS.value)
-
-        return (
-            ExpensesConstants.PLANNED_SECTION_Y.value +
-            ExpensesConstants.LIST_START_OFFSET.value +
-            (planned_count * ExpensesConstants.ROW_HEIGHT.value) +
-            ExpensesConstants.BOTTOM_PADDING.value  # Bottom padding
-        )
+        return self.start_y + ExpensesConstants.BOTTOM_PADDING.value
 
     def handle_click(self, x: float, y: float) -> str:
         """Handle mouse clicks.
@@ -243,7 +251,24 @@ class Expenses(DataTableView):
         Returns:
             View name to switch to, or None
         """
-        pass
+
+        # Check actual expenses Load More button
+        if self.actual_load_more_btn_bounds:
+            btn_x, btn_y, btn_width, btn_height = self.actual_load_more_btn_bounds
+            if (btn_x <= x <= btn_x + btn_width and
+                btn_y <= y <= btn_y + btn_height):
+                self.actual_rows_to_show += ExpensesConstants.ROWS_PER_LOAD.value
+                return None
+
+        # Check planned expenses Load More button
+        if self.planned_load_more_btn_bounds:
+            btn_x, btn_y, btn_width, btn_height = self.planned_load_more_btn_bounds
+            if (btn_x <= x <= btn_x + btn_width and
+                btn_y <= y <= btn_y + btn_height):
+                self.planned_rows_to_show += ExpensesConstants.ROWS_PER_LOAD.value
+                return None
+
+        return None
 
     def handle_mouse_move(self, x: float, y: float):
         """Handle mouse movement."""

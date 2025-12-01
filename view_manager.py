@@ -5,6 +5,7 @@ from eula import Eula
 from dashboard import Dashboard
 from income import Income
 from expenses import Expenses
+from transfers import Transfers
 from plaid_view import PlaidView
 from cash_flow import CashFlow
 from mock_data_source import MockDataSource
@@ -14,6 +15,7 @@ class Views(Enum):
     DASHBOARD = Dashboard
     INCOME = Income
     EXPENSES = Expenses
+    TRANSFERS = Transfers
     PLAID = PlaidView
     EULA = Eula
 

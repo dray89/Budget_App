@@ -1,6 +1,8 @@
 from datetime import datetime, timedelta
 from typing import List, Dict, Optional
 import pandas as pd
+from column_names import TransactionType
+from difflib import SequenceMatcher
 
 
 class CashFlow:
@@ -10,6 +12,88 @@ class CashFlow:
         """Initialize CashFlow calculator."""
         self.date = datetime.now()
         self.current_year = self.date.year
+        self.fuzzy_match_threshold = 0.8
+
+    def _fuzzy_match_merchant(self, merchant1: str, merchant2: str) -> bool:
+        """Check if two merchant names match using fuzzy matching.
+
+        Args:
+            merchant1: First merchant name
+            merchant2: Second merchant name
+
+        Returns:
+            True if merchants match above threshold
+        """
+        if pd.isna(merchant1) or pd.isna(merchant2):
+            return False
+
+        ratio = SequenceMatcher(None, merchant1.lower(), merchant2.lower()).ratio()
+        return ratio >= self.fuzzy_match_threshold
+
+    def _merge_user_transaction_types(self, transactions_df: pd.DataFrame, user_data_df: pd.DataFrame,
+                                       trans_merchant_col: str, trans_amount_col: str,
+                                       user_merchant_col: str, user_amount_col: str,
+                                       user_type_col: str, trans_type_col: str) -> pd.DataFrame:
+        """Merge user-provided transaction types with transaction data.
+
+        Matches by debit/credit status and fuzzy merchant name match.
+        Overwrites transaction_type with user-provided value when match found.
+
+        Args:
+            transactions_df: DataFrame with transaction data
+            user_data_df: DataFrame with user transaction data
+            trans_merchant_col: Merchant column name in transactions_df
+            trans_amount_col: Amount column name in transactions_df
+            user_merchant_col: Merchant column name in user_data_df
+            user_amount_col: Amount column name in user_data_df
+            user_type_col: Transaction type column name in user_data_df
+            trans_type_col: Transaction type column name in transactions_df to update
+
+        Returns:
+            DataFrame with transaction_type updated from user data where matches found
+        """
+        if transactions_df.empty:
+            return transactions_df
+
+        if user_data_df.empty:
+            return transactions_df
+
+        result_df = transactions_df.copy()
+
+        # Match each transaction with user data
+        for idx, trans_row in result_df.iterrows():
+            trans_merchant = trans_row[trans_merchant_col]
+            trans_is_positive = trans_row[trans_amount_col] > 0
+
+            # Filter user data by debit/credit status
+            status_matches = user_data_df[
+                (user_data_df[user_amount_col] > 0) == trans_is_positive
+            ]
+
+            # Fuzzy match on merchant name
+            for _, user_row in status_matches.iterrows():
+                if self._fuzzy_match_merchant(trans_merchant, user_row[user_merchant_col]):
+                    result_df.at[idx, trans_type_col] = user_row[user_type_col]
+                    break
+
+        return result_df
+
+    def _filter_actual_income(self, income_df: pd.DataFrame, category_primary_col: str) -> pd.DataFrame:
+        """Filter to only actual income, excluding transfers and refunds.
+
+        Uses Plaid's category_primary field to filter out TRANSFER_IN and TRANSFER_OUT.
+
+        Args:
+            income_df: DataFrame with income transactions
+            category_primary_col: Name of Plaid category primary column
+
+        Returns:
+            DataFrame with only actual income
+        """
+        if income_df.empty:
+            return income_df
+
+        return income_df[income_df[category_primary_col] == TransactionType.INCOME.value]
 
     def calculate_balance(self, income, expenses) -> float:
         """Calculate current balance from transactions.
@@ -135,7 +219,7 @@ class CashFlow:
         """Calculate year-to-date income.
 
         Args:
-            income_df: DataFrame with income transactions
+            income_df: DataFrame with income transactions (should already be filtered to actual income only)
             date_col: Name of date column
             amount_col: Name of amount column
 
@@ -263,7 +347,8 @@ class CashFlow:
 
     def calculate_dashboard_metrics(self, income_df: pd.DataFrame, expenses_df: pd.DataFrame,
                                      income_date_col: str, income_amount_col: str,
-                                     expense_date_col: str, expense_amount_col: str) -> Dict[str, float]:
+                                     expense_date_col: str, expense_amount_col: str,
+                                     category_primary_col: str = 'category_primary') -> Dict[str, float]:
         """Calculate all dashboard metrics.
 
         Args:
@@ -273,16 +358,20 @@ class CashFlow:
             income_amount_col: Name of income amount column
             expense_date_col: Name of expense date column
             expense_amount_col: Name of expense amount column
+            category_primary_col: Name of Plaid category primary column
 
         Returns:
             Dictionary with all dashboard metrics
         """
+        # Filter to actual income only (exclude transfers and refunds using Plaid category)
+        actual_income_df = self._filter_actual_income(income_df, category_primary_col)
+
         return {
-            'ytd_income': self.calculate_ytd_income(income_df, income_date_col, income_amount_col),
+            'ytd_income': self.calculate_ytd_income(actual_income_df, income_date_col, income_amount_col),
             'ytd_expenses': self.calculate_ytd_expenses(expenses_df, expense_date_col, expense_amount_col),
-            'ytd_balance': self.calculate_ytd_balance(income_df, expenses_df, income_date_col, income_amount_col, expense_date_col, expense_amount_col),
-            'income_30_days': self.calculate_last_n_days_income(income_df, income_date_col, income_amount_col, 30),
+            'ytd_balance': self.calculate_ytd_balance(actual_income_df, expenses_df, income_date_col, income_amount_col, expense_date_col, expense_amount_col),
+            'income_30_days': self.calculate_last_n_days_income(actual_income_df, income_date_col, income_amount_col, 30),
             'expenses_30_days': self.calculate_last_n_days_expenses(expenses_df, expense_date_col, expense_amount_col, 30),
-            'avg_daily_income': self.calculate_avg_daily_income(income_df, income_date_col, income_amount_col, 30),
+            'avg_daily_income': self.calculate_avg_daily_income(actual_income_df, income_date_col, income_amount_col, 30),
             'avg_daily_expense': self.calculate_avg_daily_expense(expenses_df, expense_date_col, expense_amount_col, 30),
         }

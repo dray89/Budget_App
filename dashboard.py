@@ -3,6 +3,7 @@ from render_text import TextRenderer
 from helpers import draw_rect, resource_path
 from view_constants import ViewConstants
 from column_names import ColumnNames
+from cash_flow import CashFlow
 from datetime import datetime
 import gl_wrapper as gl
 import numpy as np
@@ -78,6 +79,8 @@ class Dashboard:
         self.income = income if income is not None else pd.DataFrame()
         self.expenses = expenses if expenses is not None else pd.DataFrame()
         self.start_y = DashboardConstants.START_Y.value
+        self.cash_flow = CashFlow()
+        self.metrics = self._calculate_metrics()
 
         # Load back button
         self.back_btn_texture = gl.load_texture(
@@ -87,9 +90,24 @@ class Dashboard:
         self.back_btn_x = ViewConstants.SIDEBAR_WIDTH.value + DashboardConstants.BACK_BTN_X_OFFSET.value
         self.back_btn_y = DashboardConstants.BACK_BTN_Y_OFFSET.value
 
+    def _calculate_metrics(self) -> dict:
+        """Calculate all dashboard metrics using CashFlow.
+
+        Returns:
+            Dictionary with calculated metrics
+        """
+        return self.cash_flow.calculate_dashboard_metrics(
+            self.income,
+            self.expenses,
+            ColumnNames.INCOME_DATE_AVAILABLE.value,
+            ColumnNames.INCOME_AMOUNT.value,
+            ColumnNames.EXPENSE_DATE.value,
+            ColumnNames.EXPENSE_AMOUNT.value
+        )
+
     def get_data(self):
         """Get current dashboard data."""
-        return self.data
+        return self.metrics
 
     def update_data(self, data: dict):
         """Update dashboard with new cash flow data.
@@ -97,7 +115,7 @@ class Dashboard:
         Args:
             data: Dictionary containing cash flow metrics
         """
-        self.data = data
+        self.metrics = self._calculate_metrics()
 
     def draw_title(self):
         """Draw the dashboard title."""
@@ -126,24 +144,7 @@ class Dashboard:
         x = ViewConstants.CARD_X.value + DashboardConstants.START_X_OFFSET.value
         y = self.start_y
 
-        # Calculate YTD balance
-        current_year = datetime.now().year
-
-        ytd_income = 0
-        if not self.income.empty:
-            income_df = self.income.copy()
-            income_df[ColumnNames.INCOME_DATE_AVAILABLE.value] = pd.to_datetime(income_df[ColumnNames.INCOME_DATE_AVAILABLE.value], errors='coerce')
-            income_this_year = income_df[income_df[ColumnNames.INCOME_DATE_AVAILABLE.value].dt.year == current_year]
-            ytd_income = income_this_year[ColumnNames.INCOME_AMOUNT.value].sum()
-
-        ytd_expenses = 0
-        if not self.expenses.empty:
-            expenses_df = self.expenses.copy()
-            expenses_df[ColumnNames.EXPENSE_DATE.value] = pd.to_datetime(expenses_df[ColumnNames.EXPENSE_DATE.value], errors='coerce')
-            expenses_this_year = expenses_df[expenses_df[ColumnNames.EXPENSE_DATE.value].dt.year == current_year]
-            ytd_expenses = expenses_this_year[ColumnNames.EXPENSE_AMOUNT.value].sum()
-
-        balance = ytd_income - ytd_expenses
+        balance = self.metrics['ytd_balance']
 
         # Draw label
         self.text_renderer.get_font(
@@ -241,44 +242,13 @@ class Dashboard:
         start_x = ViewConstants.CARD_X.value + DashboardConstants.START_X_OFFSET.value
         start_y = self.start_y
 
-        # Calculate YTD income and expenses
-        current_year = datetime.now().year
-        today = datetime.now()
-        thirty_days_ago = today - pd.Timedelta(days=30)
-
-        ytd_income = 0
-        income_30_days = 0
-        if not self.income.empty:
-            income_df = self.income.copy()
-            income_df[ColumnNames.INCOME_DATE_AVAILABLE.value] = pd.to_datetime(income_df[ColumnNames.INCOME_DATE_AVAILABLE.value], errors='coerce')
-            income_this_year = income_df[income_df[ColumnNames.INCOME_DATE_AVAILABLE.value].dt.year == current_year]
-            ytd_income = income_this_year[ColumnNames.INCOME_AMOUNT.value].sum()
-
-            income_last_30 = income_df[income_df[ColumnNames.INCOME_DATE_AVAILABLE.value] >= thirty_days_ago]
-            income_30_days = income_last_30[ColumnNames.INCOME_AMOUNT.value].sum()
-
-        ytd_expenses = 0
-        expenses_30_days = 0
-        if not self.expenses.empty:
-            expenses_df = self.expenses.copy()
-            expenses_df[ColumnNames.EXPENSE_DATE.value] = pd.to_datetime(expenses_df[ColumnNames.EXPENSE_DATE.value], errors='coerce')
-            expenses_this_year = expenses_df[expenses_df[ColumnNames.EXPENSE_DATE.value].dt.year == current_year]
-            ytd_expenses = expenses_this_year[ColumnNames.EXPENSE_AMOUNT.value].sum()
-
-            expenses_last_30 = expenses_df[expenses_df[ColumnNames.EXPENSE_DATE.value] >= thirty_days_ago]
-            expenses_30_days = expenses_last_30[ColumnNames.EXPENSE_AMOUNT.value].sum()
-
-        balance = ytd_income - ytd_expenses
-        avg_daily_income = income_30_days / 30 if income_30_days > 0 else 0
-        avg_daily_expense = expenses_30_days / 30 if expenses_30_days > 0 else 0
-
         metrics = [
-            ("YTD Income", f"${ytd_income:,.2f}", DashboardConstants.TEXT_POSITIVE.value),
-            ("YTD Expenses", f"${ytd_expenses:,.2f}", DashboardConstants.TEXT_NEGATIVE.value),
-            ("Income (30 days)", f"${income_30_days:,.2f}", DashboardConstants.TEXT_POSITIVE.value),
-            ("Expenses (30 days)", f"${expenses_30_days:,.2f}", DashboardConstants.TEXT_NEGATIVE.value),
-            ("Avg Daily Income", f"${avg_daily_income:,.2f}", DashboardConstants.TEXT_POSITIVE.value),
-            ("Avg Daily Expense", f"${avg_daily_expense:,.2f}", DashboardConstants.TEXT_NEGATIVE.value),
+            ("YTD Income", f"${self.metrics['ytd_income']:,.2f}", DashboardConstants.TEXT_POSITIVE.value),
+            ("YTD Expenses", f"${self.metrics['ytd_expenses']:,.2f}", DashboardConstants.TEXT_NEGATIVE.value),
+            ("Income (30 days)", f"${self.metrics['income_30_days']:,.2f}", DashboardConstants.TEXT_POSITIVE.value),
+            ("Expenses (30 days)", f"${self.metrics['expenses_30_days']:,.2f}", DashboardConstants.TEXT_NEGATIVE.value),
+            ("Avg Daily Income", f"${self.metrics['avg_daily_income']:,.2f}", DashboardConstants.TEXT_POSITIVE.value),
+            ("Avg Daily Expense", f"${self.metrics['avg_daily_expense']:,.2f}", DashboardConstants.TEXT_NEGATIVE.value),
         ]
 
         for idx, (label, value, color) in enumerate(metrics):

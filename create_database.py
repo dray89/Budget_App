@@ -80,6 +80,16 @@ def create_database(db_path: str = "budget_data.db"):
         )
     """)
 
+    # User data table for custom fields
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS user_transaction_data (
+            transaction_id TEXT PRIMARY KEY,
+            description TEXT,
+            notes TEXT,
+            FOREIGN KEY (transaction_id) REFERENCES transactions(transaction_id)
+        )
+    """)
+
     # Create indexes for common queries
     cursor.execute("""
         CREATE INDEX IF NOT EXISTS idx_transactions_date

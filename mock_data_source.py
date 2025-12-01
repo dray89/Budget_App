@@ -3,7 +3,7 @@ import sqlite3
 from datetime import datetime
 import pandas as pd
 from planned_expense_repository import PlannedExpenseRepository
-from column_names import TableNames, DBColumnNames, ColumnNames
+from column_names import TableNames, DBColumnNames, ColumnNames, UserDataColumnNames
 
 
 class MockDataSource:
@@ -41,12 +41,15 @@ class MockDataSource:
 
         query = f"""
             SELECT
-                {DBColumnNames.DATE.value} as "{ColumnNames.INCOME_DATE_AVAILABLE.value}",
-                {DBColumnNames.AMOUNT.value} as "{ColumnNames.INCOME_AMOUNT.value}",
-                {DBColumnNames.MERCHANT_NAME.value} as {ColumnNames.INCOME_NAME.value}
-            FROM {TableNames.TRANSACTIONS.value}
-            WHERE {DBColumnNames.AMOUNT.value} > 0
-            ORDER BY {DBColumnNames.DATE.value} DESC
+                t.{DBColumnNames.DATE.value} as "{ColumnNames.INCOME_DATE_AVAILABLE.value}",
+                t.{DBColumnNames.AMOUNT.value} as "{ColumnNames.INCOME_AMOUNT.value}",
+                t.{DBColumnNames.MERCHANT_NAME.value} as {ColumnNames.INCOME_NAME.value},
+                u.{UserDataColumnNames.DESCRIPTION.value} as {ColumnNames.INCOME_DESCRIPTION.value}
+            FROM {TableNames.TRANSACTIONS.value} t
+            LEFT JOIN {TableNames.USER_TRANSACTION_DATA.value} u
+                ON t.{DBColumnNames.TRANSACTION_ID.value} = u.{UserDataColumnNames.TRANSACTION_ID.value}
+            WHERE t.{DBColumnNames.AMOUNT.value} > 0
+            ORDER BY t.{DBColumnNames.DATE.value} DESC
         """
 
         df = pd.read_sql_query(query, conn)
@@ -69,14 +72,17 @@ class MockDataSource:
 
         query = f"""
             SELECT
-                {DBColumnNames.DATE.value} as "{ColumnNames.EXPENSE_DATE.value}",
-                ABS({DBColumnNames.AMOUNT.value}) as "{ColumnNames.EXPENSE_AMOUNT.value}",
-                {DBColumnNames.MERCHANT_NAME.value} as {ColumnNames.EXPENSE_NAME.value},
-                {DBColumnNames.CATEGORY_PRIMARY.value},
-                {DBColumnNames.CATEGORY_DETAILED.value}
-            FROM {TableNames.TRANSACTIONS.value}
-            WHERE {DBColumnNames.AMOUNT.value} < 0
-            ORDER BY {DBColumnNames.DATE.value} DESC
+                t.{DBColumnNames.DATE.value} as "{ColumnNames.EXPENSE_DATE.value}",
+                ABS(t.{DBColumnNames.AMOUNT.value}) as "{ColumnNames.EXPENSE_AMOUNT.value}",
+                t.{DBColumnNames.MERCHANT_NAME.value} as {ColumnNames.EXPENSE_NAME.value},
+                u.{UserDataColumnNames.DESCRIPTION.value} as {ColumnNames.EXPENSE_DESCRIPTION.value},
+                t.{DBColumnNames.CATEGORY_PRIMARY.value},
+                t.{DBColumnNames.CATEGORY_DETAILED.value}
+            FROM {TableNames.TRANSACTIONS.value} t
+            LEFT JOIN {TableNames.USER_TRANSACTION_DATA.value} u
+                ON t.{DBColumnNames.TRANSACTION_ID.value} = u.{UserDataColumnNames.TRANSACTION_ID.value}
+            WHERE t.{DBColumnNames.AMOUNT.value} < 0
+            ORDER BY t.{DBColumnNames.DATE.value} DESC
         """
 
         df = pd.read_sql_query(query, conn)

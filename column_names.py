@@ -5,6 +5,7 @@ class TableNames(Enum):
     """Database table names."""
     TRANSACTIONS = "transactions"
     COUNTERPARTIES = "counterparties"
+    USER_TRANSACTION_DATA = "user_transaction_data"
 
 
 class DBColumnNames(Enum):
@@ -59,6 +60,13 @@ class DBColumnNames(Enum):
     # Additional
     PAYMENT_CHANNEL = "payment_channel"
     TRANSACTION_CODE = "transaction_code"
+
+
+class UserDataColumnNames(Enum):
+    """User transaction data table column names."""
+    TRANSACTION_ID = "transaction_id"
+    DESCRIPTION = "description"
+    NOTES = "notes"
 
 
 class ColumnNames(Enum):

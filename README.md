@@ -22,7 +22,13 @@ A cash flow management application with Plaid API integration and modern UI.
 - `plaid_client.py`: PlaidClient class for Plaid API integration
 - `mock_data_source.py`: MockDataSource for testing with Excel data
 - `planned_expense_repository.py`: SQLite repository for user-entered planned expenses
-- `budget.xlsx`: Sample budget spreadsheet
+- `budget.xlsx`: Sample budget spreadsheet (legacy)
+
+### Database
+- `budget_data.db`: SQLite database with Plaid-compatible transaction schema
+- `create_database.py`: Database schema creation script
+- `import_transactions.py`: Import bank CSV data into database
+- `transaction_data.csv`: Bank transaction export (imported to database)
 
 ### UI Components
 - `view_constants.py`: UI constants and configuration
@@ -43,6 +49,48 @@ A cash flow management application with Plaid API integration and modern UI.
 - `helpers.py`: Helper utilities
 - `Assets/`: UI assets directory
 - `create_placeholders.py`: Script to generate placeholder images
+
+## Database Schema
+
+The application uses a SQLite database with a Plaid-compatible transaction schema. This allows seamless integration with the Plaid API while supporting manual transaction imports.
+
+### Transaction Table Structure
+
+Main table: `transactions`
+- **Identification**: `transaction_id` (primary key), `account_id`
+- **Financial**: `amount`, `iso_currency_code`, `unofficial_currency_code`
+- **Temporal**: `date`, `authorized_date`, `datetime`, `authorized_datetime`
+- **Status**: `pending`, `pending_transaction_id`
+- **Merchant**: `merchant_name`, `merchant_entity_id`
+- **Location**: `location_address`, `location_city`, `location_region`, `location_postal_code`, `location_country`, `location_lat`, `location_lon`, `location_store_number`
+- **Payment Metadata**: `payment_meta_reference_number`, `payment_meta_ppd_id`, `payment_meta_payee`, `payment_meta_payer`, `payment_meta_payment_method`, `payment_meta_payment_processor`
+- **Categorization**: `category_primary`, `category_detailed`, `category_confidence_level`
+- **Additional**: `payment_channel`, `transaction_code`
+- **Custom**: `transferable_amount`, `transfer_flag`, `notes`
+
+Related table: `counterparties` (one-to-many with transactions)
+
+### Creating the Database
+
+```python
+# Create database with Plaid schema
+python create_database.py
+```
+
+### Importing Transaction Data
+
+```python
+# Import bank CSV data into database
+python import_transactions.py
+```
+
+The import script:
+- Parses bank transaction CSV files
+- Extracts merchant names from descriptions
+- Auto-categorizes transactions using Plaid category taxonomy
+- Determines payment channel (online, in store, other)
+- Generates unique transaction IDs
+- Imports data into Plaid-compatible schema
 
 ## Usage
 

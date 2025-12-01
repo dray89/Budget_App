@@ -26,8 +26,6 @@ class IncomeConstants(Enum):
 
     # Section headers
     SECTION_HEADER_SIZE = 18
-    ACTUAL_SECTION_Y = 100
-    SCHEDULED_SECTION_Y = 380
     ACTUAL_SECTION_TEXT = "Actual Income"
     SCHEDULED_SECTION_TEXT = "Scheduled Income"
 
@@ -59,17 +57,11 @@ class IncomeConstants(Enum):
     HEADER_BG = (0.95, 0.95, 0.95, 1)
     SECTION_HEADER_COLOR = (21, 101, 192, 255)  # Blue accent
 
-    # Back button
-    BACK_BTN_X_OFFSET = 20
-    BACK_BTN_Y_OFFSET = 20
-    BACK_BTN_WIDTH = 80
-    BACK_BTN_HEIGHT = 75
-    BACK_BTN_ICON = "Assets/arrow_right.png"
-    BACK_BTN_DEST = "Welcome"
-
     # Display limits
     MAX_ACTUAL_ROWS = 5
     MAX_SCHEDULED_ROWS = 3
+
+    START_Y = TITLE_Y + 50
 
 
 class Income(DataTableView):
@@ -87,15 +79,7 @@ class Income(DataTableView):
         super().__init__(background)
         self.today = datetime.now()
         self.income = income if income is not None else pd.DataFrame()
-        self.expenses = expenses if expenses is not None else pd.DataFrame()
-
-        # Load back button
-        self.back_btn_texture = gl.load_texture(
-            resource_path(IncomeConstants.BACK_BTN_ICON.value),
-            transpose=True
-        )
-        self.back_btn_x = ViewConstants.SIDEBAR_WIDTH.value + IncomeConstants.BACK_BTN_X_OFFSET.value
-        self.back_btn_y = IncomeConstants.BACK_BTN_Y_OFFSET.value
+        self.start_y = IncomeConstants.START_Y.value 
 
     def get_data(self):
         """Get current income data."""
@@ -116,7 +100,7 @@ class Income(DataTableView):
     def draw_title(self):
         """Draw the income title."""
         x = ViewConstants.CARD_X.value + IncomeConstants.START_X_OFFSET.value
-        y = ViewConstants.CARD_Y.value + IncomeConstants.TITLE_Y.value
+        y = self.start_y
 
         self.text_renderer.get_font(
             ViewConstants.FONT_TYPE.value,
@@ -132,16 +116,16 @@ class Income(DataTableView):
             IncomeConstants.TEXT_PRIMARY.value
         )
 
-        self.start_y = y + IncomeConstants.TITLE_SIZE.value
+        self.start_y += IncomeConstants.TITLE_SIZE.value
 
-    def draw_section_header(self, text: str, y: float):
+    def draw_section_header(self, text: str):
         """Draw a section header.
 
         Args:
             text: Header text
-            y: Y position
         """
         x = ViewConstants.CARD_X.value + IncomeConstants.START_X_OFFSET.value
+        y = self.start_y
 
         self.text_renderer.get_font(
             ViewConstants.FONT_TYPE.value,
@@ -157,7 +141,7 @@ class Income(DataTableView):
             IncomeConstants.SECTION_HEADER_COLOR.value
         )
 
-        self.start_y = y + IncomeConstants.SECTION_HEADER_SIZE.value + IncomeConstants.LIST_START_OFFSET.value
+        self.start_y += IncomeConstants.SECTION_HEADER_SIZE.value + IncomeConstants.LIST_START_OFFSET.value
 
     def draw_income_rows(self, income_to_show, date_col, desc_col, name_col, amount_col):
         """Draw income rows using base class draw_data_rows."""
@@ -192,7 +176,7 @@ class Income(DataTableView):
 
     def draw_actual_income(self):
         """Draw actual income section."""
-        self.draw_section_header(IncomeConstants.ACTUAL_SECTION_TEXT.value, self.start_y)
+        self.draw_section_header(IncomeConstants.ACTUAL_SECTION_TEXT.value)
 
         filtered_income = self.filter_dataframe_by_na(self.income, ColumnNames.INCOME_AMOUNT.value)
         filtered_income = self.filter_df_by_zero(filtered_income, ColumnNames.INCOME_AMOUNT.value)
@@ -207,7 +191,7 @@ class Income(DataTableView):
 
     def draw_scheduled_income(self):
         """Draw scheduled income section."""
-        self.draw_section_header(IncomeConstants.SCHEDULED_SECTION_TEXT.value, self.start_y)
+        self.draw_section_header(IncomeConstants.SCHEDULED_SECTION_TEXT.value)
 
         filtered_income = self.filter_dataframe_by_na(self.income, ColumnNames.INCOME_AMOUNT.value)
         filtered_income = self.filter_df_by_zero(filtered_income, ColumnNames.INCOME_AMOUNT.value)
@@ -220,6 +204,7 @@ class Income(DataTableView):
 
     def draw(self):
         """Draw the income view."""
+        self.start_y = IncomeConstants.START_Y.value
         self.draw_title()
         self.draw_actual_income()
         self.draw_scheduled_income()
@@ -250,11 +235,7 @@ class Income(DataTableView):
         Returns:
             View name to switch to, or None
         """
-        # Check back button click
-        if (self.back_btn_x <= x <= self.back_btn_x + IncomeConstants.BACK_BTN_WIDTH.value and
-            self.back_btn_y <= y <= self.back_btn_y + IncomeConstants.BACK_BTN_HEIGHT.value):
-            return IncomeConstants.BACK_BTN_DEST.value
-        return None
+        pass
 
     def handle_mouse_move(self, x: float, y: float):
         """Handle mouse movement."""

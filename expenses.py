@@ -26,8 +26,6 @@ class ExpensesConstants(Enum):
 
     # Section headers
     SECTION_HEADER_SIZE = 18
-    ACTUAL_SECTION_Y = 100
-    PLANNED_SECTION_Y = 380
     ACTUAL_SECTION_TEXT = "Actual Expenses"
     PLANNED_SECTION_TEXT = "Planned Expenses"
 
@@ -70,8 +68,8 @@ class ExpensesConstants(Enum):
     # Display limits
     MAX_ACTUAL_ROWS = 5
     MAX_PLANNED_ROWS = 3
-
-    START_Y =  TITLE_Y + 50 
+    BOTTOM_PADDING = 50
+    START_Y = TITLE_Y + 50 
 
 class Expenses(DataTableView):
     """Expenses view showing actual and planned expenses."""
@@ -106,7 +104,7 @@ class Expenses(DataTableView):
     def draw_title(self):
         """Draw the expenses title."""
         x = ViewConstants.CARD_X.value + ExpensesConstants.START_X_OFFSET.value
-        y = ViewConstants.CARD_Y.value + ExpensesConstants.TITLE_Y.value
+        y = self.start_y
 
         self.text_renderer.get_font(
             ViewConstants.FONT_TYPE.value,
@@ -122,7 +120,7 @@ class Expenses(DataTableView):
             ExpensesConstants.TEXT_PRIMARY.value
         )
 
-        self.start_y = y + ExpensesConstants.TITLE_SIZE.value
+        self.start_y += ExpensesConstants.TITLE_SIZE.value
 
     def draw_section_header(self, text: str, y: float):
         """Draw a section header.
@@ -147,7 +145,7 @@ class Expenses(DataTableView):
             ExpensesConstants.SECTION_HEADER_COLOR.value
         )
 
-        self.start_y = y + ExpensesConstants.SECTION_HEADER_SIZE.value + ExpensesConstants.LIST_START_OFFSET.value
+        self.start_y += ExpensesConstants.SECTION_HEADER_SIZE.value + ExpensesConstants.LIST_START_OFFSET.value
 
     def draw_expense_rows(self, expenses_to_show, date_col, desc_col, name_col, amount_col):
         """Draw expense rows using base class draw_data_rows."""
@@ -232,7 +230,7 @@ class Expenses(DataTableView):
             ExpensesConstants.PLANNED_SECTION_Y.value +
             ExpensesConstants.LIST_START_OFFSET.value +
             (planned_count * ExpensesConstants.ROW_HEIGHT.value) +
-            50  # Bottom padding
+            ExpensesConstants.BOTTOM_PADDING.value  # Bottom padding
         )
 
     def handle_click(self, x: float, y: float) -> str:
@@ -245,11 +243,7 @@ class Expenses(DataTableView):
         Returns:
             View name to switch to, or None
         """
-        # Check back button click
-        if (self.back_btn_x <= x <= self.back_btn_x + ExpensesConstants.BACK_BTN_WIDTH.value and
-            self.back_btn_y <= y <= self.back_btn_y + ExpensesConstants.BACK_BTN_HEIGHT.value):
-            return ExpensesConstants.BACK_BTN_DEST.value
-        return None
+        pass
 
     def handle_mouse_move(self, x: float, y: float):
         """Handle mouse movement."""

@@ -3,7 +3,7 @@ from render_text import TextRenderer
 from helpers import draw_rect, resource_path, draw_button_cutout, calculate_text_width, draw_texture
 from view_constants import ViewConstants
 from data_table_view import DataTableView
-from column_names import ColumnNames
+from column_names import ColumnNames, DBColumnNames
 import gl_wrapper as gl
 import numpy as np
 import pandas as pd
@@ -15,6 +15,9 @@ class ExpensesConstants(Enum):
     # Layout positioning
     START_X_OFFSET = 60
     CONTENT_WIDTH = 640
+
+    # Category filtering
+    CATEGORY_FILTER = "%TRANSFER%"
 
     # Title
     TITLE_SIZE = 32
@@ -151,6 +154,7 @@ class Expenses(DataTableView):
         filtered_expenses = self.filter_dataframe_by_na(self.expenses, ColumnNames.EXPENSE_AMOUNT.value)
         filtered_expenses = self.filter_df_by_zero(filtered_expenses, ColumnNames.EXPENSE_AMOUNT.value)
         filtered_expenses = self.filter_df_by_date(filtered_expenses, ColumnNames.EXPENSE_DATE.value)
+        filtered_expenses = self.filter_df_exclude_category_pattern(filtered_expenses, DBColumnNames.CATEGORY_PRIMARY.value, ExpensesConstants.CATEGORY_FILTER.value)
 
         total_rows = len(filtered_expenses)
         expenses_to_show = filtered_expenses.head(self.actual_rows_to_show)

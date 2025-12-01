@@ -18,11 +18,11 @@ class ExpensesConstants(Enum):
     CONTENT_WIDTH = 640
 
     # Title
-    TITLE_Y = 40
     TITLE_SIZE = 32
     TITLE_THICKNESS = 1
     TITLE_LETTER_SPACING = 1
     TITLE_TEXT = "Expenses"
+    TITLE_BOTTOM_MARGIN = 30 
 
     # Section headers
     SECTION_HEADER_SIZE = 18
@@ -69,7 +69,7 @@ class ExpensesConstants(Enum):
     MAX_ACTUAL_ROWS = 5
     MAX_PLANNED_ROWS = 3
     BOTTOM_PADDING = 50
-    START_Y = TITLE_Y + 50 
+    START_Y = 40
 
 class Expenses(DataTableView):
     """Expenses view showing actual and planned expenses."""
@@ -120,7 +120,7 @@ class Expenses(DataTableView):
             ExpensesConstants.TEXT_PRIMARY.value
         )
 
-        self.start_y += ExpensesConstants.TITLE_SIZE.value
+        self.start_y += ExpensesConstants.TITLE_SIZE.value + ExpensesConstants.TITLE_BOTTOM_MARGIN.value
 
     def draw_section_header(self, text: str, y: float):
         """Draw a section header.

@@ -17,14 +17,20 @@ class DashboardConstants(Enum):
     CONTENT_WIDTH = 600
 
     # Title
-    TITLE_Y = 40
     TITLE_SIZE = 32
     TITLE_THICKNESS = 1
     TITLE_LETTER_SPACING = 1
     TITLE_TEXT = "Dashboard"
+    TITLE_BOTTOM_MARGIN = 30
+
+    # Balance display
+    BALANCE_LABEL_SIZE = 18
+    BALANCE_VALUE_SIZE = 24
+    BALANCE_GAP = 10
+    BALANCE_BOTTOM_MARGIN = 30
 
     # Metrics cards
-    CARDS_START_Y = 120
+    START_Y = 40
     CARD_WIDTH = 320
     CARD_HEIGHT = 140
     CARD_GAP = 20
@@ -71,6 +77,7 @@ class Dashboard:
         self.text_renderer = TextRenderer()
         self.income = income if income is not None else pd.DataFrame()
         self.expenses = expenses if expenses is not None else pd.DataFrame()
+        self.start_y = DashboardConstants.START_Y.value
 
         # Load back button
         self.back_btn_texture = gl.load_texture(
@@ -95,7 +102,7 @@ class Dashboard:
     def draw_title(self):
         """Draw the dashboard title."""
         x = ViewConstants.CARD_X.value + DashboardConstants.START_X_OFFSET.value
-        y = ViewConstants.CARD_Y.value + DashboardConstants.TITLE_Y.value
+        y = self.start_y
 
         # Set font size for title
         self.text_renderer.get_font(
@@ -111,6 +118,68 @@ class Dashboard:
             ViewConstants.WINDOW_HEIGHT.value,
             DashboardConstants.TEXT_PRIMARY.value
         )
+
+        self.start_y += DashboardConstants.TITLE_SIZE.value + DashboardConstants.TITLE_BOTTOM_MARGIN.value
+
+    def draw_balance(self):
+        """Draw balance with label and value on same line."""
+        x = ViewConstants.CARD_X.value + DashboardConstants.START_X_OFFSET.value
+        y = self.start_y
+
+        # Calculate YTD balance
+        current_year = datetime.now().year
+
+        ytd_income = 0
+        if not self.income.empty:
+            income_df = self.income.copy()
+            income_df[ColumnNames.INCOME_DATE_AVAILABLE.value] = pd.to_datetime(income_df[ColumnNames.INCOME_DATE_AVAILABLE.value], errors='coerce')
+            income_this_year = income_df[income_df[ColumnNames.INCOME_DATE_AVAILABLE.value].dt.year == current_year]
+            ytd_income = income_this_year[ColumnNames.INCOME_AMOUNT.value].sum()
+
+        ytd_expenses = 0
+        if not self.expenses.empty:
+            expenses_df = self.expenses.copy()
+            expenses_df[ColumnNames.EXPENSE_DATE.value] = pd.to_datetime(expenses_df[ColumnNames.EXPENSE_DATE.value], errors='coerce')
+            expenses_this_year = expenses_df[expenses_df[ColumnNames.EXPENSE_DATE.value].dt.year == current_year]
+            ytd_expenses = expenses_this_year[ColumnNames.EXPENSE_AMOUNT.value].sum()
+
+        balance = ytd_income - ytd_expenses
+
+        # Draw label
+        self.text_renderer.get_font(
+            ViewConstants.FONT_TYPE.value,
+            DashboardConstants.BALANCE_LABEL_SIZE.value
+        )
+
+        self.text_renderer.draw_text_over_image(
+            "Balance:",
+            x,
+            y,
+            ViewConstants.WINDOW_WIDTH.value,
+            ViewConstants.WINDOW_HEIGHT.value,
+            DashboardConstants.TEXT_SECONDARY.value
+        )
+
+        # Draw value next to label
+        label_width = len("Balance:") * DashboardConstants.BALANCE_LABEL_SIZE.value * 0.6
+        value_x = x + label_width + DashboardConstants.BALANCE_GAP.value
+
+        self.text_renderer.get_font(
+            ViewConstants.FONT_TYPE.value,
+            DashboardConstants.BALANCE_VALUE_SIZE.value
+        )
+
+        balance_color = DashboardConstants.TEXT_POSITIVE.value if balance >= 0 else DashboardConstants.TEXT_NEGATIVE.value
+        self.text_renderer.draw_text_over_image(
+            f"${balance:,.2f}",
+            value_x,
+            y,
+            ViewConstants.WINDOW_WIDTH.value,
+            ViewConstants.WINDOW_HEIGHT.value,
+            balance_color
+        )
+
+        self.start_y += DashboardConstants.BALANCE_VALUE_SIZE.value + DashboardConstants.BALANCE_BOTTOM_MARGIN.value
 
     def draw_metric_card(self, x: float, y: float, label: str, value: str, color: tuple):
         """Draw a single metric card.
@@ -170,36 +239,46 @@ class Dashboard:
     def draw_metrics(self):
         """Draw all metric cards in a grid."""
         start_x = ViewConstants.CARD_X.value + DashboardConstants.START_X_OFFSET.value
-        start_y = ViewConstants.CARD_Y.value + DashboardConstants.CARDS_START_Y.value
+        start_y = self.start_y
 
         # Calculate YTD income and expenses
         current_year = datetime.now().year
+        today = datetime.now()
+        thirty_days_ago = today - pd.Timedelta(days=30)
 
         ytd_income = 0
+        income_30_days = 0
         if not self.income.empty:
             income_df = self.income.copy()
             income_df[ColumnNames.INCOME_DATE_AVAILABLE.value] = pd.to_datetime(income_df[ColumnNames.INCOME_DATE_AVAILABLE.value], errors='coerce')
             income_this_year = income_df[income_df[ColumnNames.INCOME_DATE_AVAILABLE.value].dt.year == current_year]
             ytd_income = income_this_year[ColumnNames.INCOME_AMOUNT.value].sum()
 
+            income_last_30 = income_df[income_df[ColumnNames.INCOME_DATE_AVAILABLE.value] >= thirty_days_ago]
+            income_30_days = income_last_30[ColumnNames.INCOME_AMOUNT.value].sum()
+
         ytd_expenses = 0
+        expenses_30_days = 0
         if not self.expenses.empty:
             expenses_df = self.expenses.copy()
             expenses_df[ColumnNames.EXPENSE_DATE.value] = pd.to_datetime(expenses_df[ColumnNames.EXPENSE_DATE.value], errors='coerce')
             expenses_this_year = expenses_df[expenses_df[ColumnNames.EXPENSE_DATE.value].dt.year == current_year]
             ytd_expenses = expenses_this_year[ColumnNames.EXPENSE_AMOUNT.value].sum()
 
+            expenses_last_30 = expenses_df[expenses_df[ColumnNames.EXPENSE_DATE.value] >= thirty_days_ago]
+            expenses_30_days = expenses_last_30[ColumnNames.EXPENSE_AMOUNT.value].sum()
+
         balance = ytd_income - ytd_expenses
+        avg_daily_income = income_30_days / 30 if income_30_days > 0 else 0
+        avg_daily_expense = expenses_30_days / 30 if expenses_30_days > 0 else 0
 
         metrics = [
-            ("Balance", f"${balance:,.2f}", DashboardConstants.TEXT_PRIMARY.value),
             ("YTD Income", f"${ytd_income:,.2f}", DashboardConstants.TEXT_POSITIVE.value),
             ("YTD Expenses", f"${ytd_expenses:,.2f}", DashboardConstants.TEXT_NEGATIVE.value),
-            ("Income (30 days)", f"$0.00", DashboardConstants.TEXT_POSITIVE.value),
-            ("Expenses (30 days)", f"$0.00", DashboardConstants.TEXT_NEGATIVE.value),
-            ("Avg Daily Income", f"$0.00", DashboardConstants.TEXT_POSITIVE.value),
-            ("Avg Daily Expense", f"$0.00", DashboardConstants.TEXT_NEGATIVE.value),
-            ("Transferable", f"${ytd_income:,.2f}", DashboardConstants.TEXT_PRIMARY.value),
+            ("Income (30 days)", f"${income_30_days:,.2f}", DashboardConstants.TEXT_POSITIVE.value),
+            ("Expenses (30 days)", f"${expenses_30_days:,.2f}", DashboardConstants.TEXT_NEGATIVE.value),
+            ("Avg Daily Income", f"${avg_daily_income:,.2f}", DashboardConstants.TEXT_POSITIVE.value),
+            ("Avg Daily Expense", f"${avg_daily_expense:,.2f}", DashboardConstants.TEXT_NEGATIVE.value),
         ]
 
         for idx, (label, value, color) in enumerate(metrics):
@@ -224,8 +303,10 @@ class Dashboard:
 
     def draw(self):
         """Draw the dashboard view."""
+        self.start_y = DashboardConstants.START_Y.value
         self.draw_back_button()
         self.draw_title()
+        self.draw_balance()
         self.draw_metrics()
 
     def get_content_height(self) -> float:

@@ -23,6 +23,7 @@ class IncomeConstants(Enum):
     TITLE_THICKNESS = 1
     TITLE_LETTER_SPACING = 1
     TITLE_TEXT = "Income"
+    TITLE_BOTTOM_MARGIN = 30 
 
     # Section headers
     SECTION_HEADER_SIZE = 18
@@ -62,7 +63,7 @@ class IncomeConstants(Enum):
     MAX_SCHEDULED_ROWS = 3
 
     START_Y = TITLE_Y + 50
-
+    BOTTOM_PADDING = 50 
 
 class Income(DataTableView):
     """Income view showing actual and scheduled income."""
@@ -116,7 +117,7 @@ class Income(DataTableView):
             IncomeConstants.TEXT_PRIMARY.value
         )
 
-        self.start_y += IncomeConstants.TITLE_SIZE.value
+        self.start_y += IncomeConstants.TITLE_SIZE.value + IncomeConstants.TITLE_BOTTOM_MARGIN.value
 
     def draw_section_header(self, text: str):
         """Draw a section header.
@@ -222,7 +223,7 @@ class Income(DataTableView):
             IncomeConstants.SCHEDULED_SECTION_Y.value +
             IncomeConstants.LIST_START_OFFSET.value +
             (scheduled_count * IncomeConstants.ROW_HEIGHT.value) +
-            50  # Bottom padding
+            IncomeConstants.BOTTOM_PADDING.value  # Bottom padding
         )
 
     def handle_click(self, x: float, y: float) -> str:

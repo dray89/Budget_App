@@ -53,14 +53,6 @@ class DashboardConstants(Enum):
     CARD_BG = (1, 1, 1, 1)
     CARD_BORDER = (0.9, 0.9, 0.9, 1)
 
-    # Back button
-    BACK_BTN_X_OFFSET = 20
-    BACK_BTN_Y_OFFSET = 20
-    BACK_BTN_WIDTH = 80
-    BACK_BTN_HEIGHT = 75
-    BACK_BTN_ICON = "Assets/arrow_right.png"
-    BACK_BTN_DEST = "Welcome"
-
 
 class Dashboard:
     """Dashboard view showing cash flow metrics."""
@@ -82,13 +74,6 @@ class Dashboard:
         self.cash_flow = CashFlow()
         self.metrics = self._calculate_metrics()
 
-        # Load back button
-        self.back_btn_texture = gl.load_texture(
-            resource_path(DashboardConstants.BACK_BTN_ICON.value),
-            transpose=True
-        )
-        self.back_btn_x = ViewConstants.SIDEBAR_WIDTH.value + DashboardConstants.BACK_BTN_X_OFFSET.value
-        self.back_btn_y = DashboardConstants.BACK_BTN_Y_OFFSET.value
 
     def _calculate_metrics(self) -> dict:
         """Calculate all dashboard metrics using CashFlow.
@@ -260,21 +245,9 @@ class Dashboard:
 
             self.draw_metric_card(x, y, label, value, color)
 
-    def draw_back_button(self):
-        """Draw the back button."""
-        from helpers import draw_texture
-        draw_texture(
-            self.back_btn_texture[0],
-            self.back_btn_x,
-            self.back_btn_y,
-            DashboardConstants.BACK_BTN_WIDTH.value,
-            DashboardConstants.BACK_BTN_HEIGHT.value
-        )
-
     def draw(self):
         """Draw the dashboard view."""
         self.start_y = DashboardConstants.START_Y.value
-        self.draw_back_button()
         self.draw_title()
         self.draw_balance()
         self.draw_metrics()
@@ -304,11 +277,7 @@ class Dashboard:
         Returns:
             View name to switch to, or None
         """
-        # Check back button click
-        if (self.back_btn_x <= x <= self.back_btn_x + DashboardConstants.BACK_BTN_WIDTH.value and
-            self.back_btn_y <= y <= self.back_btn_y + DashboardConstants.BACK_BTN_HEIGHT.value):
-            return DashboardConstants.BACK_BTN_DEST.value
-        return None
+        pass
 
     def handle_mouse_move(self, x: float, y: float):
         """Handle mouse movement."""

@@ -154,7 +154,6 @@ class Expenses(DataTableView):
         filtered_expenses = self.filter_dataframe_by_na(self.expenses, ColumnNames.EXPENSE_AMOUNT.value)
         filtered_expenses = self.filter_df_by_zero(filtered_expenses, ColumnNames.EXPENSE_AMOUNT.value)
         filtered_expenses = self.filter_df_by_date(filtered_expenses, ColumnNames.EXPENSE_DATE.value)
-        filtered_expenses = self.filter_df_exclude_category_pattern(filtered_expenses, DBColumnNames.CATEGORY_PRIMARY.value, ExpensesConstants.CATEGORY_FILTER.value)
 
         total_rows = len(filtered_expenses)
         expenses_to_show = filtered_expenses.head(self.actual_rows_to_show)

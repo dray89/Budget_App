@@ -3,7 +3,7 @@ import sqlite3
 from datetime import datetime
 import pandas as pd
 from planned_expense_repository import PlannedExpenseRepository
-from column_names import TableNames, DBColumnNames, ColumnNames, UserDataColumnNames
+from column_names import TableNames, DBColumnNames, ColumnNames, UserDataColumnNames, TransactionType
 
 
 class MockDataSource:
@@ -17,8 +17,8 @@ class MockDataSource:
         """
         self.db_path = db_path
         self.planned_expense_repo = PlannedExpenseRepository()
-        self.income = self._load_income()
-        self.expenses = self._load_expenses()
+        self.income = self._load_and_filter_income()
+        self.expenses = self._load_and_filter_expenses()
         self.planned_expenses = pd.DataFrame(self.planned_expense_repo.get_all(active_only=True))
 
     def _get_connection(self):
@@ -29,13 +29,11 @@ class MockDataSource:
         """
         return sqlite3.connect(self.db_path)
 
-    def _load_income(self):
-        """Get income transactions from database.
-
-        Income is identified as transactions with positive amounts.
+    def _load_and_filter_income(self):
+        """Get income transactions from database, filtered to exclude transfers and refunds.
 
         Returns:
-            DataFrame with income data matching expected column names
+            DataFrame with actual income only (no transfers, no refunds)
         """
         conn = self._get_connection()
 
@@ -58,15 +56,17 @@ class MockDataSource:
         # Convert date strings to datetime objects
         df[ColumnNames.INCOME_DATE_AVAILABLE.value] = pd.to_datetime(df[ColumnNames.INCOME_DATE_AVAILABLE.value])
 
+        # Filter to only actual income (exclude transfers and refunds)
+        df = df[df[DBColumnNames.CATEGORY_PRIMARY.value].str.upper() == TransactionType.INCOME.value.upper()]
+        df = df[~df[DBColumnNames.CATEGORY_DETAILED.value].str.upper().str.contains('REFUND', na=False)]
+
         return df
 
-    def _load_expenses(self):
-        """Get expense transactions from database.
-
-        Expenses are identified as transactions with negative amounts.
+    def _load_and_filter_expenses(self):
+        """Get expense transactions from database, filtered to exclude transfers.
 
         Returns:
-            DataFrame with expense data matching expected column names
+            DataFrame with actual expenses only (no transfers)
         """
         conn = self._get_connection()
 
@@ -88,6 +88,9 @@ class MockDataSource:
 
         # Convert date strings to datetime objects
         df[ColumnNames.EXPENSE_DATE.value] = pd.to_datetime(df[ColumnNames.EXPENSE_DATE.value])
+
+        # Filter to exclude transfers
+        df = df[~df[DBColumnNames.CATEGORY_PRIMARY.value].str.upper().str.contains('TRANSFER', na=False)]
 
         return df
 

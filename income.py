@@ -167,8 +167,6 @@ class Income(DataTableView):
         filtered_income = self.filter_dataframe_by_na(self.income, ColumnNames.INCOME_AMOUNT.value)
         filtered_income = self.filter_df_by_zero(filtered_income, ColumnNames.INCOME_AMOUNT.value)
         filtered_income = self.filter_df_by_date(filtered_income, ColumnNames.INCOME_DATE_AVAILABLE.value)
-        filtered_income = self.filter_df_by_category(filtered_income, DBColumnNames.CATEGORY_PRIMARY.value, TransactionType.INCOME.value)
-        filtered_income = self.filter_df_exclude_category_pattern(filtered_income, DBColumnNames.CATEGORY_DETAILED.value, IncomeConstants.CATEGORY_FILTER.value)
 
         total_rows = len(filtered_income)
         income_to_show = filtered_income.head(self.actual_rows_to_show)
@@ -209,8 +207,6 @@ class Income(DataTableView):
         filtered_income = self.filter_dataframe_by_na(self.income, ColumnNames.INCOME_AMOUNT.value)
         filtered_income = self.filter_df_by_zero(filtered_income, ColumnNames.INCOME_AMOUNT.value)
         filtered_income = self.filter_df_by_future_dates(filtered_income, ColumnNames.INCOME_DATE_AVAILABLE.value)
-        filtered_income = self.filter_df_by_category(filtered_income, DBColumnNames.CATEGORY_PRIMARY.value, TransactionType.INCOME.value)
-        filtered_income = self.filter_df_exclude_category_pattern(filtered_income, DBColumnNames.CATEGORY_DETAILED.value, IncomeConstants.CATEGORY_FILTER.value)
 
         total_rows = len(filtered_income)
         income_to_show = filtered_income.head(self.scheduled_rows_to_show)

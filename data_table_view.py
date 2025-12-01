@@ -104,10 +104,25 @@ class DataTableView:
         if df.empty:
             return df
 
-        if category_column not in df.columns:
+        return df[df[category_column].str.upper() == category_value.upper()]
+
+    def filter_df_exclude_category_pattern(self, df, category_column, pattern):
+        """Exclude rows where category matches pattern.
+
+        Args:
+            df: DataFrame to filter
+            category_column: Name of category column
+            pattern: Pattern to exclude (case-insensitive, use % as wildcard)
+
+        Returns:
+            Filtered DataFrame
+        """
+        if df.empty:
             return df
 
-        return df[df[category_column].str.upper() == category_value.upper()]
+        # Convert SQL-style % wildcard to regex
+        regex_pattern = pattern.replace('%', '.*').upper()
+        return df[~df[category_column].str.upper().str.match(regex_pattern)]
 
     def draw_title(self, title_text, title_size, start_x_offset, text_color, title_bottom_margin):
         """Draw a view title.

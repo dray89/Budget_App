@@ -71,12 +71,22 @@ class UserDataColumnNames(Enum):
 
 
 class TransactionType(Enum):
-    """Transaction type classifications."""
+    """Transaction type classifications (Plaid primary categories)."""
     INCOME = "income"
     TRANSFER_IN = "transfer_in"
     TRANSFER_OUT = "transfer_out"
-    REFUND = "refund"
-    PAYMENT = "payment"
+
+
+class IncomeDetailedCategory(Enum):
+    """Income detailed categories from Plaid API."""
+    INCOME_DIVIDENDS = "INCOME_DIVIDENDS"
+    INCOME_INTEREST_EARNED = "INCOME_INTEREST_EARNED"
+    INCOME_RETIREMENT_PENSION = "INCOME_RETIREMENT_PENSION"
+    INCOME_TAX_REFUND = "INCOME_TAX_REFUND"
+    INCOME_UNEMPLOYMENT = "INCOME_UNEMPLOYMENT"
+    INCOME_WAGES = "INCOME_WAGES"
+    INCOME_OTHER_INCOME = "INCOME_OTHER_INCOME"
+    INCOME_REFUND = "INCOME_REFUND"
 
 
 class ColumnNames(Enum):

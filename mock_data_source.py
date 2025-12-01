@@ -44,12 +44,10 @@ class MockDataSource:
                 t.{DBColumnNames.DATE.value} as "{ColumnNames.INCOME_DATE_AVAILABLE.value}",
                 t.{DBColumnNames.AMOUNT.value} as "{ColumnNames.INCOME_AMOUNT.value}",
                 t.{DBColumnNames.MERCHANT_NAME.value} as {ColumnNames.INCOME_NAME.value},
-                u.{UserDataColumnNames.DESCRIPTION.value} as {ColumnNames.INCOME_DESCRIPTION.value},
-                u.{UserDataColumnNames.TRANSACTION_TYPE.value} as transaction_type,
-                t.{DBColumnNames.CATEGORY_PRIMARY.value} as category_primary
+                t.{DBColumnNames.MERCHANT_NAME.value} as {ColumnNames.INCOME_DESCRIPTION.value},
+                t.{DBColumnNames.CATEGORY_PRIMARY.value} as category_primary,
+                t.{DBColumnNames.CATEGORY_DETAILED.value} as category_detailed
             FROM {TableNames.TRANSACTIONS.value} t
-            LEFT JOIN {TableNames.USER_TRANSACTION_DATA.value} u
-                ON t.{DBColumnNames.TRANSACTION_ID.value} = u.{UserDataColumnNames.TRANSACTION_ID.value}
             WHERE t.{DBColumnNames.AMOUNT.value} > 0
             ORDER BY t.{DBColumnNames.DATE.value} DESC
         """
@@ -77,12 +75,10 @@ class MockDataSource:
                 t.{DBColumnNames.DATE.value} as "{ColumnNames.EXPENSE_DATE.value}",
                 ABS(t.{DBColumnNames.AMOUNT.value}) as "{ColumnNames.EXPENSE_AMOUNT.value}",
                 t.{DBColumnNames.MERCHANT_NAME.value} as {ColumnNames.EXPENSE_NAME.value},
-                u.{UserDataColumnNames.DESCRIPTION.value} as {ColumnNames.EXPENSE_DESCRIPTION.value},
-                t.{DBColumnNames.CATEGORY_PRIMARY.value},
-                t.{DBColumnNames.CATEGORY_DETAILED.value}
+                t.{DBColumnNames.MERCHANT_NAME.value} as {ColumnNames.EXPENSE_DESCRIPTION.value},
+                t.{DBColumnNames.CATEGORY_PRIMARY.value} as category_primary,
+                t.{DBColumnNames.CATEGORY_DETAILED.value} as category_detailed
             FROM {TableNames.TRANSACTIONS.value} t
-            LEFT JOIN {TableNames.USER_TRANSACTION_DATA.value} u
-                ON t.{DBColumnNames.TRANSACTION_ID.value} = u.{UserDataColumnNames.TRANSACTION_ID.value}
             WHERE t.{DBColumnNames.AMOUNT.value} < 0
             ORDER BY t.{DBColumnNames.DATE.value} DESC
         """

@@ -197,7 +197,7 @@ class Income(DataTableView):
         filtered_income = self.filter_dataframe_by_na(self.income, ColumnNames.INCOME_AMOUNT.value)
         filtered_income = self.filter_df_by_zero(filtered_income, ColumnNames.INCOME_AMOUNT.value)
         filtered_income = self.filter_df_by_date(filtered_income, ColumnNames.INCOME_DATE_AVAILABLE.value)
-        income_to_show = filtered_income.tail(IncomeConstants.MAX_ACTUAL_ROWS.value)
+        income_to_show = filtered_income.head(IncomeConstants.MAX_ACTUAL_ROWS.value)
 
         if not income_to_show.empty:
             self.draw_income_rows(income_to_show, ColumnNames.INCOME_DATE_AVAILABLE.value, ColumnNames.INCOME_DESCRIPTION.value, ColumnNames.INCOME_NAME.value, ColumnNames.INCOME_AMOUNT.value)
@@ -218,20 +218,8 @@ class Income(DataTableView):
             self.draw_income_rows(income_to_show, ColumnNames.INCOME_DATE_AVAILABLE.value, ColumnNames.INCOME_DESCRIPTION.value, ColumnNames.INCOME_NAME.value, ColumnNames.INCOME_AMOUNT.value)
             self.start_y += len(income_to_show) * IncomeConstants.ROW_HEIGHT.value
 
-    def draw_back_button(self):
-        """Draw the back button."""
-        from helpers import draw_texture
-        draw_texture(
-            self.back_btn_texture[0],
-            self.back_btn_x,
-            self.back_btn_y,
-            IncomeConstants.BACK_BTN_WIDTH.value,
-            IncomeConstants.BACK_BTN_HEIGHT.value
-        )
-
     def draw(self):
         """Draw the income view."""
-        self.draw_back_button()
         self.draw_title()
         self.draw_actual_income()
         self.draw_scheduled_income()

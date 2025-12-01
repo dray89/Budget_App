@@ -96,7 +96,13 @@ def extract_merchant_name(description: str) -> str:
     if ',' in cleaned:
         cleaned = cleaned.split(',')[0]
 
-    return cleaned.strip()
+    cleaned = cleaned.strip()
+
+    # If cleaning resulted in empty string, use original description
+    if not cleaned:
+        cleaned = description
+
+    return cleaned
 
 
 def categorize_transaction(description: str, amount: float) -> tuple:

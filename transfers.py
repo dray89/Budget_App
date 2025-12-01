@@ -4,6 +4,7 @@ from helpers import draw_rect, resource_path, draw_button_cutout, calculate_text
 from view_constants import ViewConstants
 from data_table_view import DataTableView
 from column_names import ColumnNames
+from mock_data_source import MockDataSource
 import gl_wrapper as gl
 import numpy as np
 import pandas as pd
@@ -87,15 +88,26 @@ class Transfers(DataTableView):
         """Initialize the transfers view.
 
         Args:
-            income: Income data as DataFrame (contains transfers in)
-            expenses: Expenses data as DataFrame (contains transfers out)
-            planned_expenses: Planned expenses data as DataFrame
+            income: Not used (for interface compatibility)
+            expenses: Not used (for interface compatibility)
+            planned_expenses: Not used (for interface compatibility)
             background: The shared Background instance for text cutout effects
         """
         super().__init__(background)
         self.today = datetime.now()
-        self.income = income if income is not None else pd.DataFrame()
-        self.expenses = expenses if expenses is not None else pd.DataFrame()
+
+        # Load transfers data from data source
+        data_source = MockDataSource()
+        transfers = data_source.transfers
+
+        # Split into income (positive) and expenses (negative)
+        self.income = transfers[transfers['amount'] > 0].copy() if not transfers.empty else pd.DataFrame()
+        self.expenses = transfers[transfers['amount'] < 0].copy() if not transfers.empty else pd.DataFrame()
+
+        # Convert expenses to positive amounts
+        if not self.expenses.empty:
+            self.expenses['amount'] = self.expenses['amount'].abs()
+
         self.start_y = TransfersConstants.START_Y.value
 
         # Track how many rows to display

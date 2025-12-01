@@ -17,8 +17,14 @@ class MockDataSource:
         """
         self.db_path = db_path
         self.planned_expense_repo = PlannedExpenseRepository()
-        self.income = self._load_and_filter_income()
-        self.expenses = self._load_and_filter_expenses()
+
+        # Load all transactions once from database
+        self.transactions = self._load_all_transactions()
+
+        # Split into filtered datasets
+        self.income = self._filter_income(self.transactions)
+        self.expenses = self._filter_expenses(self.transactions)
+        self.transfers = self._filter_transfers(self.transactions)
         self.planned_expenses = pd.DataFrame(self.planned_expense_repo.get_all(active_only=True))
 
     def _get_connection(self):
@@ -29,24 +35,22 @@ class MockDataSource:
         """
         return sqlite3.connect(self.db_path)
 
-    def _load_and_filter_income(self):
-        """Get income transactions from database, filtered to exclude transfers and refunds.
+    def _load_all_transactions(self):
+        """Load all transactions from database once.
 
         Returns:
-            DataFrame with actual income only (no transfers, no refunds)
+            DataFrame with all transactions
         """
         conn = self._get_connection()
 
         query = f"""
             SELECT
-                t.{DBColumnNames.DATE.value} as "{ColumnNames.INCOME_DATE_AVAILABLE.value}",
-                t.{DBColumnNames.AMOUNT.value} as "{ColumnNames.INCOME_AMOUNT.value}",
-                t.{DBColumnNames.MERCHANT_NAME.value} as {ColumnNames.INCOME_NAME.value},
-                t.{DBColumnNames.MERCHANT_NAME.value} as {ColumnNames.INCOME_DESCRIPTION.value},
+                t.{DBColumnNames.DATE.value} as date,
+                t.{DBColumnNames.AMOUNT.value} as amount,
+                t.{DBColumnNames.MERCHANT_NAME.value} as merchant_name,
                 t.{DBColumnNames.CATEGORY_PRIMARY.value} as category_primary,
                 t.{DBColumnNames.CATEGORY_DETAILED.value} as category_detailed
             FROM {TableNames.TRANSACTIONS.value} t
-            WHERE t.{DBColumnNames.AMOUNT.value} > 0
             ORDER BY t.{DBColumnNames.DATE.value} DESC
         """
 
@@ -54,44 +58,72 @@ class MockDataSource:
         conn.close()
 
         # Convert date strings to datetime objects
-        df[ColumnNames.INCOME_DATE_AVAILABLE.value] = pd.to_datetime(df[ColumnNames.INCOME_DATE_AVAILABLE.value])
-
-        # Filter to only actual income (exclude transfers and refunds)
-        df = df[df[DBColumnNames.CATEGORY_PRIMARY.value].str.upper() == TransactionType.INCOME.value.upper()]
-        df = df[~df[DBColumnNames.CATEGORY_DETAILED.value].str.upper().str.contains('REFUND', na=False)]
+        df['date'] = pd.to_datetime(df['date'])
 
         return df
 
-    def _load_and_filter_expenses(self):
-        """Get expense transactions from database, filtered to exclude transfers.
+    def _filter_income(self, transactions):
+        """Filter transactions to get actual income only (no transfers, no refunds).
+
+        Args:
+            transactions: All transactions DataFrame
 
         Returns:
-            DataFrame with actual expenses only (no transfers)
+            DataFrame with income data matching expected column names
         """
-        conn = self._get_connection()
+        # Filter to positive amounts and INCOME category, excluding refunds
+        df = transactions[transactions['amount'] > 0].copy()
+        df = df[df['category_primary'].str.upper() == TransactionType.INCOME.value.upper()]
+        df = df[~df['category_detailed'].str.upper().str.contains('REFUND', na=False)]
 
-        query = f"""
-            SELECT
-                t.{DBColumnNames.DATE.value} as "{ColumnNames.EXPENSE_DATE.value}",
-                ABS(t.{DBColumnNames.AMOUNT.value}) as "{ColumnNames.EXPENSE_AMOUNT.value}",
-                t.{DBColumnNames.MERCHANT_NAME.value} as {ColumnNames.EXPENSE_NAME.value},
-                t.{DBColumnNames.MERCHANT_NAME.value} as {ColumnNames.EXPENSE_DESCRIPTION.value},
-                t.{DBColumnNames.CATEGORY_PRIMARY.value} as category_primary,
-                t.{DBColumnNames.CATEGORY_DETAILED.value} as category_detailed
-            FROM {TableNames.TRANSACTIONS.value} t
-            WHERE t.{DBColumnNames.AMOUNT.value} < 0
-            ORDER BY t.{DBColumnNames.DATE.value} DESC
+        # Rename columns to match expected format
+        df = df.rename(columns={
+            'date': ColumnNames.INCOME_DATE_AVAILABLE.value,
+            'amount': ColumnNames.INCOME_AMOUNT.value,
+            'merchant_name': ColumnNames.INCOME_NAME.value
+        })
+        df[ColumnNames.INCOME_DESCRIPTION.value] = df[ColumnNames.INCOME_NAME.value]
+
+        return df
+
+    def _filter_expenses(self, transactions):
+        """Filter transactions to get actual expenses only (no transfers).
+
+        Args:
+            transactions: All transactions DataFrame
+
+        Returns:
+            DataFrame with expense data matching expected column names
         """
+        # Filter to negative amounts, excluding transfers
+        df = transactions[transactions['amount'] < 0].copy()
+        df = df[~df['category_primary'].str.upper().str.contains('TRANSFER', na=False)]
 
-        df = pd.read_sql_query(query, conn)
-        conn.close()
+        # Convert to positive amounts and rename columns
+        df['amount'] = df['amount'].abs()
+        df = df.rename(columns={
+            'date': ColumnNames.EXPENSE_DATE.value,
+            'amount': ColumnNames.EXPENSE_AMOUNT.value,
+            'merchant_name': ColumnNames.EXPENSE_NAME.value
+        })
+        df[ColumnNames.EXPENSE_DESCRIPTION.value] = df[ColumnNames.EXPENSE_NAME.value]
 
-        # Convert date strings to datetime objects
-        df[ColumnNames.EXPENSE_DATE.value] = pd.to_datetime(df[ColumnNames.EXPENSE_DATE.value])
+        return df
 
-        # Filter to exclude transfers
-        df = df[~df[DBColumnNames.CATEGORY_PRIMARY.value].str.upper().str.contains('TRANSFER', na=False)]
+    def _filter_transfers(self, transactions):
+        """Filter transactions to get only transfers (TRANSFER_IN and TRANSFER_OUT).
 
+        Args:
+            transactions: All transactions DataFrame
+
+        Returns:
+            DataFrame with transfer data (both in and out) matching expected column names
+        """
+        # Filter to only transfers
+        df = transactions[transactions['category_primary'].str.upper().str.contains('TRANSFER', na=False)].copy()
+
+        # For the transfers view, we need to provide both income and expenses format
+        # We'll return the full dataframe with both positive and negative amounts
         return df
 
     def get_all_transactions(self):

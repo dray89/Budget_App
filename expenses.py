@@ -4,6 +4,7 @@ from helpers import draw_rect, resource_path, draw_button_cutout, calculate_text
 from view_constants import ViewConstants
 from data_table_view import DataTableView
 from column_names import ColumnNames, DBColumnNames
+from mock_data_source import MockDataSource
 import gl_wrapper as gl
 import numpy as np
 import pandas as pd
@@ -83,19 +84,23 @@ class ExpensesConstants(Enum):
 class Expenses(DataTableView):
     """Expenses view showing actual and planned expenses."""
 
-    def __init__(self, income=None, expenses=None, planned_expenses= None, background=None):
+    def __init__(self, income=None, expenses=None, planned_expenses=None, background=None):
         """Initialize the expenses view.
 
         Args:
-            income: Income data as DataFrame
-            expenses: Expenses data as DataFrame
+            income: Not used (for interface compatibility)
+            expenses: Not used (for interface compatibility)
+            planned_expenses: Not used (for interface compatibility)
             background: The shared Background instance for text cutout effects
         """
         super().__init__(background)
         self.today = datetime.now()
-        self.income = income if income is not None else pd.DataFrame()
-        self.expenses = expenses if expenses is not None else pd.DataFrame()
-        self.planned_expenses = planned_expenses
+
+        # Load expense data from data source
+        data_source = MockDataSource()
+        self.expenses = data_source.expenses
+        self.planned_expenses = data_source.planned_expenses
+
         self.start_y = ExpensesConstants.START_Y.value
 
         # Track how many rows to display

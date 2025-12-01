@@ -4,6 +4,7 @@ from helpers import draw_rect, resource_path, draw_button_cutout, calculate_text
 from view_constants import ViewConstants
 from data_table_view import DataTableView
 from column_names import ColumnNames, DBColumnNames, TransactionType
+from mock_data_source import MockDataSource
 from datetime import datetime
 import gl_wrapper as gl
 import numpy as np
@@ -89,14 +90,18 @@ class Income(DataTableView):
         """Initialize the income view.
 
         Args:
-            income: Income data as DataFrame
-            expenses: Expenses data as DataFrame
-            planned_expenses: Planned expenses data as DataFrame
+            income: Not used (for interface compatibility)
+            expenses: Not used (for interface compatibility)
+            planned_expenses: Not used (for interface compatibility)
             background: The shared Background instance for text cutout effects
         """
         super().__init__(background)
         self.today = datetime.now()
-        self.income = income if income is not None else pd.DataFrame()
+
+        # Load income data from data source
+        data_source = MockDataSource()
+        self.income = data_source.income
+
         self.start_y = IncomeConstants.START_Y.value
 
         # Track how many rows to display

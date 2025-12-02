@@ -86,6 +86,7 @@ class Dashboard:
         self.income = data_source.income
         self.expenses = data_source.expenses
         self.transfers = data_source.transfers
+        self.transactions = data_source.transactions_corrected
         self.cash_flow = CashFlow()
         self.metrics = self._calculate_metrics()
         self.graph_btn_bounds = None
@@ -97,11 +98,14 @@ class Dashboard:
         Returns:
             Dictionary with calculated metrics
         """
-        return self.cash_flow.calculate_dashboard_metrics(
+        metrics = self.cash_flow.calculate_dashboard_metrics(
+            self.transactions, 
             self.income,
             self.expenses,
             self.transfers
+            
         )
+        return metrics
 
     def get_data(self):
         """Get current dashboard data."""

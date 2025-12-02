@@ -12,23 +12,7 @@ class CashFlow:
         """Initialize CashFlow calculator."""
         self.date = datetime.now()
         self.current_year = self.date.year
-        self.fuzzy_match_threshold = 0.8
-
-    def _fuzzy_match_merchant(self, merchant1: str, merchant2: str) -> bool:
-        """Check if two merchant names match using fuzzy matching.
-
-        Args:
-            merchant1: First merchant name
-            merchant2: Second merchant name
-
-        Returns:
-            True if merchants match above threshold
-        """
-        if pd.isna(merchant1) or pd.isna(merchant2):
-            return False
-
-        ratio = SequenceMatcher(None, merchant1.lower(), merchant2.lower()).ratio()
-        return ratio >= self.fuzzy_match_threshold
+        
 
     def _merge_user_transaction_types(self, transactions_df: pd.DataFrame, user_data_df: pd.DataFrame,
                                        trans_merchant_col: str, trans_amount_col: str,
@@ -95,7 +79,7 @@ class CashFlow:
 
         return income_df[income_df[category_primary_col].str.upper() == TransactionType.INCOME.value.upper()]
 
-    def calculate_balance(self, income, expenses, transfers) -> float:
+    def calculate_balance(self, transactions) -> float:
         """Calculate current balance from transactions.
 
         Args:
@@ -104,7 +88,7 @@ class CashFlow:
         Returns:
             Current balance
         """
-        return sum(income) + sum(expenses) + sum(transfers)
+        return sum(transactions)
 
     def calculate_total_income(self, income) -> float:
         """Calculate total income from all transactions.
@@ -267,7 +251,22 @@ class CashFlow:
         ytd_df = self.filter_by_year(transfers_df)
         return float(ytd_df[DBColumnNames.AMOUNT.value].sum())
 
-    def calculate_ytd_balance(self, income_df: pd.DataFrame, expenses_df: pd.DataFrame, transfers_df: pd.DataFrame) -> float:
+    def calculate_ytd_transactions(self, transactions) -> float:
+        """Calculate year-to-date transfers.
+
+        Args:
+            transfers_df: DataFrame with transfer transactions
+
+        Returns:
+            YTD transfers
+        """
+        if transfers_df.empty:
+            return 0.0
+
+        ytd_df = self.filter_by_year(transactions)
+        return float(ytd_df[DBColumnNames.AMOUNT.value].sum())
+
+    def calculate_ytd_balance(self, transactions) -> float:
         """Calculate year-to-date balance.
 
         Args:
@@ -278,11 +277,8 @@ class CashFlow:
         Returns:
             YTD balance (sum of positive and negative amounts)
         """
-        ytd_income = self.calculate_ytd_income(income_df)
-        ytd_expenses = self.calculate_ytd_expenses(expenses_df)
-        ytd_transfers = self.calculate_ytd_transfers(transfers_df)
         # Expenses are already negative, so just add them
-        return ytd_income + ytd_expenses + ytd_transfers
+        return self.calculate_ytd_transactions(transactions)
 
     def calculate_last_n_days_income(self, income_df: pd.DataFrame, days: int = 30) -> float:
         """Calculate income for last N days.
@@ -348,7 +344,7 @@ class CashFlow:
         total = self.calculate_last_n_days_expenses(expenses_df, days)
         return total / days if days > 0 else 0.0
 
-    def calculate_dashboard_metrics(self, income_df: pd.DataFrame, expenses_df: pd.DataFrame, transfers_df: pd.DataFrame) -> Dict[str, float]:
+    def calculate_dashboard_metrics(self, transactions_df: pd.DataFrame, income_df: pd.DataFrame, expenses_df: pd.DataFrame, transfers_df: pd.DataFrame) -> Dict[str, float]:
         """Calculate all dashboard metrics.
 
         Args:
@@ -365,7 +361,7 @@ class CashFlow:
         return {
             'ytd_income': self.calculate_ytd_income(actual_income_df),
             'ytd_expenses': self.calculate_ytd_expenses(expenses_df),
-            'ytd_balance': self.calculate_ytd_balance(actual_income_df, expenses_df, transfers_df),
+            'ytd_balance': self.calculate_ytd_balance(transactions_df),
             'income_30_days': self.calculate_last_n_days_income(actual_income_df, 30),
             'expenses_30_days': self.calculate_last_n_days_expenses(expenses_df, 30),
             'avg_daily_income': self.calculate_avg_daily_income(actual_income_df, 30),

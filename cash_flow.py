@@ -259,19 +259,20 @@ class CashFlow:
         """Calculate year-to-date balance.
 
         Args:
-            income_df: DataFrame with income transactions
-            expenses_df: DataFrame with expense transactions
+            income_df: DataFrame with income transactions (positive amounts)
+            expenses_df: DataFrame with expense transactions (negative amounts)
             income_date_col: Name of income date column
             income_amount_col: Name of income amount column
             expense_date_col: Name of expense date column
             expense_amount_col: Name of expense amount column
 
         Returns:
-            YTD balance (income - expenses)
+            YTD balance (sum of positive and negative amounts)
         """
         ytd_income = self.calculate_ytd_income(income_df, income_date_col, income_amount_col)
         ytd_expenses = self.calculate_ytd_expenses(expenses_df, expense_date_col, expense_amount_col)
-        return ytd_income - ytd_expenses
+        # Expenses are already negative, so just add them
+        return ytd_income + ytd_expenses
 
     def calculate_last_n_days_income(self, income_df: pd.DataFrame, date_col: str, amount_col: str, days: int = 30) -> float:
         """Calculate income for last N days.

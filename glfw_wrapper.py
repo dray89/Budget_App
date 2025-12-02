@@ -19,16 +19,16 @@ class GLFWConstants:
     TRUE = glfw.TRUE  # Boolean true value
     FALSE = glfw.FALSE  # Boolean false value
 
+    # Key actions
+    PRESS = glfw.PRESS  # Key press action
+    RELEASE = glfw.RELEASE  # Key release action
+    REPEAT = glfw.REPEAT  # Key repeat action
 
-# Key action constants
-PRESS = glfw.PRESS  # Key press action
-RELEASE = glfw.RELEASE  # Key release action
-REPEAT = glfw.REPEAT  # Key repeat action
+    # Key constants
+    KEY_BACKSPACE = glfw.KEY_BACKSPACE  # Backspace key
+    KEY_ESCAPE = glfw.KEY_ESCAPE  # Escape key
+    KEY_ENTER = glfw.KEY_ENTER  # Enter key
 
-# Key constants
-KEY_BACKSPACE = glfw.KEY_BACKSPACE  # Backspace key
-KEY_ESCAPE = glfw.KEY_ESCAPE  # Escape key
-KEY_ENTER = glfw.KEY_ENTER  # Enter key
 
 # Modifier key constants
 MOD_SHIFT = glfw.MOD_SHIFT  # Shift modifier key

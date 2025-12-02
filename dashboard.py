@@ -252,21 +252,6 @@ class Dashboard:
         self.draw_balance()
         self.draw_metrics()
 
-    def get_content_height(self) -> float:
-        """Calculate total content height for scrolling.
-
-        Returns:
-            Total height of dashboard content
-        """
-        num_metrics = 8  # Number of metric cards
-        num_rows = (num_metrics + DashboardConstants.CARDS_PER_ROW.value - 1) // DashboardConstants.CARDS_PER_ROW.value
-        return (
-            DashboardConstants.CARDS_START_Y.value +
-            (num_rows * DashboardConstants.CARD_HEIGHT.value) +
-            ((num_rows - 1) * DashboardConstants.CARD_GAP.value) +
-            50  # Bottom padding
-        )
-
     def handle_click(self, x: float, y: float) -> str:
         """Handle mouse clicks.
 

@@ -7,6 +7,9 @@ from income import Income
 from expenses import Expenses
 from transfers import Transfers
 from transaction_editor import CategoryEditor
+from add_planned_income import AddPlannedIncome
+from add_planned_expense import AddPlannedExpense
+from add_planned_transfer import AddPlannedTransfer
 from plaid_view import PlaidView
 from cash_flow import CashFlow
 from mock_data_source import MockDataSource
@@ -18,6 +21,9 @@ class Views(Enum):
     EXPENSES = Expenses
     TRANSFERS = Transfers
     TRANSACTION_EDITOR = CategoryEditor
+    ADD_PLANNED_INCOME = AddPlannedIncome
+    ADD_PLANNED_EXPENSE = AddPlannedExpense
+    ADD_PLANNED_TRANSFER = AddPlannedTransfer
     PLAID = PlaidView
     EULA = Eula
 

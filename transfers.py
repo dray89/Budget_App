@@ -452,8 +452,7 @@ class Transfers(DataTableView):
             btn_x, btn_y, btn_width, btn_height = self.add_planned_btn_bounds
             if (btn_x <= x <= btn_x + btn_width and
                 btn_y <= y <= btn_y + btn_height):
-                # TODO: Open add planned transfer dialog
-                return None
+                return "ADD_PLANNED_TRANSFER"
 
         # Check transfers in Load More button
         if self.transfer_in_load_more_btn_bounds:

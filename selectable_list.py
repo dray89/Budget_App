@@ -26,11 +26,7 @@ class SelectableListConstants(Enum):
     CHECKBOX_SIZE = 16
     CHECKBOX_MARGIN = 8
 
-    # More button
-    MORE_BTN_HEIGHT = 30
-    MORE_BTN_TEXT = "More"
-    MORE_BTN_TEXT_SIZE = 13
-    MORE_BTN_TEXT_COLOR = (21, 101, 192, 255)
+
 
 
 class SelectableList:
@@ -60,10 +56,6 @@ class SelectableList:
         # Calculate height based on visible items
         visible_items = min(len(options), self.items_to_show)
         self.height = visible_items * SelectableListConstants.ITEM_HEIGHT.value
-
-        # Add height for More button if needed
-        if len(options) > self.items_to_show:
-            self.height += SelectableListConstants.MORE_BTN_HEIGHT.value
 
     def get_sorted_options(self):
         """Get options sorted with selected items at the top.
@@ -129,32 +121,6 @@ class SelectableList:
                 ViewConstants.WINDOW_WIDTH.value,
                 ViewConstants.WINDOW_HEIGHT.value,
                 SelectableListConstants.TEXT_COLOR.value
-            )
-
-        # Draw More button if there are more items
-        if len(self.options) > self.items_to_show:
-            more_btn_y = self.y + list_height
-            more_btn_text = SelectableListConstants.MORE_BTN_TEXT.value
-
-            # Draw More button background
-            draw_rect(
-                self.x,
-                more_btn_y,
-                self.width,
-                SelectableListConstants.MORE_BTN_HEIGHT.value,
-                SelectableListConstants.LIST_BG.value
-            )
-
-            # Draw More button text
-            self.text_renderer.get_font(ViewConstants.FONT_TYPE.value, SelectableListConstants.MORE_BTN_TEXT_SIZE.value)
-            text_y = more_btn_y + (SelectableListConstants.MORE_BTN_HEIGHT.value - SelectableListConstants.MORE_BTN_TEXT_SIZE.value) // 2
-            self.text_renderer.draw_text_over_image(
-                more_btn_text,
-                self.x + SelectableListConstants.CHECKBOX_MARGIN.value,
-                text_y,
-                ViewConstants.WINDOW_WIDTH.value,
-                ViewConstants.WINDOW_HEIGHT.value,
-                SelectableListConstants.MORE_BTN_TEXT_COLOR.value
             )
 
 

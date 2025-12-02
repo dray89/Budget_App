@@ -72,6 +72,12 @@ class CategoryEditorConstants(Enum):
     SUBMIT_BTN_SHADOW_COLOR = (49, 126, 241, 255)
     SUBMIT_BTN_MARGIN_TOP = 30 
 
+    # More button
+    MORE_BTN_HEIGHT = 30
+    MORE_BTN_TEXT = "More"
+    MORE_BTN_TEXT_SIZE = 13
+    MORE_BTN_TEXT_COLOR = (21, 101, 192, 255)
+
 class CategoryEditor(DataTableView):
     """Category Editor view for recategorizing transactions."""
 
@@ -104,6 +110,7 @@ class CategoryEditor(DataTableView):
         self.all_merchants = []
         self.search_bar_focused = False
         self.transaction_repository = TransactionRepository()
+        self.more_btn_bounds = None
 
     def get_categories(self, transactions):
         # Get unique categories for dropdown
@@ -356,6 +363,13 @@ class CategoryEditor(DataTableView):
             else:
                 self.search_bar_focused = False
 
+        # Check More button click
+        if self.more_btn_bounds:
+            x1, y1, x2, y2 = self.more_btn_bounds
+            if x1 <= x <= x2 and y1 <= y <= y2:
+                self.merchant_list.items_to_show += SelectableListConstants.ITEMS_PER_PAGE.value
+                return None
+
         # Handle dropdown and list clicks
         self.category_dropdown.handle_click(x, y)
         self.merchant_list.handle_click(x, y)
@@ -416,3 +430,39 @@ class CategoryEditor(DataTableView):
                     pass
                 elif 32 <= key <= 126:
                     self.custom_category_text += chr(key)
+
+    def draw_more_btn(self, list_height):
+        
+        # Draw More button if there are more items
+        if len(self.options) > self.items_to_show:
+            more_btn_x = self.dropdown_x
+            more_btn_y = self.start_y
+            more_btn_text = CategoryEditorConstants.MORE_BTN_TEXT.value
+            font = self.text_renderer.get_font(ViewConstants.FONT_TYPE.value, CategoryEditorConstants.MORE_BTN_TEXT_SIZE.value)
+            width = calculate_text_width(more_btn_text, CategoryEditorConstants.MORE_BTN_TEXT_SIZE.value, font)
+            # Draw More button background
+            draw_rect(
+                more_btn_x,
+                more_btn_y,
+                CategoryEditorConstants.MORE_BTN_WIDTH.value,
+                CategoryEditorConstants.MORE_BTN_HEIGHT.value,
+                self.background
+            )
+
+            # Draw More button text
+            
+            text_y = more_btn_y + (CategoryEditorConstants.MORE_BTN_HEIGHT.value - CategoryEditorConstants.MORE_BTN_TEXT_SIZE.value) // 2
+            self.text_renderer.draw_text_over_image(
+                more_btn_text,
+                more_btn_x,
+                text_y,
+                ViewConstants.WINDOW_WIDTH.value,
+                ViewConstants.WINDOW_HEIGHT.value,
+                CategoryEditorConstants.MORE_BTN_TEXT_COLOR.value
+            )
+
+            self.more_btn_bounds = (more_btn_x, more_btn_y, more_btn_x + CategoryEditorConstants.DROPDOWN_WIDTH.value, CategoryEditorConstants.MORE_BTN_HEIGHT.value)
+            self.start_y += CategoryEditorConstants.MORE_BTN_HEIGHT.value + CategoryEditorConstants.DROPDOWN_PADDING.value 
+        else:
+            self.more_btn_bounds = None
+            self.start_y += CategoryEditorConstants.DROPDOWN_PADDING.value

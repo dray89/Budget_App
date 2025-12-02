@@ -94,6 +94,7 @@ class MockDataSource:
         Returns:
             DataFrame with user categories applied
         """
+        suffix = "_override"
         transactions = self._load_all_transactions()
         if self.merchant_categories.empty:
             return transactions
@@ -101,17 +102,28 @@ class MockDataSource:
         # Create a copy to avoid modifying original
         df = transactions.copy()
 
-        # Merge user categories with transactions on merchant_name
+        # Add transaction type column based on amount
+        df[UserDataColumnNames.TYPE.value] = df[DBColumnNames.AMOUNT.value].apply(
+            lambda x: TransactionType.INCOME.value if x > 0 else TransactionType.BANK_FEES.value
+        )
+        merchant_columns = self.merchant_categories
+        # Merge on merchant name and type
         df = df.merge(
             self.merchant_categories,
-            left_on=DBColumnNames.MERCHANT_NAME.value,
-            right_on=['merchant_name', 'type'],
+            on=[DBColumnNames.MERCHANT_NAME.value, UserDataColumnNames.TYPE.value],
             how='left',
-            suffixes=('', '_user')
+            suffixes=('', suffix)
         )
 
-        # Replace category_primary with user override if it exists
-        df[DBColumnNames.CATEGORY_PRIMARY.value] = df['category_primary_user'].fillna(df[DBColumnNames.CATEGORY_PRIMARY.value])
+        # Replace category where override exists
+        merchant_columns = [x + suffix for x in merchant_columns]
+        override_col = DBColumnNames.CATEGORY_PRIMARY.value + suffix
+        mask = df[override_col].notna()
+        df.loc[mask, DBColumnNames.CATEGORY_PRIMARY.value] = df.loc[mask, override_col]
+
+  
+        # Drop temporary columns
+        df = df.drop(columns=[merchant_columns], errors='ignore')
 
         return df 
 

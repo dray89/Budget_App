@@ -21,13 +21,18 @@ class MockDataSource:
         self.transaction_repository = TransactionRepository(db_path)
 
         # Load all transactions once from database
+        self.transactions = None
+        self.merchant_categories = self.load_merchant_categories()
         self.transactions = self._load_all_transactions()
+        # Apply user category overrides
+        self.transactions_corrected = self.apply_user_categories()
 
         # Split into filtered datasets
-        self.income = self._filter_income(self.transactions)
-        self.expenses = self._filter_expenses(self.transactions)
-        self.transfers = self._filter_transfers(self.transactions)
+        self.income = self._filter_income(self.transactions_corrected)
+        self.expenses = self._filter_expenses(self.transactions_corrected)
+        self.transfers = self._filter_transfers(self.transactions_corrected)
         self.planned_expenses = pd.DataFrame(self.planned_expense_repo.get_all(active_only=True))
+
 
     def _get_connection(self):
         """Get database connection.
@@ -63,6 +68,55 @@ class MockDataSource:
         df[DBColumnNames.DATE.value] = pd.to_datetime(df[DBColumnNames.DATE.value])
 
         return df
+
+    def load_merchant_categories(self):
+        """Load user merchant category overrides from database.
+
+        Returns:
+            DataFrame with merchant_name and category_primary columns
+        """
+        conn = self._get_connection()
+        query = """
+            SELECT merchant_name, category_primary
+            FROM user_merchant_categories
+        """
+
+        df = pd.read_sql_query(query, conn)
+        conn.close()
+        return df
+
+    def apply_user_categories(self):
+        """Apply user category overrides to transactions by merchant name.
+
+        Args:
+            transactions: DataFrame of transactions
+
+        Returns:
+            DataFrame with user categories applied
+        """
+        transactions = self._load_all_transactions()
+        if self.merchant_categories.empty:
+            return transactions
+
+        # Create a copy to avoid modifying original
+        df = transactions.copy()
+
+        # Merge user categories with transactions on merchant_name
+        df = df.merge(
+            self.merchant_categories,
+            left_on=DBColumnNames.MERCHANT_NAME.value,
+            right_on='merchant_name',
+            how='left',
+            suffixes=('', '_user')
+        )
+
+        # Replace category_primary with user override if it exists
+        df[DBColumnNames.CATEGORY_PRIMARY.value] = df['category_primary_user'].fillna(df[DBColumnNames.CATEGORY_PRIMARY.value])
+
+        # Drop extra columns
+        df = df.drop(columns=['merchant_name', 'category_primary_user'])
+
+        return df 
 
     def _filter_income(self, transactions):
         """Filter transactions to get actual income only (no transfers, no refunds).

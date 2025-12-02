@@ -94,6 +94,8 @@ class CategoryEditor(DataTableView):
         # Load all transactions from data source
         data_source = MockDataSource()
         self.transactions = None
+        self.merchant_categories = data_source.merchant_categories
+
         # Input box for "Other" category
         self.custom_category_text = ""
         self.show_input_box = False

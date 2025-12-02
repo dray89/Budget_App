@@ -32,7 +32,8 @@ class TransactionRepository:
         cursor.execute("""
             CREATE TABLE IF NOT EXISTS user_merchant_categories (
                 merchant_name TEXT PRIMARY KEY,
-                category_primary TEXT NOT NULL
+                category_primary TEXT NOT NULL,
+                type TEXT
             )
         """)
 

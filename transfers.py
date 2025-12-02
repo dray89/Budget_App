@@ -155,7 +155,8 @@ class Transfers(DataTableView):
         self.transfer_in_load_more_btn_bounds = None
         self.transfer_out_load_more_btn_bounds = None
         self.planned_load_more_btn_bounds = None
-        self.edit_categories_btn_bounds = None
+        self.transfer_in_edit_btn_bounds = None
+        self.transfer_out_edit_btn_bounds = None
         self.add_planned_btn_bounds = None
 
     def get_data(self):
@@ -239,6 +240,9 @@ class Transfers(DataTableView):
             TransfersConstants.LOAD_MORE_BTN_MARGIN_BOTTOM.value
         )
 
+        # Draw Edit Categories button next to Load More button
+        self.transfer_in_edit_btn_bounds = self.draw_edit_categories_button(self.transfer_in_load_more_btn_bounds)
+
         self.start_y += TransfersConstants.SECTION_SPACING.value
 
     def draw_transfers_out(self):
@@ -283,7 +287,7 @@ class Transfers(DataTableView):
         )
 
         # Draw Edit Categories button next to Load More button
-        self.draw_edit_categories_button(self.transfer_out_load_more_btn_bounds)
+        self.transfer_out_edit_btn_bounds = self.draw_edit_categories_button(self.transfer_out_load_more_btn_bounds)
 
 
     def draw_planned_transfers(self):
@@ -323,17 +327,18 @@ class Transfers(DataTableView):
 
         Args:
             load_more_btn_bounds: Tuple of (x, y, width, height) from load more button, or None
+
+        Returns:
+            Tuple of (x, y, width, height) for the button bounds
         """
         if load_more_btn_bounds:
             # Position next to load more button
             load_x, load_y, load_width, load_height = load_more_btn_bounds
             x = load_x + load_width + TransfersConstants.ACTION_BTN_SPACING.value
-            y = load_y
         else:
             # No load more button, position below section with margin
             self.start_y += TransfersConstants.ACTION_BTN_MARGIN_TOP.value
             x = ViewConstants.CARD_X.value + TransfersConstants.START_X_OFFSET.value
-            y = self.start_y
 
         font = self.text_renderer.get_font(ViewConstants.FONT_TYPE.value, TransfersConstants.ACTION_BTN_TEXT_SIZE.value)
         text_width = calculate_text_width(TransfersConstants.EDIT_CATEGORIES_BTN_TEXT.value, TransfersConstants.ACTION_BTN_TEXT_SIZE.value, font)
@@ -343,7 +348,7 @@ class Transfers(DataTableView):
             self.text_renderer,
             self.background.texture_id,
             x,
-            y,
+            self.start_y,
             TransfersConstants.ACTION_BTN_WIDTH.value,
             TransfersConstants.ACTION_BTN_HEIGHT.value,
             TransfersConstants.EDIT_CATEGORIES_BTN_TEXT.value,
@@ -357,11 +362,13 @@ class Transfers(DataTableView):
             TransfersConstants.ACTION_BTN_SHADOW_COLOR.value
         )
 
-        self.edit_categories_btn_bounds = (x, y, TransfersConstants.ACTION_BTN_WIDTH.value, TransfersConstants.ACTION_BTN_HEIGHT.value)
+        btn_bounds = (x, self.start_y, TransfersConstants.ACTION_BTN_WIDTH.value, TransfersConstants.ACTION_BTN_HEIGHT.value)
 
         # Only update start_y if there was no load more button (we created our own margin)
         if not load_more_btn_bounds:
             self.start_y += TransfersConstants.ACTION_BTN_HEIGHT.value
+
+        return btn_bounds
 
     def draw_add_planned_button(self, load_more_btn_bounds):
         """Draw Add Planned Transfer button next to load more button.
@@ -440,9 +447,16 @@ class Transfers(DataTableView):
         Returns:
             View name to switch to, or None
         """
-        # Check Edit Categories button
-        if self.edit_categories_btn_bounds:
-            btn_x, btn_y, btn_width, btn_height = self.edit_categories_btn_bounds
+        # Check Edit Categories buttons (transfers in)
+        if self.transfer_in_edit_btn_bounds:
+            btn_x, btn_y, btn_width, btn_height = self.transfer_in_edit_btn_bounds
+            if (btn_x <= x <= btn_x + btn_width and
+                btn_y <= y <= btn_y + btn_height):
+                return "TRANSACTION_EDITOR"
+
+        # Check Edit Categories buttons (transfers out)
+        if self.transfer_out_edit_btn_bounds:
+            btn_x, btn_y, btn_width, btn_height = self.transfer_out_edit_btn_bounds
             if (btn_x <= x <= btn_x + btn_width and
                 btn_y <= y <= btn_y + btn_height):
                 return "TRANSACTION_EDITOR"

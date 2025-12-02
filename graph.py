@@ -238,6 +238,9 @@ class Graph:
         img = Image.open(buf)
         plt.close(fig)
 
+        # Flip image vertically for OpenGL texture coordinates
+        img = img.transpose(Image.FLIP_TOP_BOTTOM)
+
         img_data = np.array(img)
         self.texture = gl.load_texture_from_array(img_data)
         self.texture_width = img.width

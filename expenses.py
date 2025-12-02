@@ -199,8 +199,8 @@ class Expenses(DataTableView):
             ExpensesConstants.LOAD_MORE_BTN_MARGIN_BOTTOM.value
         )
 
-        # Draw Edit Categories button
-        self.draw_edit_categories_button()
+        # Draw Edit Categories button next to Load More button
+        self.draw_edit_categories_button(self.actual_load_more_btn_bounds)
 
         self.start_y += ExpensesConstants.SECTION_SPACING.value
 
@@ -245,15 +245,26 @@ class Expenses(DataTableView):
             ExpensesConstants.LOAD_MORE_BTN_MARGIN_BOTTOM.value
         )
 
-        # Draw Add Planned Expense button
-        self.draw_add_planned_button()
+        # Draw Add Planned Expense button next to Load More button
+        self.draw_add_planned_button(self.planned_load_more_btn_bounds)
 
 
-    def draw_edit_categories_button(self):
-        """Draw Edit Categories button under actual expenses section."""
-        self.start_y += ExpensesConstants.ACTION_BTN_MARGIN_TOP.value
+    def draw_edit_categories_button(self, load_more_btn_bounds):
+        """Draw Edit Categories button next to load more button.
 
-        x = ViewConstants.CARD_X.value + ExpensesConstants.START_X_OFFSET.value
+        Args:
+            load_more_btn_bounds: Tuple of (x, y, width, height) from load more button, or None
+        """
+        if load_more_btn_bounds:
+            # Position next to load more button
+            load_x, load_y, load_width, load_height = load_more_btn_bounds
+            x = load_x + load_width + ExpensesConstants.ACTION_BTN_SPACING.value
+            y = load_y
+        else:
+            # No load more button, position below section with margin
+            self.start_y += ExpensesConstants.ACTION_BTN_MARGIN_TOP.value
+            x = ViewConstants.CARD_X.value + ExpensesConstants.START_X_OFFSET.value
+            y = self.start_y
 
         font = self.text_renderer.get_font(ViewConstants.FONT_TYPE.value, ExpensesConstants.ACTION_BTN_TEXT_SIZE.value)
         text_width = calculate_text_width(ExpensesConstants.EDIT_CATEGORIES_BTN_TEXT.value, ExpensesConstants.ACTION_BTN_TEXT_SIZE.value, font)
@@ -263,7 +274,7 @@ class Expenses(DataTableView):
             self.text_renderer,
             self.background.texture_id,
             x,
-            self.start_y,
+            y,
             ExpensesConstants.ACTION_BTN_WIDTH.value,
             ExpensesConstants.ACTION_BTN_HEIGHT.value,
             ExpensesConstants.EDIT_CATEGORIES_BTN_TEXT.value,
@@ -277,15 +288,28 @@ class Expenses(DataTableView):
             ExpensesConstants.ACTION_BTN_SHADOW_COLOR.value
         )
 
-        self.edit_categories_btn_bounds = (x, self.start_y, ExpensesConstants.ACTION_BTN_WIDTH.value, ExpensesConstants.ACTION_BTN_HEIGHT.value)
+        self.edit_categories_btn_bounds = (x, y, ExpensesConstants.ACTION_BTN_WIDTH.value, ExpensesConstants.ACTION_BTN_HEIGHT.value)
 
-        self.start_y += ExpensesConstants.ACTION_BTN_HEIGHT.value
+        # Only update start_y if there was no load more button (we created our own margin)
+        if not load_more_btn_bounds:
+            self.start_y += ExpensesConstants.ACTION_BTN_HEIGHT.value
 
-    def draw_add_planned_button(self):
-        """Draw Add Planned Expense button under planned expenses section."""
-        self.start_y += ExpensesConstants.ACTION_BTN_MARGIN_TOP.value
+    def draw_add_planned_button(self, load_more_btn_bounds):
+        """Draw Add Planned Expense button next to load more button.
 
-        x = ViewConstants.CARD_X.value + ExpensesConstants.START_X_OFFSET.value
+        Args:
+            load_more_btn_bounds: Tuple of (x, y, width, height) from load more button, or None
+        """
+        if load_more_btn_bounds:
+            # Position next to load more button
+            load_x, load_y, load_width, load_height = load_more_btn_bounds
+            x = load_x + load_width + ExpensesConstants.ACTION_BTN_SPACING.value
+            y = load_y
+        else:
+            # No load more button, position below section with margin
+            self.start_y += ExpensesConstants.ACTION_BTN_MARGIN_TOP.value
+            x = ViewConstants.CARD_X.value + ExpensesConstants.START_X_OFFSET.value
+            y = self.start_y
 
         font = self.text_renderer.get_font(ViewConstants.FONT_TYPE.value, ExpensesConstants.ACTION_BTN_TEXT_SIZE.value)
         text_width = calculate_text_width(ExpensesConstants.ADD_PLANNED_BTN_TEXT.value, ExpensesConstants.ACTION_BTN_TEXT_SIZE.value, font)
@@ -295,7 +319,7 @@ class Expenses(DataTableView):
             self.text_renderer,
             self.background.texture_id,
             x,
-            self.start_y,
+            y,
             ExpensesConstants.ACTION_BTN_WIDTH.value,
             ExpensesConstants.ACTION_BTN_HEIGHT.value,
             ExpensesConstants.ADD_PLANNED_BTN_TEXT.value,
@@ -309,9 +333,11 @@ class Expenses(DataTableView):
             ExpensesConstants.ACTION_BTN_SHADOW_COLOR.value
         )
 
-        self.add_planned_btn_bounds = (x, self.start_y, ExpensesConstants.ACTION_BTN_WIDTH.value, ExpensesConstants.ACTION_BTN_HEIGHT.value)
+        self.add_planned_btn_bounds = (x, y, ExpensesConstants.ACTION_BTN_WIDTH.value, ExpensesConstants.ACTION_BTN_HEIGHT.value)
 
-        self.start_y += ExpensesConstants.ACTION_BTN_HEIGHT.value
+        # Only update start_y if there was no load more button (we created our own margin)
+        if not load_more_btn_bounds:
+            self.start_y += ExpensesConstants.ACTION_BTN_HEIGHT.value
 
     def draw(self):
         """Draw the expenses view."""

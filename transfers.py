@@ -282,8 +282,8 @@ class Transfers(DataTableView):
             TransfersConstants.LOAD_MORE_BTN_MARGIN_BOTTOM.value
         )
 
-        # Draw Edit Categories button
-        self.draw_edit_categories_button()
+        # Draw Edit Categories button next to Load More button
+        self.draw_edit_categories_button(self.transfer_out_load_more_btn_bounds)
 
 
     def draw_planned_transfers(self):
@@ -315,14 +315,25 @@ class Transfers(DataTableView):
             TransfersConstants.LOAD_MORE_BTN_MARGIN_BOTTOM.value
         )
 
-        # Draw Add Planned Transfer button
-        self.draw_add_planned_button()
+        # Draw Add Planned Transfer button next to Load More button
+        self.draw_add_planned_button(self.planned_load_more_btn_bounds)
 
-    def draw_edit_categories_button(self):
-        """Draw Edit Categories button under actual transfers sections."""
-        self.start_y += TransfersConstants.ACTION_BTN_MARGIN_TOP.value
+    def draw_edit_categories_button(self, load_more_btn_bounds):
+        """Draw Edit Categories button next to load more button.
 
-        x = ViewConstants.CARD_X.value + TransfersConstants.START_X_OFFSET.value
+        Args:
+            load_more_btn_bounds: Tuple of (x, y, width, height) from load more button, or None
+        """
+        if load_more_btn_bounds:
+            # Position next to load more button
+            load_x, load_y, load_width, load_height = load_more_btn_bounds
+            x = load_x + load_width + TransfersConstants.ACTION_BTN_SPACING.value
+            y = load_y
+        else:
+            # No load more button, position below section with margin
+            self.start_y += TransfersConstants.ACTION_BTN_MARGIN_TOP.value
+            x = ViewConstants.CARD_X.value + TransfersConstants.START_X_OFFSET.value
+            y = self.start_y
 
         font = self.text_renderer.get_font(ViewConstants.FONT_TYPE.value, TransfersConstants.ACTION_BTN_TEXT_SIZE.value)
         text_width = calculate_text_width(TransfersConstants.EDIT_CATEGORIES_BTN_TEXT.value, TransfersConstants.ACTION_BTN_TEXT_SIZE.value, font)
@@ -332,7 +343,7 @@ class Transfers(DataTableView):
             self.text_renderer,
             self.background.texture_id,
             x,
-            self.start_y,
+            y,
             TransfersConstants.ACTION_BTN_WIDTH.value,
             TransfersConstants.ACTION_BTN_HEIGHT.value,
             TransfersConstants.EDIT_CATEGORIES_BTN_TEXT.value,
@@ -346,15 +357,28 @@ class Transfers(DataTableView):
             TransfersConstants.ACTION_BTN_SHADOW_COLOR.value
         )
 
-        self.edit_categories_btn_bounds = (x, self.start_y, TransfersConstants.ACTION_BTN_WIDTH.value, TransfersConstants.ACTION_BTN_HEIGHT.value)
+        self.edit_categories_btn_bounds = (x, y, TransfersConstants.ACTION_BTN_WIDTH.value, TransfersConstants.ACTION_BTN_HEIGHT.value)
 
-        self.start_y += TransfersConstants.ACTION_BTN_HEIGHT.value
+        # Only update start_y if there was no load more button (we created our own margin)
+        if not load_more_btn_bounds:
+            self.start_y += TransfersConstants.ACTION_BTN_HEIGHT.value
 
-    def draw_add_planned_button(self):
-        """Draw Add Planned Transfer button under planned transfers section."""
-        self.start_y += TransfersConstants.ACTION_BTN_MARGIN_TOP.value
+    def draw_add_planned_button(self, load_more_btn_bounds):
+        """Draw Add Planned Transfer button next to load more button.
 
-        x = ViewConstants.CARD_X.value + TransfersConstants.START_X_OFFSET.value
+        Args:
+            load_more_btn_bounds: Tuple of (x, y, width, height) from load more button, or None
+        """
+        if load_more_btn_bounds:
+            # Position next to load more button
+            load_x, load_y, load_width, load_height = load_more_btn_bounds
+            x = load_x + load_width + TransfersConstants.ACTION_BTN_SPACING.value
+            y = load_y
+        else:
+            # No load more button, position below section with margin
+            self.start_y += TransfersConstants.ACTION_BTN_MARGIN_TOP.value
+            x = ViewConstants.CARD_X.value + TransfersConstants.START_X_OFFSET.value
+            y = self.start_y
 
         font = self.text_renderer.get_font(ViewConstants.FONT_TYPE.value, TransfersConstants.ACTION_BTN_TEXT_SIZE.value)
         text_width = calculate_text_width(TransfersConstants.ADD_PLANNED_BTN_TEXT.value, TransfersConstants.ACTION_BTN_TEXT_SIZE.value, font)
@@ -364,7 +388,7 @@ class Transfers(DataTableView):
             self.text_renderer,
             self.background.texture_id,
             x,
-            self.start_y,
+            y,
             TransfersConstants.ACTION_BTN_WIDTH.value,
             TransfersConstants.ACTION_BTN_HEIGHT.value,
             TransfersConstants.ADD_PLANNED_BTN_TEXT.value,
@@ -378,9 +402,11 @@ class Transfers(DataTableView):
             TransfersConstants.ACTION_BTN_SHADOW_COLOR.value
         )
 
-        self.add_planned_btn_bounds = (x, self.start_y, TransfersConstants.ACTION_BTN_WIDTH.value, TransfersConstants.ACTION_BTN_HEIGHT.value)
+        self.add_planned_btn_bounds = (x, y, TransfersConstants.ACTION_BTN_WIDTH.value, TransfersConstants.ACTION_BTN_HEIGHT.value)
 
-        self.start_y += TransfersConstants.ACTION_BTN_HEIGHT.value
+        # Only update start_y if there was no load more button (we created our own margin)
+        if not load_more_btn_bounds:
+            self.start_y += TransfersConstants.ACTION_BTN_HEIGHT.value
 
     def draw(self):
         """Draw the transfers view."""

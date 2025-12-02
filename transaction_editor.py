@@ -5,6 +5,7 @@ from view_constants import ViewConstants
 from data_table_view import DataTableView
 from column_names import ColumnNames, DBColumnNames
 from mock_data_source import MockDataSource
+from dropdown import Dropdown
 from datetime import datetime
 import gl_wrapper as gl
 import numpy as np
@@ -28,6 +29,10 @@ class CategoryEditorConstants(Enum):
     # Section headers
     SECTION_HEADER_SIZE = 18
     RECATEGORIZE_SECTION_TEXT = "Recategorize Transactions"
+
+    # Dropdown
+    DROPDOWN_WIDTH = 200
+    DROPDOWN_MARGIN_BOTTOM = 20
 
     # Colors
     TEXT_PRIMARY = (45, 55, 72, 255)
@@ -57,6 +62,18 @@ class CategoryEditor(DataTableView):
         data_source = MockDataSource()
         self.transactions = data_source.transactions
 
+        # Get unique categories for dropdown
+        self.categories = sorted(self.transactions['category_primary'].unique().tolist())
+
+        # Create dropdown (placeholder position, will be positioned in draw)
+        self.category_dropdown = Dropdown(
+            x=ViewConstants.CARD_X.value + CategoryEditorConstants.START_X_OFFSET.value,
+            y=100,
+            width=CategoryEditorConstants.DROPDOWN_WIDTH.value,
+            options=self.categories,
+            selected_index=0
+        )
+
         self.start_y = CategoryEditorConstants.START_Y.value
 
     def draw_recategorize_section(self):
@@ -69,7 +86,13 @@ class CategoryEditor(DataTableView):
             30
         )
 
-        # TODO: Add interface for recategorizing existing transactions
+        # Update dropdown position
+        self.category_dropdown.y = self.start_y
+
+        # Draw dropdown
+        self.category_dropdown.draw()
+
+        self.start_y += self.category_dropdown.y + CategoryEditorConstants.DROPDOWN_MARGIN_BOTTOM.value
 
     def draw(self):
         """Draw the category editor view."""
@@ -101,11 +124,15 @@ class CategoryEditor(DataTableView):
         Returns:
             View name to switch to, or None
         """
+        # Handle dropdown clicks
+        self.category_dropdown.handle_click(x, y)
+
         return None
 
     def handle_mouse_move(self, x: float, y: float):
         """Handle mouse movement."""
-        pass
+        # Handle dropdown hover
+        self.category_dropdown.handle_mouse_move(x, y)
 
     def handle_scroll(self, yoffset: float):
         """Handle scroll events."""

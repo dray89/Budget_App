@@ -83,7 +83,7 @@ class ExpensesConstants(Enum):
     ACTION_BTN_WIDTH = 150
     ACTION_BTN_SPACING = 20
     ACTION_BTN_MARGIN_TOP = 40
-    EDIT_CATEGORIES_BTN_TEXT = "Edit Categories"
+    EDIT_CATEGORIES_BTN_TEXT = "Edit by Merchant"
     ADD_PLANNED_BTN_TEXT = "Add Planned Expense"
     ACTION_BTN_TEXT_SIZE = 14
     ACTION_BTN_TEXT_OFFSET_Y = 13

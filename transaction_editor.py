@@ -79,6 +79,8 @@ class CategoryEditorConstants(Enum):
     MORE_BTN_TEXT_COLOR = (21, 101, 192, 255)
     MORE_BTN_WIDTH = 100
 
+    START_X = ViewConstants.CARD_X.value + START_X_OFFSET
+
 class CategoryEditor(DataTableView):
     """Category Editor view for recategorizing transactions."""
 
@@ -244,18 +246,28 @@ class CategoryEditor(DataTableView):
 
         self.draw_more_btn(self.merchant_list.height)
 
+        # Draw dropdown
+        self.draw_dropdown_subtitle()
+
         self.category_dropdown.y = self.start_y
 
-        # Draw dropdown
         self.category_dropdown.draw()
 
         self.other_input_box()
 
         self.start_y += self.category_dropdown.height + CategoryEditorConstants.DROPDOWN_PADDING.value
 
+        self.draw_submit_button()
+
+        self.start_y += CategoryEditorConstants.SUBMIT_BTN_HEIGHT.value
+
+        self.category_dropdown.draw_list()
+
+
+    def draw_submit_button(self):
         # Draw submit button
         self.start_y += CategoryEditorConstants.SUBMIT_BTN_MARGIN_TOP.value
-        btn_x = ViewConstants.CARD_X.value + CategoryEditorConstants.START_X_OFFSET.value
+        btn_x = CategoryEditorConstants.START_X.value
 
         font = self.text_renderer.get_font(ViewConstants.FONT_TYPE.value, CategoryEditorConstants.SUBMIT_BTN_TEXT_SIZE.value)
 
@@ -285,9 +297,20 @@ class CategoryEditor(DataTableView):
             self.start_y + CategoryEditorConstants.SUBMIT_BTN_HEIGHT.value
         )
 
-        self.start_y += CategoryEditorConstants.SUBMIT_BTN_HEIGHT.value
+    def draw_dropdown_subtitle(self):
+        text = "Assign a new category"
+        # Draw input text
+        self.text_renderer.get_font(ViewConstants.FONT_TYPE.value, DropdownConstants.TEXT_SIZE.value)
+        self.text_renderer.draw_text_over_image(
+            text,
+            CategoryEditorConstants.START_X.value,
+            self.start_y,
+            ViewConstants.WINDOW_WIDTH.value,
+            ViewConstants.WINDOW_HEIGHT.value,
+            DropdownConstants.TEXT_COLOR.value
+        )
 
-        self.category_dropdown.draw_list()
+        self.start_y += DropdownConstants.TEXT_SIZE.value + 15
 
     def other_input_box(self):
         # Check if "Other" is selected

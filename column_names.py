@@ -70,6 +70,7 @@ class UserDataColumnNames(Enum):
 class TransactionType(Enum):
     """Transaction type classifications (Plaid primary categories)."""
     INCOME = "income"
+    REFUND = "refund"
     BANK_FEES = "BANK_FEES"
     FOOD_AND_DRINK = "FOOD_AND_DRINK"
     GENERAL_MERCHANDISE = "GENERAL_MERCHANDISE"

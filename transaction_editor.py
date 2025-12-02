@@ -61,11 +61,18 @@ class CategoryEditor(DataTableView):
 
         # Load all transactions from data source
         data_source = MockDataSource()
-        self.transactions = data_source.transactions
+        self.transactions = None
+        # Input box for "Other" category
+        self.custom_category_text = ""
+        self.show_input_box = False
 
+        self.start_y = CategoryEditorConstants.START_Y.value
+
+
+    def get_categories(self, transactions):
         # Get unique categories for dropdown
         
-        categories = [x.replace("_", " ") for x in self.transactions['category_primary'].unique().tolist()]
+        categories = [x.replace("_", " ") for x in transactions]
         categories = [x.title() for x in categories]
         self.categories = sorted(categories)
         
@@ -81,11 +88,7 @@ class CategoryEditor(DataTableView):
             selected_index=0
         )
 
-        # Input box for "Other" category
-        self.custom_category_text = ""
-        self.show_input_box = False
 
-        self.start_y = CategoryEditorConstants.START_Y.value
 
     def draw_recategorize_section(self):
         """Draw recategorize transactions section."""

@@ -1,5 +1,6 @@
 from transaction_editor import CategoryEditor
 from mock_data_source import MockDataSource
+from column_names import DBColumnNames
 
 
 class ExpenseCategoryEditor(CategoryEditor):
@@ -17,6 +18,7 @@ class ExpenseCategoryEditor(CategoryEditor):
         data_source = MockDataSource()
         expense_transactions = data_source.expenses
 
-        # Get categories from expense transactions
-        if not expense_transactions.empty and 'category_primary' in expense_transactions.columns:
-            self.get_categories(expense_transactions['category_primary'].unique().tolist())
+        # Get categories and merchants from expense transactions
+        if not expense_transactions.empty:
+            self.get_categories(expense_transactions[DBColumnNames.CATEGORY_PRIMARY.value].unique().tolist())
+            self.get_merchants(expense_transactions[DBColumnNames.MERCHANT_NAME.value].dropna().unique().tolist())

@@ -66,25 +66,45 @@ class CategoryEditor(DataTableView):
         self.custom_category_text = ""
         self.show_input_box = False
 
+        # Input box for "Other" merchant
+        self.custom_merchant_text = ""
+        self.show_merchant_input_box = False
+
         self.start_y = CategoryEditorConstants.START_Y.value
         self.category_dropdown = None
+        self.merchant_dropdown = None
 
     def get_categories(self, transactions):
         # Get unique categories for dropdown
-        
+
         categories = [x.replace("_", " ") for x in transactions]
         categories = [x.title() for x in categories]
         self.categories = sorted(categories)
-        
+
         self.categories.insert(-1, "Other")
         self.categories = sorted(self.categories)
-        
+
         # Create dropdown (placeholder position, will be positioned in draw)
         self.category_dropdown = Dropdown(
             x=ViewConstants.CARD_X.value + CategoryEditorConstants.START_X_OFFSET.value,
             y=100,
             width=CategoryEditorConstants.DROPDOWN_WIDTH.value,
             options=self.categories,
+            selected_index=0
+        )
+
+    def get_merchants(self, merchants):
+        # Get unique merchants for dropdown
+        merchants = sorted(merchants)
+        merchants.append("Other")
+
+        # Create merchant dropdown (placeholder position, will be positioned in draw)
+        dropdown_x = ViewConstants.CARD_X.value + CategoryEditorConstants.START_X_OFFSET.value + CategoryEditorConstants.DROPDOWN_WIDTH.value + CategoryEditorConstants.DROPDOWN_SPACING.value
+        self.merchant_dropdown = Dropdown(
+            x=dropdown_x,
+            y=100,
+            width=CategoryEditorConstants.DROPDOWN_WIDTH.value,
+            options=merchants,
             selected_index=0
         )
 

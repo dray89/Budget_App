@@ -1,5 +1,6 @@
 from transaction_editor import CategoryEditor
 from mock_data_source import MockDataSource
+from column_names import DBColumnNames
 
 
 class IncomeCategoryEditor(CategoryEditor):
@@ -17,6 +18,7 @@ class IncomeCategoryEditor(CategoryEditor):
         data_source = MockDataSource()
         income_transactions = data_source.income
 
-        # Get categories from income transactions
-        if not income_transactions.empty and 'category_primary' in income_transactions.columns:
-            self.get_categories(income_transactions['category_primary'].unique().tolist())
+        # Get categories and merchants from income transactions
+        if not income_transactions.empty:
+            self.get_categories(income_transactions[DBColumnNames.CATEGORY_PRIMARY.value].unique().tolist())
+            self.get_merchants(income_transactions[DBColumnNames.MERCHANT_NAME.value].dropna().unique().tolist())

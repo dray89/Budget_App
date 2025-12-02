@@ -383,7 +383,7 @@ class CategoryEditor(DataTableView):
         )
 
         # Clear selections after submit
-        self.merchant_list.selected_indices.clear()
+        self.merchant_list.selected_values.clear()
         self.search_text = ""
 
     def handle_mouse_move(self, x: float, y: float):

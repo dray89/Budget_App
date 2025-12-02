@@ -50,7 +50,7 @@ class SelectableList:
         self.y = y
         self.width = width
         self.options = options
-        self.selected_indices = set()
+        self.selected_values = set()
         self.hover_index = -1
         self.text_renderer = TextRenderer()
         self.background = background
@@ -105,7 +105,7 @@ class SelectableList:
 
             # Draw checkbox
             checkbox_y = item_y + (SelectableListConstants.ITEM_HEIGHT.value - SelectableListConstants.CHECKBOX_SIZE.value) // 2
-            self._draw_checkbox(checkbox_x, checkbox_y, i in self.selected_indices)
+            self._draw_checkbox(checkbox_x, checkbox_y, option in self.selected_values)
 
             # Draw option text (centered vertically with checkbox)
             text_y = item_y + (SelectableListConstants.ITEM_HEIGHT.value - SelectableListConstants.TEXT_SIZE.value) // 2
@@ -235,11 +235,12 @@ class SelectableList:
             # Calculate which item was clicked
             item_index = int((y - self.y) / SelectableListConstants.ITEM_HEIGHT.value)
             if 0 <= item_index < visible_items:
-                # Toggle selection
-                if item_index in self.selected_indices:
-                    self.selected_indices.remove(item_index)
+                # Toggle selection by value
+                clicked_value = self.options[item_index]
+                if clicked_value in self.selected_values:
+                    self.selected_values.remove(clicked_value)
                 else:
-                    self.selected_indices.add(item_index)
+                    self.selected_values.add(clicked_value)
                 return True
 
         return False
@@ -271,4 +272,4 @@ class SelectableList:
         Returns:
             List of selected option strings
         """
-        return [self.options[i] for i in sorted(self.selected_indices)]
+        return sorted(list(self.selected_values))

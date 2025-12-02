@@ -77,6 +77,7 @@ class CategoryEditorConstants(Enum):
     MORE_BTN_TEXT = "More"
     MORE_BTN_TEXT_SIZE = 13
     MORE_BTN_TEXT_COLOR = (21, 101, 192, 255)
+    MORE_BTN_WIDTH = 100
 
 class CategoryEditor(DataTableView):
     """Category Editor view for recategorizing transactions."""
@@ -440,26 +441,26 @@ class CategoryEditor(DataTableView):
             more_btn_y = self.start_y
             more_btn_text = CategoryEditorConstants.MORE_BTN_TEXT.value
             font = self.text_renderer.get_font(ViewConstants.FONT_TYPE.value, CategoryEditorConstants.MORE_BTN_TEXT_SIZE.value)
-            width = calculate_text_width(more_btn_text, CategoryEditorConstants.MORE_BTN_TEXT_SIZE.value, font)
-            # Draw More button background
-            draw_rect(
+            text_width = calculate_text_width(more_btn_text, CategoryEditorConstants.MORE_BTN_TEXT_SIZE.value, font)
+            text_x = CategoryEditorConstants.MORE_BTN_WIDTH.value / 2 - text_width / 2
+
+            # Draw More button with cutout effect
+            draw_button_cutout(
+                self.text_renderer,
+                self.background.texture_id,
                 more_btn_x,
                 more_btn_y,
                 CategoryEditorConstants.MORE_BTN_WIDTH.value,
                 CategoryEditorConstants.MORE_BTN_HEIGHT.value,
-                self.background
-            )
-
-            # Draw More button text
-            
-            text_y = more_btn_y + (CategoryEditorConstants.MORE_BTN_HEIGHT.value - CategoryEditorConstants.MORE_BTN_TEXT_SIZE.value) // 2
-            self.text_renderer.draw_text_over_image(
                 more_btn_text,
-                more_btn_x,
-                text_y,
-                ViewConstants.WINDOW_WIDTH.value,
-                ViewConstants.WINDOW_HEIGHT.value,
-                CategoryEditorConstants.MORE_BTN_TEXT_COLOR.value
+                text_width,
+                font,
+                text_x,
+                (CategoryEditorConstants.MORE_BTN_HEIGHT.value - CategoryEditorConstants.MORE_BTN_TEXT_SIZE.value) // 2,
+                CategoryEditorConstants.MORE_BTN_TEXT_SIZE.value,
+                1,
+                (255, 255, 255, 255),
+                (80, 80, 80, 255)
             )
 
             self.more_btn_bounds = (more_btn_x, more_btn_y, more_btn_x + CategoryEditorConstants.DROPDOWN_WIDTH.value, CategoryEditorConstants.MORE_BTN_HEIGHT.value)

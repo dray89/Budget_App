@@ -125,13 +125,32 @@ class TextBox:
         # Custom logging logic: Handling keyboard input
 
         # Only process key press and repeat events
-        if action not in [GLFWConstants.PRESS.value, GLFWConstants.REPEAT.value]:
+        if action not in [GLFWConstants.PRESS, GLFWConstants.REPEAT]:
             return False
 
         # Handle backspace
-        if key == GLFWConstants.KEY_BACKSPACE.value:
+        if key == GLFWConstants.KEY_BACKSPACE:
             if len(self.value) > 0:
                 self.value = self.value[:-1]
+            return True
+
+        # Handle numpad keys
+        numpad_map = {
+            GLFWConstants.KEY_KP_0: '0',
+            GLFWConstants.KEY_KP_1: '1',
+            GLFWConstants.KEY_KP_2: '2',
+            GLFWConstants.KEY_KP_3: '3',
+            GLFWConstants.KEY_KP_4: '4',
+            GLFWConstants.KEY_KP_5: '5',
+            GLFWConstants.KEY_KP_6: '6',
+            GLFWConstants.KEY_KP_7: '7',
+            GLFWConstants.KEY_KP_8: '8',
+            GLFWConstants.KEY_KP_9: '9',
+            GLFWConstants.KEY_KP_DECIMAL: '.'
+        }
+
+        if key in numpad_map:
+            self.value += numpad_map[key]
             return True
 
         # Handle printable characters

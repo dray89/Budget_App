@@ -29,6 +29,19 @@ class GLFWConstants:
     KEY_ESCAPE = glfw.KEY_ESCAPE  # Escape key
     KEY_ENTER = glfw.KEY_ENTER  # Enter key
 
+    # Numpad keys
+    KEY_KP_0 = glfw.KEY_KP_0  # Numpad 0
+    KEY_KP_1 = glfw.KEY_KP_1  # Numpad 1
+    KEY_KP_2 = glfw.KEY_KP_2  # Numpad 2
+    KEY_KP_3 = glfw.KEY_KP_3  # Numpad 3
+    KEY_KP_4 = glfw.KEY_KP_4  # Numpad 4
+    KEY_KP_5 = glfw.KEY_KP_5  # Numpad 5
+    KEY_KP_6 = glfw.KEY_KP_6  # Numpad 6
+    KEY_KP_7 = glfw.KEY_KP_7  # Numpad 7
+    KEY_KP_8 = glfw.KEY_KP_8  # Numpad 8
+    KEY_KP_9 = glfw.KEY_KP_9  # Numpad 9
+    KEY_KP_DECIMAL = glfw.KEY_KP_DECIMAL  # Numpad decimal point
+
 
 # Modifier key constants
 MOD_SHIFT = glfw.MOD_SHIFT  # Shift modifier key

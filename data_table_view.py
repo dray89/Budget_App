@@ -3,10 +3,9 @@ from render_text import TextRenderer
 from view_constants import ViewConstants
 from helpers import draw_rect, draw_button_cutout, calculate_text_width
 from column_names import DBColumnNames
-from transaction_editor import CategoryEditor
 
 
-class DataTableView(CategoryEditor):
+class DataTableView:
     """Base class for views that display data in table format with category editing."""
 
     def __init__(self, background=None):

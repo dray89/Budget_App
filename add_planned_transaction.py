@@ -4,8 +4,9 @@ from dropdown import Dropdown
 from textbox import TextBox
 from mock_data_source import MockDataSource
 from column_names import DBColumnNames, TransactionType
-from planned_expense_repository import Recurrence
+from planned_expense_repository import Recurrence, PlannedExpenseRepository
 from view_constants import ViewConstants
+from helpers import draw_button_cutout, calculate_text_width
 
 
 class AddPlannedTransactionConstants(Enum):
@@ -20,6 +21,17 @@ class AddPlannedTransactionConstants(Enum):
     # Field widths
     FIELD_WIDTH = 250
     FIELD_SPACING = 20
+
+    # Submit button
+    SUBMIT_BTN_WIDTH = 120
+    SUBMIT_BTN_HEIGHT = 40
+    SUBMIT_BTN_TEXT = "Submit"
+    SUBMIT_BTN_TEXT_SIZE = 16
+    SUBMIT_BTN_TEXT_OFFSET_Y = 13
+    SUBMIT_BTN_TEXT_THICKNESS = 1
+    SUBMIT_BTN_TEXT_COLOR = (255, 255, 255, 255)
+    SUBMIT_BTN_SHADOW_COLOR = (49, 126, 241, 255)
+    SUBMIT_BTN_MARGIN_TOP = 30
 
 
 class AddPlannedTransaction(TransactionFormBase):
@@ -62,6 +74,12 @@ class AddPlannedTransaction(TransactionFormBase):
         # Custom category input box (for "Other")
         self.custom_category_textbox = TextBox(field_x, 0, AddPlannedTransactionConstants.FIELD_WIDTH.value, placeholder="Enter category")
         self.show_custom_category = False
+
+        # Submit button bounds
+        self.submit_btn_bounds = None
+
+        # Database repository
+        self.repository = PlannedExpenseRepository()
 
     def draw_form_section(self):
         """Draw form section for adding planned transaction."""
@@ -120,10 +138,44 @@ class AddPlannedTransaction(TransactionFormBase):
         self.end_date_textbox.draw()
         self.start_y += self.end_date_textbox.height + field_spacing
 
+        # Submit button
+        self.start_y += AddPlannedTransactionConstants.SUBMIT_BTN_MARGIN_TOP.value
+        self.draw_submit_button()
+
         # Draw dropdown lists on top
         self.type_dropdown.draw_list()
         self.category_dropdown.draw_list()
         self.recurrence_dropdown.draw_list()
+
+    def draw_submit_button(self):
+        """Draw the submit button."""
+        btn_x = ViewConstants.CARD_X.value + TransactionFormBaseConstants.START_X_OFFSET.value
+        btn_y = self.start_y
+
+        font = self.text_renderer.get_font(ViewConstants.FONT_TYPE.value, AddPlannedTransactionConstants.SUBMIT_BTN_TEXT_SIZE.value)
+        text_width = calculate_text_width(AddPlannedTransactionConstants.SUBMIT_BTN_TEXT.value, AddPlannedTransactionConstants.SUBMIT_BTN_TEXT_SIZE.value, font)
+        text_x = AddPlannedTransactionConstants.SUBMIT_BTN_WIDTH.value / 2 - text_width / 2
+
+        draw_button_cutout(
+            self.text_renderer,
+            self.background.texture_id,
+            btn_x,
+            btn_y,
+            AddPlannedTransactionConstants.SUBMIT_BTN_WIDTH.value,
+            AddPlannedTransactionConstants.SUBMIT_BTN_HEIGHT.value,
+            AddPlannedTransactionConstants.SUBMIT_BTN_TEXT.value,
+            text_width,
+            font,
+            text_x,
+            AddPlannedTransactionConstants.SUBMIT_BTN_TEXT_OFFSET_Y.value,
+            AddPlannedTransactionConstants.SUBMIT_BTN_TEXT_SIZE.value,
+            AddPlannedTransactionConstants.SUBMIT_BTN_TEXT_THICKNESS.value,
+            AddPlannedTransactionConstants.SUBMIT_BTN_TEXT_COLOR.value,
+            AddPlannedTransactionConstants.SUBMIT_BTN_SHADOW_COLOR.value
+        )
+
+        self.submit_btn_bounds = (btn_x, btn_y, AddPlannedTransactionConstants.SUBMIT_BTN_WIDTH.value, AddPlannedTransactionConstants.SUBMIT_BTN_HEIGHT.value)
+        self.start_y += AddPlannedTransactionConstants.SUBMIT_BTN_HEIGHT.value
 
     def draw(self):
         """Draw the add planned transaction view."""
@@ -140,6 +192,15 @@ class AddPlannedTransaction(TransactionFormBase):
     def handle_click(self, x: float, y: float) -> str:
         """Handle mouse clicks."""
         # Custom logging logic: Handling click
+
+        # Check submit button
+        if self.submit_btn_bounds:
+            btn_x, btn_y, btn_width, btn_height = self.submit_btn_bounds
+            if (btn_x <= x <= btn_x + btn_width and
+                btn_y <= y <= btn_y + btn_height):
+                self._submit_transaction()
+                return None
+
         # Handle dropdown clicks
         self.type_dropdown.handle_click(x, y)
         self.category_dropdown.handle_click(x, y)
@@ -155,6 +216,66 @@ class AddPlannedTransaction(TransactionFormBase):
             self.custom_category_textbox.handle_click(x, y)
 
         return None
+
+    def _submit_transaction(self):
+        """Save the planned transaction to database."""
+        # Custom logging logic: Submitting planned transaction
+
+        # Get form values
+        transaction_type = self.type_dropdown.get_selected_value()
+        merchant = self.merchant_textbox.get_value()
+        amount_str = self.amount_textbox.get_value()
+        category = self.category_dropdown.get_selected_value()
+        if category == "Other":
+            category = self.custom_category_textbox.get_value()
+        recurrence = self.recurrence_dropdown.get_selected_value().lower()
+        date = self.date_textbox.get_value()
+        end_date = self.end_date_textbox.get_value()
+
+        # Validate required fields
+        if not merchant or not amount_str or not date:
+            return
+
+        try:
+            # Parse amount
+            amount = float(amount_str)
+
+            # Adjust amount sign based on transaction type
+            if transaction_type in ["Expense", "Transfer"]:
+                amount = -abs(amount)
+            else:  # Income, Refund
+                amount = abs(amount)
+
+            # Save to database
+            self.repository.create(
+                merchant_name=merchant,
+                amount=amount,
+                category_primary=category,
+                recurrence=recurrence,
+                date=date,
+                end_date=end_date if end_date else None
+            )
+
+            # Clear form after successful save
+            self._clear_form()
+
+        except ValueError:
+            # Invalid amount format
+            pass
+        except Exception as e:
+            # Custom logging logic: Error saving transaction
+            pass
+
+    def _clear_form(self):
+        """Clear all form fields."""
+        self.merchant_textbox.clear()
+        self.amount_textbox.clear()
+        self.date_textbox.clear()
+        self.end_date_textbox.clear()
+        self.custom_category_textbox.clear()
+        self.type_dropdown.selected_index = 0
+        self.category_dropdown.selected_index = 0
+        self.recurrence_dropdown.selected_index = 0
 
     def handle_mouse_move(self, x: float, y: float):
         """Handle mouse movement."""

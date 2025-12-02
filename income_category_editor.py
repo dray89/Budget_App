@@ -14,11 +14,11 @@ class IncomeCategoryEditor(CategoryEditor):
         """
         super().__init__(background)
 
-        # Load income transactions
+        # Load income transactions directly from unfiltered data
         data_source = MockDataSource()
-        income_transactions = data_source.income
+        income_transactions = data_source.transactions[data_source.transactions['amount'] > 0].copy()
 
         # Get categories and merchants from income transactions
         if not income_transactions.empty:
             self.get_categories(income_transactions[DBColumnNames.CATEGORY_PRIMARY.value].unique().tolist())
-            self.get_merchants(income_transactions[DBColumnNames.MERCHANT_NAME.value].dropna().unique().tolist())
+            self.get_merchants(income_transactions[DBColumnNames.MERCHANT_NAME.value].unique().tolist())

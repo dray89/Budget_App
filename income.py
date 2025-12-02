@@ -1,9 +1,9 @@
 from enum import Enum
 from render_text import TextRenderer
-from helpers import draw_rect, resource_path, draw_button_cutout, calculate_text_width
+from helpers import draw_rect, resource_path, draw_button_cutout, calculate_text_width, draw_texture
 from view_constants import ViewConstants
 from data_table_view import DataTableView
-from column_names import ColumnNames, DBColumnNames, TransactionType
+from column_names import DBColumnNames, TransactionType
 from mock_data_source import MockDataSource
 from datetime import datetime
 import gl_wrapper as gl
@@ -140,7 +140,7 @@ class Income(DataTableView):
         self.actual_income = data.get('actual', [])
         self.scheduled_income = data.get('scheduled', [])
 
-    def draw_income_rows(self, income_to_show, date_col, desc_col, name_col, amount_col):
+    def draw_income_rows(self, income_to_show):
         """Draw income rows using base class draw_data_rows."""
         x = ViewConstants.CARD_X.value + IncomeConstants.START_X_OFFSET.value
         pad_x = IncomeConstants.ROW_PADDING_X.value
@@ -152,10 +152,6 @@ class Income(DataTableView):
 
         self.draw_data_rows(
             income_to_show,
-            date_col,
-            desc_col,
-            name_col,
-            amount_col,
             x,
             IncomeConstants.CONTENT_WIDTH.value,
             IncomeConstants.ROW_HEIGHT.value,
@@ -185,7 +181,7 @@ class Income(DataTableView):
         income_to_show = self.income.head(self.actual_rows_to_show)
 
         if not income_to_show.empty:
-            self.draw_income_rows(income_to_show, ColumnNames.INCOME_DATE_AVAILABLE.value, ColumnNames.INCOME_DESCRIPTION.value, ColumnNames.INCOME_NAME.value, ColumnNames.INCOME_AMOUNT.value)
+            self.draw_income_rows(income_to_show)
             self.start_y += len(income_to_show) * IncomeConstants.ROW_HEIGHT.value
 
         # Draw Load More button if there are more rows
@@ -224,7 +220,7 @@ class Income(DataTableView):
         income_to_show = self.income.head(self.scheduled_rows_to_show)
 
         if not income_to_show.empty:
-            self.draw_income_rows(income_to_show, ColumnNames.INCOME_DATE_AVAILABLE.value, ColumnNames.INCOME_DESCRIPTION.value, ColumnNames.INCOME_NAME.value, ColumnNames.INCOME_AMOUNT.value)
+            self.draw_income_rows(income_to_show)
             self.start_y += len(income_to_show) * IncomeConstants.ROW_HEIGHT.value
 
         # Draw Load More button if there are more rows

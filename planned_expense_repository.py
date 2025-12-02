@@ -52,11 +52,11 @@ class PlannedExpenseRepository:
             conn.execute('''
                 CREATE TABLE IF NOT EXISTS planned_expenses (
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
-                    description TEXT NOT NULL,
+                    merchant_name TEXT NOT NULL,
                     amount REAL NOT NULL,
-                    category TEXT,
+                    category_primary TEXT,
                     recurrence TEXT CHECK(recurrence IN ('once', 'daily', 'weekly', 'monthly', 'yearly')),
-                    start_date TEXT NOT NULL,
+                    date TEXT NOT NULL,
                     end_date TEXT,
                     active INTEGER DEFAULT 1,
                     created_at TEXT DEFAULT CURRENT_TIMESTAMP,
@@ -90,22 +90,22 @@ class PlannedExpenseRepository:
 
     def create(
         self,
-        description: str,
+        merchant_name: str,
         amount: float,
-        category: str,
+        category_primary: str,
         recurrence: str,
-        start_date: str,
+        date: str,
         end_date: Optional[str] = None,
         tags: Optional[List[str]] = None
     ) -> int:
         """Create a new planned expense.
 
         Args:
-            description: Expense description
+            merchant_name: Merchant/payee name
             amount: Expense amount
-            category: Expense category
+            category_primary: Primary category
             recurrence: Recurrence type (once, daily, weekly, monthly, yearly)
-            start_date: Start date in ISO format (YYYY-MM-DD)
+            date: Start date in ISO format (YYYY-MM-DD)
             end_date: Optional end date for recurring expenses
             tags: Optional list of tag names
 
@@ -126,10 +126,10 @@ class PlannedExpenseRepository:
             cursor = conn.execute(
                 '''
                 INSERT INTO planned_expenses
-                (description, amount, category, recurrence, start_date, end_date)
+                (merchant_name, amount, category_primary, recurrence, date, end_date)
                 VALUES (?, ?, ?, ?, ?, ?)
                 ''',
-                (description, amount, category, recurrence, start_date, end_date)
+                (merchant_name, amount, category_primary, recurrence, date, end_date)
             )
             expense_id = cursor.lastrowid
 
@@ -151,8 +151,8 @@ class PlannedExpenseRepository:
 
         Args:
             expense_id: ID of expense to update
-            **kwargs: Fields to update (description, amount, category, recurrence,
-                     start_date, end_date, active)
+            **kwargs: Fields to update (merchant_name, amount, category_primary, recurrence,
+                     date, end_date, active)
 
         Returns:
             True if update successful, False if expense not found
@@ -160,8 +160,8 @@ class PlannedExpenseRepository:
         Raises:
             RuntimeError: If database operation fails
         """
-        allowed_fields = {'description', 'amount', 'category', 'recurrence',
-                         'start_date', 'end_date', 'active'}
+        allowed_fields = {'merchant_name', 'amount', 'category_primary', 'recurrence',
+                         'date', 'end_date', 'active'}
         fields_to_update = {k: v for k, v in kwargs.items() if k in allowed_fields}
 
         if not fields_to_update:

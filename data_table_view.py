@@ -2,6 +2,7 @@ import pandas as pd
 from render_text import TextRenderer
 from view_constants import ViewConstants
 from helpers import draw_rect, draw_button_cutout, calculate_text_width
+from column_names import DBColumnNames
 
 
 class DataTableView:
@@ -54,16 +55,16 @@ class DataTableView:
             amount_str = f"${amount:,.2f}"
             self.text_renderer.draw_text_over_image(amount_str, x, row_y, ViewConstants.WINDOW_WIDTH.value, ViewConstants.WINDOW_HEIGHT.value, amount_color)
 
-    def draw_data_rows(self, data_to_show, date_column_name, description_column_name, name_column_name, amount_column_name,
+    def draw_data_rows(self, data_to_show,
                        x, content_width, row_height, row_bg_even, row_bg_odd,
                        date_x, date_size, text_secondary,
                        desc_x, cell_size, text_primary,
                        amount_x, amount_color):
         """Draw all data rows (backgrounds, dates, descriptions, amounts, separators)."""
         self.draw_row_backgrounds(len(data_to_show), self.start_y, x, content_width, row_height, row_bg_even, row_bg_odd)
-        self.draw_dates(data_to_show[date_column_name], self.start_y, date_x, row_height, date_size, text_secondary)
-        self.draw_descriptions(data_to_show[description_column_name], data_to_show[name_column_name], self.start_y, desc_x, row_height, cell_size, text_primary)
-        self.draw_amounts(data_to_show[amount_column_name], self.start_y, amount_x, row_height, amount_color)
+        self.draw_dates(data_to_show[DBColumnNames.DATE.value], self.start_y, date_x, row_height, date_size, text_secondary)
+        self.draw_descriptions(data_to_show[DBColumnNames.MERCHANT_NAME.value], data_to_show[DBColumnNames.MERCHANT_NAME.value], self.start_y, desc_x, row_height, cell_size, text_primary)
+        self.draw_amounts(data_to_show[DBColumnNames.AMOUNT.value], self.start_y, amount_x, row_height, amount_color)
 
 
     def get_content_height(self, num_rows, row_height):

@@ -43,6 +43,7 @@ class Dropdown:
         self.is_open = False
         self.hover_index = -1
         self.text_renderer = TextRenderer()
+        self.height = DropdownConstants.DROPDOWN_HEIGHT.value
 
     def draw(self):
         """Draw the dropdown."""
@@ -87,7 +88,8 @@ class Dropdown:
             DropdownConstants.TEXT_COLOR.value
         )
 
-        # Draw dropdown list if open
+    def draw_list(self):
+        """Draw the dropdown list (should be called last to render on top)."""
         if self.is_open:
             self._draw_dropdown_list()
 

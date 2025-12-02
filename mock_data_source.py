@@ -3,7 +3,7 @@ import sqlite3
 from datetime import datetime
 import pandas as pd
 from planned_expense_repository import PlannedExpenseRepository
-from column_names import TableNames, DBColumnNames, ColumnNames, UserDataColumnNames, TransactionType
+from column_names import TableNames, DBColumnNames, UserDataColumnNames, TransactionType
 
 
 class MockDataSource:
@@ -45,11 +45,11 @@ class MockDataSource:
 
         query = f"""
             SELECT
-                t.{DBColumnNames.DATE.value} as date,
-                t.{DBColumnNames.AMOUNT.value} as amount,
-                t.{DBColumnNames.MERCHANT_NAME.value} as merchant_name,
-                t.{DBColumnNames.CATEGORY_PRIMARY.value} as category_primary,
-                t.{DBColumnNames.CATEGORY_DETAILED.value} as category_detailed
+                t.{DBColumnNames.DATE.value},
+                t.{DBColumnNames.AMOUNT.value},
+                t.{DBColumnNames.MERCHANT_NAME.value},
+                t.{DBColumnNames.CATEGORY_PRIMARY.value},
+                t.{DBColumnNames.CATEGORY_DETAILED.value}
             FROM {TableNames.TRANSACTIONS.value} t
             ORDER BY t.{DBColumnNames.DATE.value} DESC
         """
@@ -58,7 +58,7 @@ class MockDataSource:
         conn.close()
 
         # Convert date strings to datetime objects
-        df['date'] = pd.to_datetime(df['date'])
+        df[DBColumnNames.DATE.value] = pd.to_datetime(df[DBColumnNames.DATE.value])
 
         return df
 
@@ -69,20 +69,12 @@ class MockDataSource:
             transactions: All transactions DataFrame
 
         Returns:
-            DataFrame with income data matching expected column names
+            DataFrame with income data
         """
         # Filter to positive amounts and INCOME category, excluding refunds
-        df = transactions[transactions['amount'] > 0].copy()
-        df = df[df['category_primary'].str.upper() == TransactionType.INCOME.value.upper()]
-        df = df[~df['category_detailed'].str.upper().str.contains('REFUND', na=False)]
-
-        # Rename columns to match expected format
-        df = df.rename(columns={
-            'date': ColumnNames.INCOME_DATE_AVAILABLE.value,
-            'amount': ColumnNames.INCOME_AMOUNT.value,
-            'merchant_name': ColumnNames.INCOME_NAME.value
-        })
-        df[ColumnNames.INCOME_DESCRIPTION.value] = df[ColumnNames.INCOME_NAME.value]
+        df = transactions[transactions[DBColumnNames.AMOUNT.value] > 0].copy()
+        df = df[df[DBColumnNames.CATEGORY_PRIMARY.value].str.upper() == TransactionType.INCOME.value.upper()]
+        df = df[~df[DBColumnNames.CATEGORY_DETAILED.value].str.upper().str.contains('REFUND', na=False)]
 
         return df
 
@@ -93,19 +85,11 @@ class MockDataSource:
             transactions: All transactions DataFrame
 
         Returns:
-            DataFrame with expense data matching expected column names
+            DataFrame with expense data
         """
         # Filter to negative amounts, excluding transfers
-        df = transactions[transactions['amount'] < 0].copy()
-        df = df[~df['category_primary'].str.upper().str.contains('TRANSFER', na=False)]
-
-        # Rename columns (keep negative amounts as-is)
-        df = df.rename(columns={
-            'date': ColumnNames.EXPENSE_DATE.value,
-            'amount': ColumnNames.EXPENSE_AMOUNT.value,
-            'merchant_name': ColumnNames.EXPENSE_NAME.value
-        })
-        df[ColumnNames.EXPENSE_DESCRIPTION.value] = df[ColumnNames.EXPENSE_NAME.value]
+        df = transactions[transactions[DBColumnNames.AMOUNT.value] < 0].copy()
+        df = df[~df[DBColumnNames.CATEGORY_PRIMARY.value].str.upper().str.contains('TRANSFER', na=False)]
 
         return df
 
@@ -116,13 +100,11 @@ class MockDataSource:
             transactions: All transactions DataFrame
 
         Returns:
-            DataFrame with transfer data split into income (TRANSFER_IN) and expenses (TRANSFER_OUT)
+            DataFrame with transfer data
         """
         # Filter to only transfers
-        df = transactions[transactions['category_primary'].str.upper().str.contains('TRANSFER', na=False)].copy()
+        df = transactions[transactions[DBColumnNames.CATEGORY_PRIMARY.value].str.upper().str.contains('TRANSFER', na=False)].copy()
 
-        # The transfers view will split this by amount sign and rename columns appropriately
-        # Keep the base columns: date, amount, merchant_name, category_primary
         return df
 
     def get_all_transactions(self):

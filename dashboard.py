@@ -2,8 +2,8 @@ from enum import Enum
 from render_text import TextRenderer
 from helpers import draw_rect, resource_path
 from view_constants import ViewConstants
-from column_names import ColumnNames
 from cash_flow import CashFlow
+from mock_data_source import MockDataSource
 from datetime import datetime
 import gl_wrapper as gl
 import numpy as np
@@ -71,6 +71,10 @@ class Dashboard:
         self.income = income if income is not None else pd.DataFrame()
         self.expenses = expenses if expenses is not None else pd.DataFrame()
         self.start_y = DashboardConstants.START_Y.value
+        data_source = MockDataSource()
+        self.income = data_source.transactions
+        self.expenses = data_source.expenses
+        self.transfers = data_source.transfers
         self.cash_flow = CashFlow()
         self.metrics = self._calculate_metrics()
 
@@ -84,10 +88,7 @@ class Dashboard:
         return self.cash_flow.calculate_dashboard_metrics(
             self.income,
             self.expenses,
-            ColumnNames.INCOME_DATE_AVAILABLE.value,
-            ColumnNames.INCOME_AMOUNT.value,
-            ColumnNames.EXPENSE_DATE.value,
-            ColumnNames.EXPENSE_AMOUNT.value
+            self.transfers
         )
 
     def get_data(self):

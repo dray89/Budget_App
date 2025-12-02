@@ -3,9 +3,10 @@ from render_text import TextRenderer
 from helpers import draw_rect, draw_button_cutout, calculate_text_width
 from view_constants import ViewConstants
 from data_table_view import DataTableView
-from column_names import ColumnNames, DBColumnNames
+from column_names import DBColumnNames
 from mock_data_source import MockDataSource
 from dropdown import Dropdown, DropdownConstants
+from selectable_list import SelectableList
 from datetime import datetime
 import gl_wrapper as gl
 import glfw_wrapper as glfw
@@ -46,6 +47,17 @@ class CategoryEditorConstants(Enum):
     BOTTOM_PADDING = 50
     START_Y = 40
 
+    DROPDOWN_PADDING = 20
+
+    # Submit button
+    SUBMIT_BTN_TEXT = "Submit"
+    SUBMIT_BTN_WIDTH = 120
+    SUBMIT_BTN_HEIGHT = 40
+    SUBMIT_BTN_TEXT_SIZE = 16
+    SUBMIT_BTN_TEXT_THICKNESS = 1
+    SUBMIT_BTN_TEXT_COLOR = (255, 255, 255, 255)
+    SUBMIT_BTN_SHADOW_COLOR = (49, 126, 241, 255)
+    SUBMIT_BTN_MARGIN_TOP = 30 
 
 class CategoryEditor(DataTableView):
     """Category Editor view for recategorizing transactions."""
@@ -72,7 +84,9 @@ class CategoryEditor(DataTableView):
 
         self.start_y = CategoryEditorConstants.START_Y.value
         self.category_dropdown = None
-        self.merchant_dropdown = None
+        self.merchant_list = None
+        self.dropdown_x = ViewConstants.CARD_X.value + CategoryEditorConstants.START_X_OFFSET.value
+        self.submit_btn_bounds = None
 
     def get_categories(self, transactions):
         # Get unique categories for dropdown
@@ -84,31 +98,29 @@ class CategoryEditor(DataTableView):
         self.categories.insert(-1, "Other")
         self.categories = sorted(self.categories)
 
-        # Create dropdown (placeholder position, will be positioned in draw)
+        # Create dropdown (y will be set in draw)
         self.category_dropdown = Dropdown(
-            x=ViewConstants.CARD_X.value + CategoryEditorConstants.START_X_OFFSET.value,
-            y=100,
+            x=self.dropdown_x,
+            y=self.start_y,
             width=CategoryEditorConstants.DROPDOWN_WIDTH.value,
             options=self.categories,
             selected_index=0
         )
 
     def get_merchants(self, merchants):
-        # Get unique merchants for dropdown
+        # Get unique merchants for selectable list
         merchants = sorted(merchants)
-        merchants.append("Other")
+        merchants.insert(-1, "Other")
+        merchants = sorted(merchants)
 
-        # Create merchant dropdown (placeholder position, will be positioned in draw)
-        dropdown_x = ViewConstants.CARD_X.value + CategoryEditorConstants.START_X_OFFSET.value + CategoryEditorConstants.DROPDOWN_WIDTH.value + CategoryEditorConstants.DROPDOWN_SPACING.value
-        self.merchant_dropdown = Dropdown(
-            x=dropdown_x,
-            y=100,
+        # Create merchant selectable list (y will be set in draw)
+        self.merchant_list = SelectableList(
+            x=self.dropdown_x,
+            y=self.start_y,
             width=CategoryEditorConstants.DROPDOWN_WIDTH.value,
             options=merchants,
-            selected_index=0
+            background=self.background
         )
-
-
 
     def draw_recategorize_section(self):
         """Draw recategorize transactions section."""
@@ -125,6 +137,53 @@ class CategoryEditor(DataTableView):
         # Draw dropdown
         self.category_dropdown.draw()
 
+        self.start_y += self.category_dropdown.height + CategoryEditorConstants.DROPDOWN_PADDING.value
+
+        self.merchant_list.y = self.start_y
+
+        self.merchant_list.draw()
+
+        self.other_input_box()
+
+        self.start_y += self.merchant_list.height + CategoryEditorConstants.DROPDOWN_PADDING.value
+
+        # Draw submit button
+        self.start_y += CategoryEditorConstants.SUBMIT_BTN_MARGIN_TOP.value
+        btn_x = ViewConstants.CARD_X.value + CategoryEditorConstants.START_X_OFFSET.value
+
+        font = self.text_renderer.get_font(ViewConstants.FONT_TYPE.value, CategoryEditorConstants.SUBMIT_BTN_TEXT_SIZE.value)
+
+        draw_button_cutout(
+            self.text_renderer,
+            self.background.texture_id,
+            btn_x,
+            self.start_y,
+            CategoryEditorConstants.SUBMIT_BTN_WIDTH.value,
+            CategoryEditorConstants.SUBMIT_BTN_HEIGHT.value,
+            CategoryEditorConstants.SUBMIT_BTN_TEXT.value,
+            ViewConstants.WINDOW_WIDTH.value,
+            font,
+            0,
+            0,
+            CategoryEditorConstants.SUBMIT_BTN_TEXT_SIZE.value,
+            CategoryEditorConstants.SUBMIT_BTN_TEXT_THICKNESS.value,
+            CategoryEditorConstants.SUBMIT_BTN_TEXT_COLOR.value,
+            CategoryEditorConstants.SUBMIT_BTN_SHADOW_COLOR.value
+        )
+
+        # Store button bounds for click detection
+        self.submit_btn_bounds = (
+            btn_x,
+            self.start_y,
+            btn_x + CategoryEditorConstants.SUBMIT_BTN_WIDTH.value,
+            self.start_y + CategoryEditorConstants.SUBMIT_BTN_HEIGHT.value
+        )
+
+        self.start_y += CategoryEditorConstants.SUBMIT_BTN_HEIGHT.value
+
+        self.category_dropdown.draw_list()
+
+    def other_input_box(self):
         # Check if "Other" is selected
         selected_value = self.category_dropdown.get_selected_value()
         self.show_input_box = (selected_value == "Other")
@@ -162,7 +221,7 @@ class CategoryEditor(DataTableView):
                 DropdownConstants.TEXT_COLOR.value
             )
 
-        self.start_y += self.category_dropdown.y + CategoryEditorConstants.DROPDOWN_MARGIN_BOTTOM.value
+        
 
     def draw(self):
         """Draw the category editor view."""
@@ -175,14 +234,7 @@ class CategoryEditor(DataTableView):
             CategoryEditorConstants.TITLE_BOTTOM_MARGIN.value
         )
         self.draw_recategorize_section()
-
-    def get_content_height(self) -> float:
-        """Calculate total content height for scrolling.
-
-        Returns:
-            Total height of category editor content
-        """
-        return self.start_y + CategoryEditorConstants.BOTTOM_PADDING.value
+       
 
     def handle_click(self, x: float, y: float) -> str:
         """Handle mouse clicks.
@@ -194,15 +246,38 @@ class CategoryEditor(DataTableView):
         Returns:
             View name to switch to, or None
         """
-        # Handle dropdown clicks
+        # Check submit button click
+        if self.submit_btn_bounds:
+            x1, y1, x2, y2 = self.submit_btn_bounds
+            if x1 <= x <= x2 and y1 <= y <= y2:
+                self.handle_submit()
+                return None
+
+        # Handle dropdown and list clicks
         self.category_dropdown.handle_click(x, y)
+        self.merchant_list.handle_click(x, y)
 
         return None
 
+    def handle_submit(self):
+        """Handle submit button click."""
+        # Get selected category
+        selected_category = self.category_dropdown.get_selected_value()
+        if selected_category == "Other":
+            selected_category = self.custom_category_text
+
+        # Get selected merchants
+        selected_merchants = self.merchant_list.get_selected_values()
+
+        # TODO: Apply category changes to selected merchants
+        # For now, just log the selection
+        pass
+
     def handle_mouse_move(self, x: float, y: float):
         """Handle mouse movement."""
-        # Handle dropdown hover
+        # Handle dropdown and list hover
         self.category_dropdown.handle_mouse_move(x, y)
+        self.merchant_list.handle_mouse_move(x, y)
 
     def handle_scroll(self, yoffset: float):
         """Handle scroll events."""

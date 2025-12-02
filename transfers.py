@@ -3,7 +3,7 @@ from render_text import TextRenderer
 from helpers import draw_rect, resource_path, draw_button_cutout, calculate_text_width, draw_texture
 from view_constants import ViewConstants
 from data_table_view import DataTableView
-from column_names import ColumnNames
+from column_names import DBColumnNames
 from mock_data_source import MockDataSource
 import gl_wrapper as gl
 import numpy as np
@@ -110,31 +110,13 @@ class Transfers(DataTableView):
         data_source = MockDataSource()
         transfers = data_source.transfers
 
-        # Split into TRANSFER_IN (positive) and TRANSFER_OUT (negative) and rename columns
+        # Split into TRANSFER_IN (positive) and TRANSFER_OUT (negative)
         if not transfers.empty:
             # TRANSFER_IN (positive amounts)
-            transfers_in_df = transfers[transfers['amount'] > 0].copy()
-            if not transfers_in_df.empty:
-                self.transfers_in = transfers_in_df.rename(columns={
-                    'date': ColumnNames.INCOME_DATE_AVAILABLE.value,
-                    'amount': ColumnNames.INCOME_AMOUNT.value,
-                    'merchant_name': ColumnNames.INCOME_NAME.value
-                })
-                self.transfers_in[ColumnNames.INCOME_DESCRIPTION.value] = self.transfers_in[ColumnNames.INCOME_NAME.value]
-            else:
-                self.transfers_in = pd.DataFrame()
+            self.transfers_in = transfers[transfers[DBColumnNames.AMOUNT.value] > 0].copy()
 
             # TRANSFER_OUT (negative amounts - keep as negative)
-            transfers_out_df = transfers[transfers['amount'] < 0].copy()
-            if not transfers_out_df.empty:
-                self.transfers_out = transfers_out_df.rename(columns={
-                    'date': ColumnNames.EXPENSE_DATE.value,
-                    'amount': ColumnNames.EXPENSE_AMOUNT.value,
-                    'merchant_name': ColumnNames.EXPENSE_NAME.value
-                })
-                self.transfers_out[ColumnNames.EXPENSE_DESCRIPTION.value] = self.transfers_out[ColumnNames.EXPENSE_NAME.value]
-            else:
-                self.transfers_out = pd.DataFrame()
+            self.transfers_out = transfers[transfers[DBColumnNames.AMOUNT.value] < 0].copy()
         else:
             self.transfers_in = pd.DataFrame()
             self.transfers_out = pd.DataFrame()
@@ -150,8 +132,6 @@ class Transfers(DataTableView):
         self.transfer_in_load_more_btn_bounds = None
         self.transfer_out_load_more_btn_bounds = None
         self.planned_load_more_btn_bounds = None
-        self.transfer_in_edit_btn_bounds = None
-        self.transfer_out_edit_btn_bounds = None
         self.add_planned_btn_bounds = None
 
     def get_data(self):
@@ -162,7 +142,7 @@ class Transfers(DataTableView):
         }
 
 
-    def draw_transfer_rows(self, transfers_to_show, date_col, desc_col, name_col, amount_col, amount_color):
+    def draw_transfer_rows(self, transfers_to_show, amount_color):
         """Draw transfer rows using base class draw_data_rows."""
         x = ViewConstants.CARD_X.value + TransfersConstants.START_X_OFFSET.value
         pad_x = TransfersConstants.ROW_PADDING_X.value
@@ -174,10 +154,6 @@ class Transfers(DataTableView):
 
         self.draw_data_rows(
             transfers_to_show,
-            date_col,
-            desc_col,
-            name_col,
-            amount_col,
             x,
             TransfersConstants.CONTENT_WIDTH.value,
             TransfersConstants.ROW_HEIGHT.value,
@@ -210,10 +186,6 @@ class Transfers(DataTableView):
         if not transfers_to_show.empty:
             self.draw_transfer_rows(
                 transfers_to_show,
-                ColumnNames.INCOME_DATE_AVAILABLE.value,
-                ColumnNames.INCOME_DESCRIPTION.value,
-                ColumnNames.INCOME_NAME.value,
-                ColumnNames.INCOME_AMOUNT.value,
                 TransfersConstants.TEXT_TRANSFER_IN.value
             )
             self.start_y += len(transfers_to_show) * TransfersConstants.ROW_HEIGHT.value
@@ -235,8 +207,6 @@ class Transfers(DataTableView):
             TransfersConstants.LOAD_MORE_BTN_MARGIN_BOTTOM.value
         )
 
-        # Draw Edit Categories button next to Load More button
-        self.transfer_in_edit_btn_bounds = self.draw_edit_categories_button(self.transfer_in_load_more_btn_bounds)
 
         self.start_y += TransfersConstants.SECTION_SPACING.value
 
@@ -256,10 +226,6 @@ class Transfers(DataTableView):
         if not transfers_to_show.empty:
             self.draw_transfer_rows(
                 transfers_to_show,
-                ColumnNames.EXPENSE_DATE.value,
-                ColumnNames.EXPENSE_DESCRIPTION.value,
-                ColumnNames.EXPENSE_NAME.value,
-                ColumnNames.EXPENSE_AMOUNT.value,
                 TransfersConstants.TEXT_TRANSFER_OUT.value
             )
             self.start_y += len(transfers_to_show) * TransfersConstants.ROW_HEIGHT.value
@@ -281,8 +247,6 @@ class Transfers(DataTableView):
             TransfersConstants.LOAD_MORE_BTN_MARGIN_BOTTOM.value
         )
 
-        # Draw Edit Categories button next to Load More button
-        self.transfer_out_edit_btn_bounds = self.draw_edit_categories_button(self.transfer_out_load_more_btn_bounds)
 
 
     def draw_planned_transfers(self):
@@ -438,19 +402,7 @@ class Transfers(DataTableView):
         Returns:
             View name to switch to, or None
         """
-        # Check Edit Categories buttons (transfers in)
-        if self.transfer_in_edit_btn_bounds:
-            btn_x, btn_y, btn_width, btn_height = self.transfer_in_edit_btn_bounds
-            if (btn_x <= x <= btn_x + btn_width and
-                btn_y <= y <= btn_y + btn_height):
-                return "TRANSFERS_TRANSACTION_EDITOR"
-
-        # Check Edit Categories buttons (transfers out)
-        if self.transfer_out_edit_btn_bounds:
-            btn_x, btn_y, btn_width, btn_height = self.transfer_out_edit_btn_bounds
-            if (btn_x <= x <= btn_x + btn_width and
-                btn_y <= y <= btn_y + btn_height):
-                return "TRANSFERS_TRANSACTION_EDITOR"
+        # Edit Categories buttons removed - transfers are managed through income/expenses
 
         # Check Add Planned Transfer button
         if self.add_planned_btn_bounds:

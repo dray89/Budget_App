@@ -254,8 +254,8 @@ class App:
 
         # Get content height from current view if available
         current_view = self.view_manager.get_current_view()
-        if hasattr(current_view, 'get_content_height'):
-            self.content_height = current_view.get_content_height()
+        if hasattr(current_view, 'start_y'):
+            self.content_height = current_view.start_y
         else:
             self.content_height = card_height  # Default to card height
 

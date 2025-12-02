@@ -3,7 +3,7 @@ from render_text import TextRenderer
 from helpers import draw_rect, resource_path, draw_button_cutout, calculate_text_width, draw_texture
 from view_constants import ViewConstants
 from data_table_view import DataTableView
-from column_names import ColumnNames, DBColumnNames
+from column_names import DBColumnNames
 from mock_data_source import MockDataSource
 import gl_wrapper as gl
 import numpy as np
@@ -127,7 +127,7 @@ class Expenses(DataTableView):
         """Get current expenses data."""
         return self.expenses
 
-    def draw_expense_rows(self, expenses_to_show, date_col, desc_col, name_col, amount_col):
+    def draw_expense_rows(self, expenses_to_show):
         """Draw expense rows using base class draw_data_rows."""
         x = ViewConstants.CARD_X.value + ExpensesConstants.START_X_OFFSET.value
         pad_x = ExpensesConstants.ROW_PADDING_X.value
@@ -139,10 +139,6 @@ class Expenses(DataTableView):
 
         self.draw_data_rows(
             expenses_to_show,
-            date_col,
-            desc_col,
-            name_col,
-            amount_col,
             x,
             ExpensesConstants.CONTENT_WIDTH.value,
             ExpensesConstants.ROW_HEIGHT.value,
@@ -172,7 +168,7 @@ class Expenses(DataTableView):
         expenses_to_show = self.expenses.head(self.actual_rows_to_show)
 
         if not expenses_to_show.empty:
-            self.draw_expense_rows(expenses_to_show, ColumnNames.EXPENSE_DATE.value, ColumnNames.EXPENSE_DESCRIPTION.value, ColumnNames.EXPENSE_NAME.value, ColumnNames.EXPENSE_AMOUNT.value)
+            self.draw_expense_rows(expenses_to_show)
             self.start_y += len(expenses_to_show) * ExpensesConstants.ROW_HEIGHT.value
 
         # Draw Load More button if there are more rows
@@ -212,7 +208,7 @@ class Expenses(DataTableView):
             expenses_to_show = self.planned_expenses.head(self.planned_rows_to_show)
 
             if not expenses_to_show.empty:
-                self.draw_expense_rows(expenses_to_show, ColumnNames.PLANNED_EXPENSE_DATE.value, ColumnNames.PLANNED_EXPENSE_DESCRIPTION.value, ColumnNames.PLANNED_EXPENSE_NAME.value, ColumnNames.PLANNED_EXPENSE_AMOUNT.value)
+                self.draw_expense_rows(expenses_to_show)
                 self.start_y += len(expenses_to_show) * ExpensesConstants.ROW_HEIGHT.value
 
             # Draw Load More button if there are more rows

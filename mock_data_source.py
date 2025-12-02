@@ -73,11 +73,11 @@ class MockDataSource:
         """Load user merchant category overrides from database.
 
         Returns:
-            DataFrame with merchant_name and category_primary columns
+            DataFrame with merchant_name, category_primary, and type columns
         """
         conn = self._get_connection()
-        query = """
-            SELECT merchant_name, category_primary
+        query = f"""
+            SELECT {DBColumnNames.MERCHANT_NAME.value}, {DBColumnNames.CATEGORY_PRIMARY.value}, {UserDataColumnNames.TYPE.value}
             FROM user_merchant_categories
         """
 

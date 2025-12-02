@@ -3,10 +3,11 @@ from render_text import TextRenderer
 from view_constants import ViewConstants
 from helpers import draw_rect, draw_button_cutout, calculate_text_width
 from column_names import DBColumnNames
+from transaction_editor import CategoryEditor
 
 
-class DataTableView:
-    """Base class for views that display data in table format."""
+class DataTableView(CategoryEditor):
+    """Base class for views that display data in table format with category editing."""
 
     def __init__(self, background=None):
         """Initialize the data table view.
@@ -14,8 +15,7 @@ class DataTableView:
         Args:
             background: The shared Background instance for text cutout effects
         """
-        self.background = background
-        self.text_renderer = TextRenderer()
+        super().__init__(background)
         self.start_y = 0
 
     def get_row_y(self, idx, row_height):

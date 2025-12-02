@@ -67,7 +67,7 @@ class CategoryEditor(DataTableView):
 
         # Get unique categories for dropdown
         self.categories = sorted(self.transactions['category_primary'].unique().tolist())
-        self.categories.insert(0, "Other")
+        self.categories.append("Other")
 
         # Create dropdown (placeholder position, will be positioned in draw)
         self.category_dropdown = Dropdown(

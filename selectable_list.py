@@ -55,7 +55,7 @@ class SelectableList:
         self.text_renderer = TextRenderer()
         self.background = background
         self.items_to_show = SelectableListConstants.ITEMS_PER_PAGE.value
-        self.more_btn_bounds = None
+        
 
         # Calculate height based on visible items
         visible_items = min(len(options), self.items_to_show)
@@ -65,9 +65,22 @@ class SelectableList:
         if len(options) > self.items_to_show:
             self.height += SelectableListConstants.MORE_BTN_HEIGHT.value
 
+    def get_sorted_options(self):
+        """Get options sorted with selected items at the top.
+
+        Returns:
+            List of options with selected items first, maintaining original order within each group
+        """
+        selected = [opt for opt in self.options if opt in self.selected_values]
+        unselected = [opt for opt in self.options if opt not in self.selected_values]
+        return selected + unselected
+
     def draw(self):
         """Draw the selectable list."""
-        visible_items = min(len(self.options), self.items_to_show)
+        # Get options with selected items at top
+        sorted_options = self.get_sorted_options()
+
+        visible_items = min(len(sorted_options), self.items_to_show)
         list_height = visible_items * SelectableListConstants.ITEM_HEIGHT.value
 
         # Draw list background
@@ -80,7 +93,7 @@ class SelectableList:
         )
 
         # Draw each option
-        for i, option in enumerate(self.options[:visible_items]):
+        for i, option in enumerate(sorted_options[:visible_items]):
             item_y = self.y + (i * SelectableListConstants.ITEM_HEIGHT.value)
 
             # Calculate text width for hover background
@@ -144,15 +157,6 @@ class SelectableList:
                 SelectableListConstants.MORE_BTN_TEXT_COLOR.value
             )
 
-            # Store button bounds for click detection
-            self.more_btn_bounds = (
-                self.x,
-                more_btn_y,
-                self.x + self.width,
-                more_btn_y + SelectableListConstants.MORE_BTN_HEIGHT.value
-            )
-        else:
-            self.more_btn_bounds = None
 
     def _draw_border(self, x, y, width, height):
         """Draw border around rectangle."""
@@ -219,15 +223,8 @@ class SelectableList:
         Returns:
             True if selection changed, False otherwise
         """
-        # Check More button first
-        if self.more_btn_bounds:
-            x1, y1, x2, y2 = self.more_btn_bounds
-            if x1 <= x <= x2 and y1 <= y <= y2:
-                # Load more items
-                self.items_to_show += SelectableListConstants.ITEMS_PER_PAGE.value
-                return True
-
-        visible_items = min(len(self.options), self.items_to_show)
+        sorted_options = self.get_sorted_options()
+        visible_items = min(len(sorted_options), self.items_to_show)
         list_height = visible_items * SelectableListConstants.ITEM_HEIGHT.value
 
         if (self.x <= x <= self.x + self.width and
@@ -236,7 +233,7 @@ class SelectableList:
             item_index = int((y - self.y) / SelectableListConstants.ITEM_HEIGHT.value)
             if 0 <= item_index < visible_items:
                 # Toggle selection by value
-                clicked_value = self.options[item_index]
+                clicked_value = sorted_options[item_index]
                 if clicked_value in self.selected_values:
                     self.selected_values.remove(clicked_value)
                 else:
@@ -252,7 +249,8 @@ class SelectableList:
             x: Mouse x position
             y: Mouse y position
         """
-        visible_items = min(len(self.options), self.items_to_show)
+        sorted_options = self.get_sorted_options()
+        visible_items = min(len(sorted_options), self.items_to_show)
         list_height = visible_items * SelectableListConstants.ITEM_HEIGHT.value
 
         if (self.x <= x <= self.x + self.width and

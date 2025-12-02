@@ -231,10 +231,9 @@ class CategoryEditor(DataTableView):
         self.merchant_list.y = self.start_y
 
         # Recalculate height based on filtered options
-        visible_items = min(len(self.merchant_list.options), self.merchant_list.items_to_show)
+        sorted_options = self.merchant_list.get_sorted_options()
+        visible_items = min(len(sorted_options), self.merchant_list.items_to_show)
         self.merchant_list.height = visible_items * SelectableListConstants.ITEM_HEIGHT.value
-        if len(self.merchant_list.options) > self.merchant_list.items_to_show:
-            self.merchant_list.height += SelectableListConstants.MORE_BTN_HEIGHT.value
 
         self.merchant_list.draw()
 

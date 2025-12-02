@@ -99,8 +99,7 @@ class MockDataSource:
         df = transactions[transactions['amount'] < 0].copy()
         df = df[~df['category_primary'].str.upper().str.contains('TRANSFER', na=False)]
 
-        # Convert to positive amounts and rename columns
-        df['amount'] = df['amount'].abs()
+        # Rename columns (keep negative amounts as-is)
         df = df.rename(columns={
             'date': ColumnNames.EXPENSE_DATE.value,
             'amount': ColumnNames.EXPENSE_AMOUNT.value,

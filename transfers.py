@@ -114,10 +114,9 @@ class Transfers(DataTableView):
             else:
                 self.transfers_in = pd.DataFrame()
 
-            # TRANSFER_OUT (negative amounts - convert to positive for display)
+            # TRANSFER_OUT (negative amounts - keep as negative)
             transfers_out_df = transfers[transfers['amount'] < 0].copy()
             if not transfers_out_df.empty:
-                transfers_out_df['amount'] = transfers_out_df['amount'].abs()
                 self.transfers_out = transfers_out_df.rename(columns={
                     'date': ColumnNames.EXPENSE_DATE.value,
                     'amount': ColumnNames.EXPENSE_AMOUNT.value,

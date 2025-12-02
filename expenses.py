@@ -78,6 +78,19 @@ class ExpensesConstants(Enum):
     LOAD_MORE_BTN_TEXT_COLOR = (255, 255, 255, 255)
     LOAD_MORE_BTN_SHADOW_COLOR = (80, 80, 80, 255)
 
+    # Action buttons
+    ACTION_BTN_HEIGHT = 40
+    ACTION_BTN_WIDTH = 150
+    ACTION_BTN_SPACING = 20
+    ACTION_BTN_MARGIN_TOP = 40
+    EDIT_CATEGORIES_BTN_TEXT = "Edit Categories"
+    ADD_PLANNED_BTN_TEXT = "Add Planned Expense"
+    ACTION_BTN_TEXT_SIZE = 14
+    ACTION_BTN_TEXT_OFFSET_Y = 13
+    ACTION_BTN_TEXT_THICKNESS = 2
+    ACTION_BTN_TEXT_COLOR = (255, 255, 255, 255)
+    ACTION_BTN_SHADOW_COLOR = (80, 80, 80, 255)
+
     BOTTOM_PADDING = 50
     START_Y = 40
 
@@ -110,6 +123,8 @@ class Expenses(DataTableView):
         # Track button positions for click handling
         self.actual_load_more_btn_bounds = None
         self.planned_load_more_btn_bounds = None
+        self.edit_categories_btn_bounds = None
+        self.add_planned_btn_bounds = None
 
     def get_data(self):
         """Get current expenses data."""
@@ -228,6 +243,73 @@ class Expenses(DataTableView):
         )
 
 
+    def draw_action_buttons(self):
+        """Draw Edit Categories and Add Planned Expense buttons."""
+        self.start_y += ExpensesConstants.ACTION_BTN_MARGIN_TOP.value
+
+        x = ViewConstants.CARD_X.value + ExpensesConstants.START_X_OFFSET.value
+        y = self.start_y
+
+        # Edit Categories button
+        draw_button_cutout(
+            x,
+            y,
+            ExpensesConstants.ACTION_BTN_WIDTH.value,
+            ExpensesConstants.ACTION_BTN_HEIGHT.value,
+            self.background
+        )
+
+        text_width = calculate_text_width(
+            ExpensesConstants.EDIT_CATEGORIES_BTN_TEXT.value,
+            ExpensesConstants.ACTION_BTN_TEXT_SIZE.value
+        )
+        text_x = x + (ExpensesConstants.ACTION_BTN_WIDTH.value - text_width) / 2
+        text_y = y + ExpensesConstants.ACTION_BTN_TEXT_OFFSET_Y.value
+
+        self.text_renderer.draw_text_with_shadow(
+            ExpensesConstants.EDIT_CATEGORIES_BTN_TEXT.value,
+            text_x,
+            text_y,
+            ExpensesConstants.ACTION_BTN_TEXT_SIZE.value,
+            ExpensesConstants.ACTION_BTN_TEXT_THICKNESS.value,
+            ExpensesConstants.ACTION_BTN_TEXT_COLOR.value,
+            ExpensesConstants.ACTION_BTN_SHADOW_COLOR.value
+        )
+
+        self.edit_categories_btn_bounds = (x, y, ExpensesConstants.ACTION_BTN_WIDTH.value, ExpensesConstants.ACTION_BTN_HEIGHT.value)
+
+        # Add Planned Expense button
+        x += ExpensesConstants.ACTION_BTN_WIDTH.value + ExpensesConstants.ACTION_BTN_SPACING.value
+
+        draw_button_cutout(
+            x,
+            y,
+            ExpensesConstants.ACTION_BTN_WIDTH.value,
+            ExpensesConstants.ACTION_BTN_HEIGHT.value,
+            self.background
+        )
+
+        text_width = calculate_text_width(
+            ExpensesConstants.ADD_PLANNED_BTN_TEXT.value,
+            ExpensesConstants.ACTION_BTN_TEXT_SIZE.value
+        )
+        text_x = x + (ExpensesConstants.ACTION_BTN_WIDTH.value - text_width) / 2
+        text_y = y + ExpensesConstants.ACTION_BTN_TEXT_OFFSET_Y.value
+
+        self.text_renderer.draw_text_with_shadow(
+            ExpensesConstants.ADD_PLANNED_BTN_TEXT.value,
+            text_x,
+            text_y,
+            ExpensesConstants.ACTION_BTN_TEXT_SIZE.value,
+            ExpensesConstants.ACTION_BTN_TEXT_THICKNESS.value,
+            ExpensesConstants.ACTION_BTN_TEXT_COLOR.value,
+            ExpensesConstants.ACTION_BTN_SHADOW_COLOR.value
+        )
+
+        self.add_planned_btn_bounds = (x, y, ExpensesConstants.ACTION_BTN_WIDTH.value, ExpensesConstants.ACTION_BTN_HEIGHT.value)
+
+        self.start_y += ExpensesConstants.ACTION_BTN_HEIGHT.value
+
     def draw(self):
         """Draw the expenses view."""
         self.start_y = ExpensesConstants.START_Y.value
@@ -238,6 +320,7 @@ class Expenses(DataTableView):
             ExpensesConstants.TEXT_PRIMARY.value,
             ExpensesConstants.TITLE_BOTTOM_MARGIN.value
         )
+        self.draw_action_buttons()
         self.draw_actual_expenses()
         self.draw_planned_expenses()
 
@@ -259,6 +342,20 @@ class Expenses(DataTableView):
         Returns:
             View name to switch to, or None
         """
+        # Check Edit Categories button
+        if self.edit_categories_btn_bounds:
+            btn_x, btn_y, btn_width, btn_height = self.edit_categories_btn_bounds
+            if (btn_x <= x <= btn_x + btn_width and
+                btn_y <= y <= btn_y + btn_height):
+                return "TRANSACTION_EDITOR"
+
+        # Check Add Planned Expense button
+        if self.add_planned_btn_bounds:
+            btn_x, btn_y, btn_width, btn_height = self.add_planned_btn_bounds
+            if (btn_x <= x <= btn_x + btn_width and
+                btn_y <= y <= btn_y + btn_height):
+                # TODO: Open add planned expense dialog
+                return None
 
         # Check actual expenses Load More button
         if self.actual_load_more_btn_bounds:

@@ -80,6 +80,19 @@ class IncomeConstants(Enum):
     LOAD_MORE_BTN_TEXT_COLOR = (255, 255, 255, 255)
     LOAD_MORE_BTN_SHADOW_COLOR = (80, 80, 80, 255)
 
+    # Action buttons
+    ACTION_BTN_HEIGHT = 40
+    ACTION_BTN_WIDTH = 150
+    ACTION_BTN_SPACING = 20
+    ACTION_BTN_MARGIN_TOP = 40
+    EDIT_CATEGORIES_BTN_TEXT = "Edit Categories"
+    ADD_PLANNED_BTN_TEXT = "Add Planned Income"
+    ACTION_BTN_TEXT_SIZE = 14
+    ACTION_BTN_TEXT_OFFSET_Y = 13
+    ACTION_BTN_TEXT_THICKNESS = 2
+    ACTION_BTN_TEXT_COLOR = (255, 255, 255, 255)
+    ACTION_BTN_SHADOW_COLOR = (80, 80, 80, 255)
+
     START_Y = TITLE_Y + 50
     BOTTOM_PADDING = 50 
 
@@ -110,7 +123,9 @@ class Income(DataTableView):
 
         # Track button positions for click handling
         self.actual_load_more_btn_bounds = None
-        self.scheduled_load_more_btn_bounds = None 
+        self.scheduled_load_more_btn_bounds = None
+        self.edit_categories_btn_bounds = None
+        self.add_planned_btn_bounds = None 
 
     def get_data(self):
         """Get current income data."""
@@ -237,6 +252,73 @@ class Income(DataTableView):
             IncomeConstants.LOAD_MORE_BTN_MARGIN_BOTTOM.value
         )
 
+    def draw_action_buttons(self):
+        """Draw Edit Categories and Add Planned Income buttons."""
+        self.start_y += IncomeConstants.ACTION_BTN_MARGIN_TOP.value
+
+        x = ViewConstants.CARD_X.value + IncomeConstants.START_X_OFFSET.value
+        y = self.start_y
+
+        # Edit Categories button
+        draw_button_cutout(
+            x,
+            y,
+            IncomeConstants.ACTION_BTN_WIDTH.value,
+            IncomeConstants.ACTION_BTN_HEIGHT.value,
+            self.background
+        )
+
+        text_width = calculate_text_width(
+            IncomeConstants.EDIT_CATEGORIES_BTN_TEXT.value,
+            IncomeConstants.ACTION_BTN_TEXT_SIZE.value
+        )
+        text_x = x + (IncomeConstants.ACTION_BTN_WIDTH.value - text_width) / 2
+        text_y = y + IncomeConstants.ACTION_BTN_TEXT_OFFSET_Y.value
+
+        self.text_renderer.draw_text_with_shadow(
+            IncomeConstants.EDIT_CATEGORIES_BTN_TEXT.value,
+            text_x,
+            text_y,
+            IncomeConstants.ACTION_BTN_TEXT_SIZE.value,
+            IncomeConstants.ACTION_BTN_TEXT_THICKNESS.value,
+            IncomeConstants.ACTION_BTN_TEXT_COLOR.value,
+            IncomeConstants.ACTION_BTN_SHADOW_COLOR.value
+        )
+
+        self.edit_categories_btn_bounds = (x, y, IncomeConstants.ACTION_BTN_WIDTH.value, IncomeConstants.ACTION_BTN_HEIGHT.value)
+
+        # Add Planned Income button
+        x += IncomeConstants.ACTION_BTN_WIDTH.value + IncomeConstants.ACTION_BTN_SPACING.value
+
+        draw_button_cutout(
+            x,
+            y,
+            IncomeConstants.ACTION_BTN_WIDTH.value,
+            IncomeConstants.ACTION_BTN_HEIGHT.value,
+            self.background
+        )
+
+        text_width = calculate_text_width(
+            IncomeConstants.ADD_PLANNED_BTN_TEXT.value,
+            IncomeConstants.ACTION_BTN_TEXT_SIZE.value
+        )
+        text_x = x + (IncomeConstants.ACTION_BTN_WIDTH.value - text_width) / 2
+        text_y = y + IncomeConstants.ACTION_BTN_TEXT_OFFSET_Y.value
+
+        self.text_renderer.draw_text_with_shadow(
+            IncomeConstants.ADD_PLANNED_BTN_TEXT.value,
+            text_x,
+            text_y,
+            IncomeConstants.ACTION_BTN_TEXT_SIZE.value,
+            IncomeConstants.ACTION_BTN_TEXT_THICKNESS.value,
+            IncomeConstants.ACTION_BTN_TEXT_COLOR.value,
+            IncomeConstants.ACTION_BTN_SHADOW_COLOR.value
+        )
+
+        self.add_planned_btn_bounds = (x, y, IncomeConstants.ACTION_BTN_WIDTH.value, IncomeConstants.ACTION_BTN_HEIGHT.value)
+
+        self.start_y += IncomeConstants.ACTION_BTN_HEIGHT.value
+
     def draw(self):
         """Draw the income view."""
         self.start_y = IncomeConstants.START_Y.value
@@ -247,6 +329,7 @@ class Income(DataTableView):
             IncomeConstants.TEXT_PRIMARY.value,
             IncomeConstants.TITLE_BOTTOM_MARGIN.value
         )
+        self.draw_action_buttons()
         self.draw_actual_income()
         self.draw_scheduled_income()
 
@@ -268,6 +351,21 @@ class Income(DataTableView):
         Returns:
             View name to switch to, or None
         """
+        # Check Edit Categories button
+        if self.edit_categories_btn_bounds:
+            btn_x, btn_y, btn_width, btn_height = self.edit_categories_btn_bounds
+            if (btn_x <= x <= btn_x + btn_width and
+                btn_y <= y <= btn_y + btn_height):
+                return "TRANSACTION_EDITOR"
+
+        # Check Add Planned Income button
+        if self.add_planned_btn_bounds:
+            btn_x, btn_y, btn_width, btn_height = self.add_planned_btn_bounds
+            if (btn_x <= x <= btn_x + btn_width and
+                btn_y <= y <= btn_y + btn_height):
+                # TODO: Open add planned income dialog
+                return None
+
         # Check actual income Load More button
         if self.actual_load_more_btn_bounds:
             btn_x, btn_y, btn_width, btn_height = self.actual_load_more_btn_bounds

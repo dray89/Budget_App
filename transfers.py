@@ -79,6 +79,19 @@ class TransfersConstants(Enum):
     LOAD_MORE_BTN_TEXT_COLOR = (255, 255, 255, 255)
     LOAD_MORE_BTN_SHADOW_COLOR = (80, 80, 80, 255)
 
+    # Action buttons
+    ACTION_BTN_HEIGHT = 40
+    ACTION_BTN_WIDTH = 150
+    ACTION_BTN_SPACING = 20
+    ACTION_BTN_MARGIN_TOP = 40
+    EDIT_CATEGORIES_BTN_TEXT = "Edit Categories"
+    ADD_PLANNED_BTN_TEXT = "Add Planned Transfer"
+    ACTION_BTN_TEXT_SIZE = 14
+    ACTION_BTN_TEXT_OFFSET_Y = 13
+    ACTION_BTN_TEXT_THICKNESS = 2
+    ACTION_BTN_TEXT_COLOR = (255, 255, 255, 255)
+    ACTION_BTN_SHADOW_COLOR = (80, 80, 80, 255)
+
     BOTTOM_PADDING = 50
     START_Y = 40
 
@@ -142,6 +155,8 @@ class Transfers(DataTableView):
         self.transfer_in_load_more_btn_bounds = None
         self.transfer_out_load_more_btn_bounds = None
         self.planned_load_more_btn_bounds = None
+        self.edit_categories_btn_bounds = None
+        self.add_planned_btn_bounds = None
 
     def get_data(self):
         """Get current transfers data."""
@@ -297,6 +312,73 @@ class Transfers(DataTableView):
             TransfersConstants.LOAD_MORE_BTN_MARGIN_BOTTOM.value
         )
 
+    def draw_action_buttons(self):
+        """Draw Edit Categories and Add Planned Transfer buttons."""
+        self.start_y += TransfersConstants.ACTION_BTN_MARGIN_TOP.value
+
+        x = ViewConstants.CARD_X.value + TransfersConstants.START_X_OFFSET.value
+        y = self.start_y
+
+        # Edit Categories button
+        draw_button_cutout(
+            x,
+            y,
+            TransfersConstants.ACTION_BTN_WIDTH.value,
+            TransfersConstants.ACTION_BTN_HEIGHT.value,
+            self.background
+        )
+
+        text_width = calculate_text_width(
+            TransfersConstants.EDIT_CATEGORIES_BTN_TEXT.value,
+            TransfersConstants.ACTION_BTN_TEXT_SIZE.value
+        )
+        text_x = x + (TransfersConstants.ACTION_BTN_WIDTH.value - text_width) / 2
+        text_y = y + TransfersConstants.ACTION_BTN_TEXT_OFFSET_Y.value
+
+        self.text_renderer.draw_text_with_shadow(
+            TransfersConstants.EDIT_CATEGORIES_BTN_TEXT.value,
+            text_x,
+            text_y,
+            TransfersConstants.ACTION_BTN_TEXT_SIZE.value,
+            TransfersConstants.ACTION_BTN_TEXT_THICKNESS.value,
+            TransfersConstants.ACTION_BTN_TEXT_COLOR.value,
+            TransfersConstants.ACTION_BTN_SHADOW_COLOR.value
+        )
+
+        self.edit_categories_btn_bounds = (x, y, TransfersConstants.ACTION_BTN_WIDTH.value, TransfersConstants.ACTION_BTN_HEIGHT.value)
+
+        # Add Planned Transfer button
+        x += TransfersConstants.ACTION_BTN_WIDTH.value + TransfersConstants.ACTION_BTN_SPACING.value
+
+        draw_button_cutout(
+            x,
+            y,
+            TransfersConstants.ACTION_BTN_WIDTH.value,
+            TransfersConstants.ACTION_BTN_HEIGHT.value,
+            self.background
+        )
+
+        text_width = calculate_text_width(
+            TransfersConstants.ADD_PLANNED_BTN_TEXT.value,
+            TransfersConstants.ACTION_BTN_TEXT_SIZE.value
+        )
+        text_x = x + (TransfersConstants.ACTION_BTN_WIDTH.value - text_width) / 2
+        text_y = y + TransfersConstants.ACTION_BTN_TEXT_OFFSET_Y.value
+
+        self.text_renderer.draw_text_with_shadow(
+            TransfersConstants.ADD_PLANNED_BTN_TEXT.value,
+            text_x,
+            text_y,
+            TransfersConstants.ACTION_BTN_TEXT_SIZE.value,
+            TransfersConstants.ACTION_BTN_TEXT_THICKNESS.value,
+            TransfersConstants.ACTION_BTN_TEXT_COLOR.value,
+            TransfersConstants.ACTION_BTN_SHADOW_COLOR.value
+        )
+
+        self.add_planned_btn_bounds = (x, y, TransfersConstants.ACTION_BTN_WIDTH.value, TransfersConstants.ACTION_BTN_HEIGHT.value)
+
+        self.start_y += TransfersConstants.ACTION_BTN_HEIGHT.value
+
     def draw(self):
         """Draw the transfers view."""
         self.start_y = TransfersConstants.START_Y.value
@@ -307,6 +389,7 @@ class Transfers(DataTableView):
             TransfersConstants.TEXT_PRIMARY.value,
             TransfersConstants.TITLE_BOTTOM_MARGIN.value
         )
+        self.draw_action_buttons()
         self.draw_transfers_in()
         self.draw_transfers_out()
         self.draw_planned_transfers()
@@ -329,6 +412,20 @@ class Transfers(DataTableView):
         Returns:
             View name to switch to, or None
         """
+        # Check Edit Categories button
+        if self.edit_categories_btn_bounds:
+            btn_x, btn_y, btn_width, btn_height = self.edit_categories_btn_bounds
+            if (btn_x <= x <= btn_x + btn_width and
+                btn_y <= y <= btn_y + btn_height):
+                return "TRANSACTION_EDITOR"
+
+        # Check Add Planned Transfer button
+        if self.add_planned_btn_bounds:
+            btn_x, btn_y, btn_width, btn_height = self.add_planned_btn_bounds
+            if (btn_x <= x <= btn_x + btn_width and
+                btn_y <= y <= btn_y + btn_height):
+                # TODO: Open add planned transfer dialog
+                return None
 
         # Check transfers in Load More button
         if self.transfer_in_load_more_btn_bounds:

@@ -34,6 +34,7 @@ class CategoryEditorConstants(Enum):
     # Dropdown
     DROPDOWN_WIDTH = 200
     DROPDOWN_MARGIN_BOTTOM = 20
+    DROPDOWN_SPACING = 20
     INPUT_BOX_WIDTH = 200
     INPUT_BOX_SPACING = 20
 
@@ -49,13 +50,10 @@ class CategoryEditorConstants(Enum):
 class CategoryEditor(DataTableView):
     """Category Editor view for recategorizing transactions."""
 
-    def __init__(self, income=None, expenses=None, planned_expenses=None, background=None):
+    def __init__(self, background=None):
         """Initialize the category editor view.
 
         Args:
-            income: Not used (for interface compatibility)
-            expenses: Not used (for interface compatibility)
-            planned_expenses: Not used (for interface compatibility)
             background: The shared Background instance for text cutout effects
         """
         super().__init__(background)
@@ -66,9 +64,14 @@ class CategoryEditor(DataTableView):
         self.transactions = data_source.transactions
 
         # Get unique categories for dropdown
-        self.categories = sorted(self.transactions['category_primary'].unique().tolist())
-        self.categories.append("Other")
-
+        
+        categories = [x.replace("_", " ") for x in self.transactions['category_primary'].unique().tolist()]
+        categories = [x.title() for x in categories]
+        self.categories = sorted(categories)
+        
+        self.categories.insert(-1, "Other")
+        self.categories = sorted(self.categories)
+        
         # Create dropdown (placeholder position, will be positioned in draw)
         self.category_dropdown = Dropdown(
             x=ViewConstants.CARD_X.value + CategoryEditorConstants.START_X_OFFSET.value,

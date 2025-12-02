@@ -63,7 +63,7 @@ class ViewManager:
 
         view = getattr(self.view_classes, view_name).value
 
-        self.views[view_name] = view(income=self.data_source.income, expenses=self.data_source.expenses, planned_expenses=self.data_source.planned_expenses, background=self.background)
+        self.views[view_name] = view(background=self.background)
         self.current_view_name = view_name
 
     def get_current_view(self) -> Any:

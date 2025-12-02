@@ -97,13 +97,10 @@ class ExpensesConstants(Enum):
 class Expenses(DataTableView):
     """Expenses view showing actual and planned expenses."""
 
-    def __init__(self, income=None, expenses=None, planned_expenses=None, background=None):
+    def __init__(self, background=None):
         """Initialize the expenses view.
 
         Args:
-            income: Not used (for interface compatibility)
-            expenses: Not used (for interface compatibility)
-            planned_expenses: Not used (for interface compatibility)
             background: The shared Background instance for text cutout effects
         """
         super().__init__(background)

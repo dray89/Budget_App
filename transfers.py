@@ -97,13 +97,10 @@ class TransfersConstants(Enum):
 class Transfers(DataTableView):
     """Transfers view showing transfers in and out."""
 
-    def __init__(self, income=None, expenses=None, planned_expenses=None, background=None):
+    def __init__(self, background=None):
         """Initialize the transfers view.
 
         Args:
-            income: Not used (for interface compatibility)
-            expenses: Not used (for interface compatibility)
-            planned_expenses: Not used (for interface compatibility)
             background: The shared Background instance for text cutout effects
         """
         super().__init__(background)

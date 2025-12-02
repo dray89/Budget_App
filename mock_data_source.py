@@ -24,14 +24,27 @@ class MockDataSource:
         self.transactions = None
         self.merchant_categories = self.load_merchant_categories()
         self.transactions = self._load_all_transactions()
-        # Apply user category overrides
-        self.transactions_corrected = self.apply_user_categories()
+  
+    @property
+    def transactions_corrected(self):
+        return self.apply_user_categories()
 
+    @property
+    def income(self):
         # Split into filtered datasets
-        self.income = self._filter_income(self.transactions_corrected)
-        self.expenses = self._filter_expenses(self.transactions_corrected)
-        self.transfers = self._filter_transfers(self.transactions_corrected)
-        self.planned_expenses = pd.DataFrame(self.planned_expense_repo.get_all(active_only=True))
+        return self._filter_income(self.transactions_corrected)
+
+    @property
+    def expenses(self):
+        return self._filter_expenses(self.transactions_corrected)
+
+    @property
+    def transfers(self):
+        return self._filter_transfers(self.transactions_corrected)
+
+    @property
+    def planned_expenses(self):
+        return pd.DataFrame(self.planned_expense_repo.get_all(active_only=True))
 
 
     def _get_connection(self):

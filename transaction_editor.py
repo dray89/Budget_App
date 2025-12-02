@@ -243,7 +243,7 @@ class CategoryEditor(DataTableView):
         self.merchant_list.height = visible_items * SelectableListConstants.ITEM_HEIGHT.value
 
         self.merchant_list.draw()
-
+        self.draw_more_btn(self.merchant_list.height)
         self.other_input_box()
 
         self.start_y += self.merchant_list.height + CategoryEditorConstants.DROPDOWN_PADDING.value
@@ -432,9 +432,10 @@ class CategoryEditor(DataTableView):
                     self.custom_category_text += chr(key)
 
     def draw_more_btn(self, list_height):
-        
+
         # Draw More button if there are more items
-        if len(self.options) > self.items_to_show:
+        sorted_options = self.merchant_list.get_sorted_options()
+        if len(sorted_options) > self.merchant_list.items_to_show:
             more_btn_x = self.dropdown_x
             more_btn_y = self.start_y
             more_btn_text = CategoryEditorConstants.MORE_BTN_TEXT.value

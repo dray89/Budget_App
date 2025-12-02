@@ -7,7 +7,7 @@ from column_names import DBColumnNames
 from mock_data_source import MockDataSource
 from transaction_repository import TransactionRepository
 from dropdown import Dropdown, DropdownConstants
-from selectable_list import SelectableList
+from selectable_list import SelectableList, SelectableListConstants
 from datetime import datetime
 import gl_wrapper as gl
 import glfw_wrapper as glfw
@@ -229,6 +229,12 @@ class CategoryEditor(DataTableView):
         # Update merchant list with filtered merchants
         self.merchant_list.options = self.get_filtered_merchants()
         self.merchant_list.y = self.start_y
+
+        # Recalculate height based on filtered options
+        visible_items = min(len(self.merchant_list.options), self.merchant_list.items_to_show)
+        self.merchant_list.height = visible_items * SelectableListConstants.ITEM_HEIGHT.value
+        if len(self.merchant_list.options) > self.merchant_list.items_to_show:
+            self.merchant_list.height += SelectableListConstants.MORE_BTN_HEIGHT.value
 
         self.merchant_list.draw()
 

@@ -225,12 +225,6 @@ class SelectableList:
             if x1 <= x <= x2 and y1 <= y <= y2:
                 # Load more items
                 self.items_to_show += SelectableListConstants.ITEMS_PER_PAGE.value
-                # Recalculate height
-                visible_items = min(len(self.options), self.items_to_show)
-                self.height = visible_items * SelectableListConstants.ITEM_HEIGHT.value
-                # Add height for More button if still needed
-                if len(self.options) > self.items_to_show:
-                    self.height += SelectableListConstants.MORE_BTN_HEIGHT.value
                 return True
 
         visible_items = min(len(self.options), self.items_to_show)

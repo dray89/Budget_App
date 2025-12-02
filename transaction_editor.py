@@ -5,9 +5,10 @@ from view_constants import ViewConstants
 from data_table_view import DataTableView
 from column_names import ColumnNames, DBColumnNames
 from mock_data_source import MockDataSource
-from dropdown import Dropdown
+from dropdown import Dropdown, DropdownConstants
 from datetime import datetime
 import gl_wrapper as gl
+import glfw_wrapper as glfw
 import numpy as np
 import pandas as pd
 
@@ -33,6 +34,8 @@ class CategoryEditorConstants(Enum):
     # Dropdown
     DROPDOWN_WIDTH = 200
     DROPDOWN_MARGIN_BOTTOM = 20
+    INPUT_BOX_WIDTH = 200
+    INPUT_BOX_SPACING = 20
 
     # Colors
     TEXT_PRIMARY = (45, 55, 72, 255)
@@ -64,6 +67,7 @@ class CategoryEditor(DataTableView):
 
         # Get unique categories for dropdown
         self.categories = sorted(self.transactions['category_primary'].unique().tolist())
+        self.categories.append("Other")
 
         # Create dropdown (placeholder position, will be positioned in draw)
         self.category_dropdown = Dropdown(
@@ -73,6 +77,10 @@ class CategoryEditor(DataTableView):
             options=self.categories,
             selected_index=0
         )
+
+        # Input box for "Other" category
+        self.custom_category_text = ""
+        self.show_input_box = False
 
         self.start_y = CategoryEditorConstants.START_Y.value
 
@@ -91,6 +99,43 @@ class CategoryEditor(DataTableView):
 
         # Draw dropdown
         self.category_dropdown.draw()
+
+        # Check if "Other" is selected
+        selected_value = self.category_dropdown.get_selected_value()
+        self.show_input_box = (selected_value == "Other")
+
+        # Draw input box if "Other" is selected
+        if self.show_input_box:
+            input_x = self.category_dropdown.x + CategoryEditorConstants.DROPDOWN_WIDTH.value + CategoryEditorConstants.INPUT_BOX_SPACING.value
+            input_y = self.category_dropdown.y
+
+            # Draw input box background
+            draw_rect(
+                input_x,
+                input_y,
+                CategoryEditorConstants.INPUT_BOX_WIDTH.value,
+                DropdownConstants.DROPDOWN_HEIGHT.value,
+                DropdownConstants.DROPDOWN_BG.value
+            )
+
+            # Draw input box border
+            border_width = DropdownConstants.BORDER_WIDTH.value
+            border_color = DropdownConstants.DROPDOWN_BORDER.value
+            draw_rect(input_x, input_y, CategoryEditorConstants.INPUT_BOX_WIDTH.value, border_width, border_color)
+            draw_rect(input_x, input_y + DropdownConstants.DROPDOWN_HEIGHT.value - border_width, CategoryEditorConstants.INPUT_BOX_WIDTH.value, border_width, border_color)
+            draw_rect(input_x, input_y, border_width, DropdownConstants.DROPDOWN_HEIGHT.value, border_color)
+            draw_rect(input_x + CategoryEditorConstants.INPUT_BOX_WIDTH.value - border_width, input_y, border_width, DropdownConstants.DROPDOWN_HEIGHT.value, border_color)
+
+            # Draw input text
+            self.text_renderer.get_font(ViewConstants.FONT_TYPE.value, DropdownConstants.TEXT_SIZE.value)
+            self.text_renderer.draw_text_over_image(
+                self.custom_category_text,
+                input_x + DropdownConstants.DROPDOWN_PADDING.value,
+                input_y + DropdownConstants.DROPDOWN_PADDING.value,
+                ViewConstants.WINDOW_WIDTH.value,
+                ViewConstants.WINDOW_HEIGHT.value,
+                DropdownConstants.TEXT_COLOR.value
+            )
 
         self.start_y += self.category_dropdown.y + CategoryEditorConstants.DROPDOWN_MARGIN_BOTTOM.value
 
@@ -140,4 +185,17 @@ class CategoryEditor(DataTableView):
 
     def handle_key(self, key, scancode, action, mods, window=None):
         """Handle keyboard input."""
-        pass
+        # Only handle text input if input box is visible
+        if not self.show_input_box:
+            return
+
+        if action == glfw.PRESS or action == glfw.REPEAT:
+            if key == glfw.KEY_BACKSPACE:
+                # Remove last character
+                self.custom_category_text = self.custom_category_text[:-1]
+            elif key == glfw.KEY_ENTER:
+                # Submit the custom category
+                pass
+            elif 32 <= key <= 126:
+                # Add printable character
+                self.custom_category_text += chr(key)

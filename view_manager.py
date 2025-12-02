@@ -14,6 +14,7 @@ from add_planned_transfer import AddPlannedTransfer
 from plaid_view import PlaidView
 from cash_flow import CashFlow
 from mock_data_source import MockDataSource
+from time_series import TimeSeries
 
 class Views(Enum):
     WELCOME = GettingStarted
@@ -28,6 +29,7 @@ class Views(Enum):
     ADD_PLANNED_TRANSFER = AddPlannedTransfer
     PLAID = PlaidView
     EULA = Eula
+    TIME_SERIES = TimeSeries
 
 class ViewManager:
     """Manages switching between different views (screens) in the app."""

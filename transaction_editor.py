@@ -81,6 +81,9 @@ class CategoryEditorConstants(Enum):
 
     START_X = ViewConstants.CARD_X.value + START_X_OFFSET
 
+    BORDER_WIDTH = 2
+    PADDING = 30
+
 class CategoryEditor(DataTableView):
     """Category Editor view for recategorizing transactions."""
 
@@ -154,6 +157,7 @@ class CategoryEditor(DataTableView):
             background=self.background
         )
 
+
     def get_filtered_merchants(self):
         """Filter merchants based on search text."""
         if not self.search_text:
@@ -176,7 +180,7 @@ class CategoryEditor(DataTableView):
         )
 
         # Draw border
-        border_width = 2
+        border_width = CategoryEditorConstants.BORDER_WIDTH.value
         border_color = CategoryEditorConstants.SEARCH_BAR_BORDER.value
         draw_rect(search_x, search_y, CategoryEditorConstants.SEARCH_BAR_WIDTH.value, border_width, border_color)
         draw_rect(search_x, search_y + CategoryEditorConstants.SEARCH_BAR_HEIGHT.value - border_width, CategoryEditorConstants.SEARCH_BAR_WIDTH.value, border_width, border_color)
@@ -225,7 +229,7 @@ class CategoryEditor(DataTableView):
             CategoryEditorConstants.SECTION_HEADER_SIZE.value,
             CategoryEditorConstants.START_X_OFFSET.value,
             CategoryEditorConstants.SECTION_HEADER_COLOR.value,
-            30
+            CategoryEditorConstants.PADDING.value
         )
 
         # Draw search bar
@@ -463,6 +467,7 @@ class CategoryEditor(DataTableView):
         width = CategoryEditorConstants.MORE_BTN_WIDTH.value
         height = CategoryEditorConstants.MORE_BTN_HEIGHT.value
         text_size = CategoryEditorConstants.MORE_BTN_TEXT_SIZE.value
+
         # Draw More button if there are more items
         sorted_options = self.merchant_list.get_sorted_options()
         if len(sorted_options) > self.merchant_list.items_to_show:

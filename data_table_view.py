@@ -14,8 +14,9 @@ class DataTableView:
         Args:
             background: The shared Background instance for text cutout effects
         """
-        super().__init__(background)
         self.start_y = 0
+        self.text_renderer = TextRenderer()
+        self.background = background
 
     def get_row_y(self, idx, row_height):
         """Calculate Y position for a row index."""

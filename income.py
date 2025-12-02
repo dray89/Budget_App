@@ -184,12 +184,8 @@ class Income(DataTableView):
             IncomeConstants.LIST_START_OFFSET.value
         )
 
-        filtered_income = self.filter_dataframe_by_na(self.income, ColumnNames.INCOME_AMOUNT.value)
-        filtered_income = self.filter_df_by_zero(filtered_income, ColumnNames.INCOME_AMOUNT.value)
-        filtered_income = self.filter_df_by_date(filtered_income, ColumnNames.INCOME_DATE_AVAILABLE.value)
-
-        total_rows = len(filtered_income)
-        income_to_show = filtered_income.head(self.actual_rows_to_show)
+        total_rows = len(self.income)
+        income_to_show = self.income.head(self.actual_rows_to_show)
 
         if not income_to_show.empty:
             self.draw_income_rows(income_to_show, ColumnNames.INCOME_DATE_AVAILABLE.value, ColumnNames.INCOME_DESCRIPTION.value, ColumnNames.INCOME_NAME.value, ColumnNames.INCOME_AMOUNT.value)
@@ -227,12 +223,8 @@ class Income(DataTableView):
             IncomeConstants.LIST_START_OFFSET.value
         )
 
-        filtered_income = self.filter_dataframe_by_na(self.income, ColumnNames.INCOME_AMOUNT.value)
-        filtered_income = self.filter_df_by_zero(filtered_income, ColumnNames.INCOME_AMOUNT.value)
-        filtered_income = self.filter_df_by_future_dates(filtered_income, ColumnNames.INCOME_DATE_AVAILABLE.value)
-
-        total_rows = len(filtered_income)
-        income_to_show = filtered_income.head(self.scheduled_rows_to_show)
+        total_rows = len(self.income)
+        income_to_show = self.income.head(self.scheduled_rows_to_show)
 
         if not income_to_show.empty:
             self.draw_income_rows(income_to_show, ColumnNames.INCOME_DATE_AVAILABLE.value, ColumnNames.INCOME_DESCRIPTION.value, ColumnNames.INCOME_NAME.value, ColumnNames.INCOME_AMOUNT.value)

@@ -78,18 +78,6 @@ class DataTableView:
         """
         return num_rows * row_height
 
-    def filter_df_by_date(self, df, column):
-        return df[df[column] <= self.today]
-
-    def filter_dataframe_by_na(self, df, column):
-        return df[df[column].notnull()]
-
-    def filter_df_by_zero(self, df, column):
-        return df[df[column] != 0]
-
-    def filter_df_by_future_dates(self, df, column):
-        return  df[df[column] >= self.today]
-
     def filter_df_by_category(self, df, category_column, category_value):
         """Filter dataframe by category value.
 

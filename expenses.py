@@ -171,12 +171,8 @@ class Expenses(DataTableView):
             ExpensesConstants.LIST_START_OFFSET.value
         )
 
-        filtered_expenses = self.filter_dataframe_by_na(self.expenses, ColumnNames.EXPENSE_AMOUNT.value)
-        filtered_expenses = self.filter_df_by_zero(filtered_expenses, ColumnNames.EXPENSE_AMOUNT.value)
-        filtered_expenses = self.filter_df_by_date(filtered_expenses, ColumnNames.EXPENSE_DATE.value)
-
-        total_rows = len(filtered_expenses)
-        expenses_to_show = filtered_expenses.head(self.actual_rows_to_show)
+        total_rows = len(self.expenses)
+        expenses_to_show = self.expenses.head(self.actual_rows_to_show)
 
         if not expenses_to_show.empty:
             self.draw_expense_rows(expenses_to_show, ColumnNames.EXPENSE_DATE.value, ColumnNames.EXPENSE_DESCRIPTION.value, ColumnNames.EXPENSE_NAME.value, ColumnNames.EXPENSE_AMOUNT.value)
@@ -214,38 +210,34 @@ class Expenses(DataTableView):
             ExpensesConstants.LIST_START_OFFSET.value
         )
 
-        if self.planned_expenses.empty:
-            return
+        if not self.planned_expenses.empty:
+            total_rows = len(self.planned_expenses)
+            expenses_to_show = self.planned_expenses.head(self.planned_rows_to_show)
 
-        filtered_expenses = self.filter_dataframe_by_na(self.planned_expenses, ColumnNames.PLANNED_EXPENSE_AMOUNT.value)
-        filtered_expenses = self.filter_df_by_zero(filtered_expenses, ColumnNames.PLANNED_EXPENSE_AMOUNT.value)
-        filtered_expenses = self.filter_df_by_future_dates(filtered_expenses, ColumnNames.PLANNED_EXPENSE_DATE.value)
+            if not expenses_to_show.empty:
+                self.draw_expense_rows(expenses_to_show, ColumnNames.PLANNED_EXPENSE_DATE.value, ColumnNames.PLANNED_EXPENSE_DESCRIPTION.value, ColumnNames.PLANNED_EXPENSE_NAME.value, ColumnNames.PLANNED_EXPENSE_AMOUNT.value)
+                self.start_y += len(expenses_to_show) * ExpensesConstants.ROW_HEIGHT.value
 
-        total_rows = len(filtered_expenses)
-        expenses_to_show = filtered_expenses.head(self.planned_rows_to_show)
+            # Draw Load More button if there are more rows
+            has_more = total_rows > self.planned_rows_to_show
+            self.planned_load_more_btn_bounds = self.draw_load_more_button(
+                has_more,
+                ExpensesConstants.START_X_OFFSET.value,
+                ExpensesConstants.LOAD_MORE_BTN_WIDTH.value,
+                ExpensesConstants.LOAD_MORE_BTN_HEIGHT.value,
+                ExpensesConstants.LOAD_MORE_BTN_TEXT.value,
+                ExpensesConstants.LOAD_MORE_BTN_TEXT_SIZE.value,
+                ExpensesConstants.LOAD_MORE_BTN_TEXT_OFFSET_Y.value,
+                ExpensesConstants.LOAD_MORE_BTN_TEXT_THICKNESS.value,
+                ExpensesConstants.LOAD_MORE_BTN_TEXT_COLOR.value,
+                ExpensesConstants.LOAD_MORE_BTN_SHADOW_COLOR.value,
+                ExpensesConstants.LOAD_MORE_BTN_MARGIN_TOP.value,
+                ExpensesConstants.LOAD_MORE_BTN_MARGIN_BOTTOM.value
+            )
+        else:
+            self.planned_load_more_btn_bounds = None
 
-        if not expenses_to_show.empty:
-            self.draw_expense_rows(expenses_to_show, ColumnNames.PLANNED_EXPENSE_DATE.value, ColumnNames.PLANNED_EXPENSE_DESCRIPTION.value, ColumnNames.PLANNED_EXPENSE_NAME.value, ColumnNames.PLANNED_EXPENSE_AMOUNT.value)
-            self.start_y += len(expenses_to_show) * ExpensesConstants.ROW_HEIGHT.value
-
-        # Draw Load More button if there are more rows
-        has_more = total_rows > self.planned_rows_to_show
-        self.planned_load_more_btn_bounds = self.draw_load_more_button(
-            has_more,
-            ExpensesConstants.START_X_OFFSET.value,
-            ExpensesConstants.LOAD_MORE_BTN_WIDTH.value,
-            ExpensesConstants.LOAD_MORE_BTN_HEIGHT.value,
-            ExpensesConstants.LOAD_MORE_BTN_TEXT.value,
-            ExpensesConstants.LOAD_MORE_BTN_TEXT_SIZE.value,
-            ExpensesConstants.LOAD_MORE_BTN_TEXT_OFFSET_Y.value,
-            ExpensesConstants.LOAD_MORE_BTN_TEXT_THICKNESS.value,
-            ExpensesConstants.LOAD_MORE_BTN_TEXT_COLOR.value,
-            ExpensesConstants.LOAD_MORE_BTN_SHADOW_COLOR.value,
-            ExpensesConstants.LOAD_MORE_BTN_MARGIN_TOP.value,
-            ExpensesConstants.LOAD_MORE_BTN_MARGIN_BOTTOM.value
-        )
-
-        # Draw Add Planned Expense button next to Load More button
+        # Draw Add Planned Expense button (next to Load More if it exists, standalone otherwise)
         self.draw_add_planned_button(self.planned_load_more_btn_bounds)
 
 

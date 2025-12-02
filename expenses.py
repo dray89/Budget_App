@@ -199,6 +199,9 @@ class Expenses(DataTableView):
             ExpensesConstants.LOAD_MORE_BTN_MARGIN_BOTTOM.value
         )
 
+        # Draw Edit Categories button
+        self.draw_edit_categories_button()
+
         self.start_y += ExpensesConstants.SECTION_SPACING.value
 
     def draw_planned_expenses(self):
@@ -242,14 +245,16 @@ class Expenses(DataTableView):
             ExpensesConstants.LOAD_MORE_BTN_MARGIN_BOTTOM.value
         )
 
+        # Draw Add Planned Expense button
+        self.draw_add_planned_button()
 
-    def draw_action_buttons(self):
-        """Draw Edit Categories and Add Planned Expense buttons."""
+
+    def draw_edit_categories_button(self):
+        """Draw Edit Categories button under actual expenses section."""
         self.start_y += ExpensesConstants.ACTION_BTN_MARGIN_TOP.value
 
         x = ViewConstants.CARD_X.value + ExpensesConstants.START_X_OFFSET.value
 
-        # Edit Categories button
         font = self.text_renderer.get_font(ViewConstants.FONT_TYPE.value, ExpensesConstants.ACTION_BTN_TEXT_SIZE.value)
         text_width = calculate_text_width(ExpensesConstants.EDIT_CATEGORIES_BTN_TEXT.value, ExpensesConstants.ACTION_BTN_TEXT_SIZE.value, font)
         text_x = ExpensesConstants.ACTION_BTN_WIDTH.value / 2 - text_width / 2
@@ -274,8 +279,13 @@ class Expenses(DataTableView):
 
         self.edit_categories_btn_bounds = (x, self.start_y, ExpensesConstants.ACTION_BTN_WIDTH.value, ExpensesConstants.ACTION_BTN_HEIGHT.value)
 
-        # Add Planned Expense button
-        x += ExpensesConstants.ACTION_BTN_WIDTH.value + ExpensesConstants.ACTION_BTN_SPACING.value
+        self.start_y += ExpensesConstants.ACTION_BTN_HEIGHT.value
+
+    def draw_add_planned_button(self):
+        """Draw Add Planned Expense button under planned expenses section."""
+        self.start_y += ExpensesConstants.ACTION_BTN_MARGIN_TOP.value
+
+        x = ViewConstants.CARD_X.value + ExpensesConstants.START_X_OFFSET.value
 
         font = self.text_renderer.get_font(ViewConstants.FONT_TYPE.value, ExpensesConstants.ACTION_BTN_TEXT_SIZE.value)
         text_width = calculate_text_width(ExpensesConstants.ADD_PLANNED_BTN_TEXT.value, ExpensesConstants.ACTION_BTN_TEXT_SIZE.value, font)
@@ -313,7 +323,6 @@ class Expenses(DataTableView):
             ExpensesConstants.TEXT_PRIMARY.value,
             ExpensesConstants.TITLE_BOTTOM_MARGIN.value
         )
-        self.draw_action_buttons()
         self.draw_actual_expenses()
         self.draw_planned_expenses()
 

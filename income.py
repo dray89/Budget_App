@@ -212,6 +212,9 @@ class Income(DataTableView):
             IncomeConstants.LOAD_MORE_BTN_MARGIN_BOTTOM.value
         )
 
+        # Draw Edit Categories button
+        self.draw_edit_categories_button()
+
         self.start_y += IncomeConstants.SECTION_SPACING.value
 
     def draw_scheduled_income(self):
@@ -252,13 +255,15 @@ class Income(DataTableView):
             IncomeConstants.LOAD_MORE_BTN_MARGIN_BOTTOM.value
         )
 
-    def draw_action_buttons(self):
-        """Draw Edit Categories and Add Planned Income buttons."""
+        # Draw Add Planned Income button
+        self.draw_add_planned_button()
+
+    def draw_edit_categories_button(self):
+        """Draw Edit Categories button under actual income section."""
         self.start_y += IncomeConstants.ACTION_BTN_MARGIN_TOP.value
 
         x = ViewConstants.CARD_X.value + IncomeConstants.START_X_OFFSET.value
 
-        # Edit Categories button
         font = self.text_renderer.get_font(ViewConstants.FONT_TYPE.value, IncomeConstants.ACTION_BTN_TEXT_SIZE.value)
         text_width = calculate_text_width(IncomeConstants.EDIT_CATEGORIES_BTN_TEXT.value, IncomeConstants.ACTION_BTN_TEXT_SIZE.value, font)
         text_x = IncomeConstants.ACTION_BTN_WIDTH.value / 2 - text_width / 2
@@ -283,8 +288,13 @@ class Income(DataTableView):
 
         self.edit_categories_btn_bounds = (x, self.start_y, IncomeConstants.ACTION_BTN_WIDTH.value, IncomeConstants.ACTION_BTN_HEIGHT.value)
 
-        # Add Planned Income button
-        x += IncomeConstants.ACTION_BTN_WIDTH.value + IncomeConstants.ACTION_BTN_SPACING.value
+        self.start_y += IncomeConstants.ACTION_BTN_HEIGHT.value
+
+    def draw_add_planned_button(self):
+        """Draw Add Planned Income button under scheduled income section."""
+        self.start_y += IncomeConstants.ACTION_BTN_MARGIN_TOP.value
+
+        x = ViewConstants.CARD_X.value + IncomeConstants.START_X_OFFSET.value
 
         font = self.text_renderer.get_font(ViewConstants.FONT_TYPE.value, IncomeConstants.ACTION_BTN_TEXT_SIZE.value)
         text_width = calculate_text_width(IncomeConstants.ADD_PLANNED_BTN_TEXT.value, IncomeConstants.ACTION_BTN_TEXT_SIZE.value, font)
@@ -322,7 +332,6 @@ class Income(DataTableView):
             IncomeConstants.TEXT_PRIMARY.value,
             IncomeConstants.TITLE_BOTTOM_MARGIN.value
         )
-        self.draw_action_buttons()
         self.draw_actual_income()
         self.draw_scheduled_income()
 

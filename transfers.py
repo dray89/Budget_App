@@ -282,6 +282,9 @@ class Transfers(DataTableView):
             TransfersConstants.LOAD_MORE_BTN_MARGIN_BOTTOM.value
         )
 
+        # Draw Edit Categories button
+        self.draw_edit_categories_button()
+
 
     def draw_planned_transfers(self):
         """Draw planned transfers section."""
@@ -312,13 +315,15 @@ class Transfers(DataTableView):
             TransfersConstants.LOAD_MORE_BTN_MARGIN_BOTTOM.value
         )
 
-    def draw_action_buttons(self):
-        """Draw Edit Categories and Add Planned Transfer buttons."""
+        # Draw Add Planned Transfer button
+        self.draw_add_planned_button()
+
+    def draw_edit_categories_button(self):
+        """Draw Edit Categories button under actual transfers sections."""
         self.start_y += TransfersConstants.ACTION_BTN_MARGIN_TOP.value
 
         x = ViewConstants.CARD_X.value + TransfersConstants.START_X_OFFSET.value
 
-        # Edit Categories button
         font = self.text_renderer.get_font(ViewConstants.FONT_TYPE.value, TransfersConstants.ACTION_BTN_TEXT_SIZE.value)
         text_width = calculate_text_width(TransfersConstants.EDIT_CATEGORIES_BTN_TEXT.value, TransfersConstants.ACTION_BTN_TEXT_SIZE.value, font)
         text_x = TransfersConstants.ACTION_BTN_WIDTH.value / 2 - text_width / 2
@@ -343,8 +348,13 @@ class Transfers(DataTableView):
 
         self.edit_categories_btn_bounds = (x, self.start_y, TransfersConstants.ACTION_BTN_WIDTH.value, TransfersConstants.ACTION_BTN_HEIGHT.value)
 
-        # Add Planned Transfer button
-        x += TransfersConstants.ACTION_BTN_WIDTH.value + TransfersConstants.ACTION_BTN_SPACING.value
+        self.start_y += TransfersConstants.ACTION_BTN_HEIGHT.value
+
+    def draw_add_planned_button(self):
+        """Draw Add Planned Transfer button under planned transfers section."""
+        self.start_y += TransfersConstants.ACTION_BTN_MARGIN_TOP.value
+
+        x = ViewConstants.CARD_X.value + TransfersConstants.START_X_OFFSET.value
 
         font = self.text_renderer.get_font(ViewConstants.FONT_TYPE.value, TransfersConstants.ACTION_BTN_TEXT_SIZE.value)
         text_width = calculate_text_width(TransfersConstants.ADD_PLANNED_BTN_TEXT.value, TransfersConstants.ACTION_BTN_TEXT_SIZE.value, font)
@@ -382,7 +392,6 @@ class Transfers(DataTableView):
             TransfersConstants.TEXT_PRIMARY.value,
             TransfersConstants.TITLE_BOTTOM_MARGIN.value
         )
-        self.draw_action_buttons()
         self.draw_transfers_in()
         self.draw_transfers_out()
         self.draw_planned_transfers()

@@ -260,7 +260,7 @@ class CashFlow:
         Returns:
             YTD transfers
         """
-        if transfers_df.empty:
+        if transactions.empty:
             return 0.0
 
         ytd_df = self.filter_by_year(transactions)

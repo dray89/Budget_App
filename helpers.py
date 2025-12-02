@@ -1061,6 +1061,36 @@ def draw_data_row_backgrounds(num_rows: int, start_y: float, start_x: float,
         draw_rect(start_x, row_y, content_width, row_height, bg_color)
 
 
+def draw_border(x: float, y: float, width: float, height: float,
+                border_color: Tuple[float, float, float, float],
+                border_width: float = 2) -> None:
+    """Draw border around rectangle.
+
+    Parameters
+    ----------
+    x : float
+        X position
+    y : float
+        Y position
+    width : float
+        Width of bordered area
+    height : float
+        Height of bordered area
+    border_color : Tuple[float, float, float, float]
+        RGBA border color
+    border_width : float
+        Border thickness (default: 2)
+    """
+    # Top
+    draw_rect(x, y, width, border_width, border_color)
+    # Bottom
+    draw_rect(x, y + height - border_width, width, border_width, border_color)
+    # Left
+    draw_rect(x, y, border_width, height, border_color)
+    # Right
+    draw_rect(x + width - border_width, y, border_width, height, border_color)
+
+
 '''
 def sample_background_color(self, x: int, y: int):
     # Sample background colors once for all text elements

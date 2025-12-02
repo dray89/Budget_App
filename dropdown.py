@@ -1,5 +1,5 @@
 from enum import Enum
-from helpers import draw_rect, calculate_text_width
+from helpers import draw_rect, draw_border, calculate_text_width
 from render_text import TextRenderer
 from view_constants import ViewConstants
 
@@ -57,11 +57,13 @@ class Dropdown:
         )
 
         # Draw border
-        self._draw_border(
+        draw_border(
             self.x,
             self.y,
             self.width,
-            DropdownConstants.DROPDOWN_HEIGHT.value
+            DropdownConstants.DROPDOWN_HEIGHT.value,
+            DropdownConstants.DROPDOWN_BORDER.value,
+            DropdownConstants.BORDER_WIDTH.value
         )
 
         # Draw selected text
@@ -93,20 +95,6 @@ class Dropdown:
         if self.is_open:
             self._draw_dropdown_list()
 
-    def _draw_border(self, x, y, width, height):
-        """Draw border around rectangle."""
-        border_width = DropdownConstants.BORDER_WIDTH.value
-        border_color = DropdownConstants.DROPDOWN_BORDER.value
-
-        # Top
-        draw_rect(x, y, width, border_width, border_color)
-        # Bottom
-        draw_rect(x, y + height - border_width, width, border_width, border_color)
-        # Left
-        draw_rect(x, y, border_width, height, border_color)
-        # Right
-        draw_rect(x + width - border_width, y, border_width, height, border_color)
-
     def _draw_dropdown_list(self):
         """Draw the expanded dropdown list."""
         list_y = self.y + DropdownConstants.DROPDOWN_HEIGHT.value
@@ -125,7 +113,7 @@ class Dropdown:
         )
 
         # Draw border around list
-        self._draw_border(self.x, list_y, self.width, list_height)
+        draw_border(self.x, list_y, self.width, list_height, DropdownConstants.DROPDOWN_BORDER.value, DropdownConstants.BORDER_WIDTH.value)
 
         # Draw each option
         for i, option in enumerate(self.options[:visible_items]):

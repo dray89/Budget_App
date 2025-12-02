@@ -1,5 +1,5 @@
 from enum import Enum
-from helpers import draw_rect, draw_texture, calculate_text_width
+from helpers import draw_rect, draw_border, draw_texture, calculate_text_width
 from render_text import TextRenderer
 from view_constants import ViewConstants
 
@@ -124,20 +124,6 @@ class SelectableList:
             )
 
 
-    def _draw_border(self, x, y, width, height):
-        """Draw border around rectangle."""
-        border_width = SelectableListConstants.BORDER_WIDTH.value
-        border_color = SelectableListConstants.CHECKBOX_BORDER.value
-
-        # Top
-        draw_rect(x, y, width, border_width, border_color)
-        # Bottom
-        draw_rect(x, y + height - border_width, width, border_width, border_color)
-        # Left
-        draw_rect(x, y, border_width, height, border_color)
-        # Right
-        draw_rect(x + width - border_width, y, border_width, height, border_color)
-
     def _draw_checkbox(self, x, y, is_checked):
         """Draw a checkbox.
 
@@ -167,7 +153,7 @@ class SelectableList:
             )
 
         # Draw checkbox border
-        self._draw_border(x, y, checkbox_size, checkbox_size)
+        draw_border(x, y, checkbox_size, checkbox_size, SelectableListConstants.CHECKBOX_BORDER.value, SelectableListConstants.BORDER_WIDTH.value)
 
     def handle_click(self, x, y):
         """Handle click on list.

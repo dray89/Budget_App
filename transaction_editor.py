@@ -224,13 +224,6 @@ class CategoryEditor(DataTableView):
             30
         )
 
-        self.category_dropdown.y = self.start_y
-
-        # Draw dropdown
-        self.category_dropdown.draw()
-
-        self.start_y += self.category_dropdown.height + CategoryEditorConstants.DROPDOWN_PADDING.value
-
         # Draw search bar
         self.draw_search_bar()
 
@@ -244,10 +237,19 @@ class CategoryEditor(DataTableView):
         self.merchant_list.height = visible_items * SelectableListConstants.ITEM_HEIGHT.value
 
         self.merchant_list.draw()
-        self.draw_more_btn(self.merchant_list.height)
-        self.other_input_box()
 
         self.start_y += self.merchant_list.height + CategoryEditorConstants.DROPDOWN_PADDING.value
+
+        self.draw_more_btn(self.merchant_list.height)
+
+        self.category_dropdown.y = self.start_y
+
+        # Draw dropdown
+        self.category_dropdown.draw()
+
+        self.other_input_box()
+
+        self.start_y += self.category_dropdown.height + CategoryEditorConstants.DROPDOWN_PADDING.value
 
         # Draw submit button
         self.start_y += CategoryEditorConstants.SUBMIT_BTN_MARGIN_TOP.value
@@ -433,16 +435,18 @@ class CategoryEditor(DataTableView):
                     self.custom_category_text += chr(key)
 
     def draw_more_btn(self, list_height):
-
+        width = CategoryEditorConstants.MORE_BTN_WIDTH.value
+        height = CategoryEditorConstants.MORE_BTN_HEIGHT.value
+        text_size = CategoryEditorConstants.MORE_BTN_TEXT_SIZE.value
         # Draw More button if there are more items
         sorted_options = self.merchant_list.get_sorted_options()
         if len(sorted_options) > self.merchant_list.items_to_show:
             more_btn_x = self.dropdown_x
             more_btn_y = self.start_y
             more_btn_text = CategoryEditorConstants.MORE_BTN_TEXT.value
-            font = self.text_renderer.get_font(ViewConstants.FONT_TYPE.value, CategoryEditorConstants.MORE_BTN_TEXT_SIZE.value)
-            text_width = calculate_text_width(more_btn_text, CategoryEditorConstants.MORE_BTN_TEXT_SIZE.value, font)
-            text_x = CategoryEditorConstants.MORE_BTN_WIDTH.value / 2 - text_width / 2
+            font = self.text_renderer.get_font(ViewConstants.FONT_TYPE.value, text_size)
+            text_width = calculate_text_width(more_btn_text, text_size, font)
+            text_x = width / 2 - text_width / 2
 
             # Draw More button with cutout effect
             draw_button_cutout(
@@ -450,21 +454,21 @@ class CategoryEditor(DataTableView):
                 self.background.texture_id,
                 more_btn_x,
                 more_btn_y,
-                CategoryEditorConstants.MORE_BTN_WIDTH.value,
-                CategoryEditorConstants.MORE_BTN_HEIGHT.value,
+                width,
+                height,
                 more_btn_text,
                 text_width,
                 font,
                 text_x,
-                (CategoryEditorConstants.MORE_BTN_HEIGHT.value - CategoryEditorConstants.MORE_BTN_TEXT_SIZE.value) // 2,
-                CategoryEditorConstants.MORE_BTN_TEXT_SIZE.value,
+                (height - text_size) // 2,
+                text_size,
                 1,
                 (255, 255, 255, 255),
                 (80, 80, 80, 255)
             )
 
-            self.more_btn_bounds = (more_btn_x, more_btn_y, more_btn_x + CategoryEditorConstants.DROPDOWN_WIDTH.value, CategoryEditorConstants.MORE_BTN_HEIGHT.value)
-            self.start_y += CategoryEditorConstants.MORE_BTN_HEIGHT.value + CategoryEditorConstants.DROPDOWN_PADDING.value 
+            self.more_btn_bounds = (more_btn_x, more_btn_y, more_btn_x + width, more_btn_y + height)
+            self.start_y += height + CategoryEditorConstants.DROPDOWN_PADDING.value 
         else:
             self.more_btn_bounds = None
             self.start_y += CategoryEditorConstants.DROPDOWN_PADDING.value

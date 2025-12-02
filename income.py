@@ -373,7 +373,7 @@ class Income(DataTableView):
             btn_x, btn_y, btn_width, btn_height = self.edit_categories_btn_bounds
             if (btn_x <= x <= btn_x + btn_width and
                 btn_y <= y <= btn_y + btn_height):
-                return "TRANSACTION_EDITOR"
+                return "INCOME_TRANSACTION_EDITOR"
 
         # Check Add Planned Income button
         if self.add_planned_btn_bounds:

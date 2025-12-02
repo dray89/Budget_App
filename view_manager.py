@@ -6,7 +6,9 @@ from dashboard import Dashboard
 from income import Income
 from expenses import Expenses
 from transfers import Transfers
-from transaction_editor import CategoryEditor
+from income_category_editor import IncomeCategoryEditor
+from expense_category_editor import ExpenseCategoryEditor
+from transfer_category_editor import TransferCategoryEditor
 from add_planned_income import AddPlannedIncome
 from add_planned_expense import AddPlannedExpense
 from add_planned_transfer import AddPlannedTransfer
@@ -20,7 +22,9 @@ class Views(Enum):
     INCOME = Income
     EXPENSES = Expenses
     TRANSFERS = Transfers
-    TRANSACTION_EDITOR = CategoryEditor
+    INCOME_TRANSACTION_EDITOR = IncomeCategoryEditor
+    EXPENSES_TRANSACTION_EDITOR = ExpenseCategoryEditor
+    TRANSFERS_TRANSACTION_EDITOR = TransferCategoryEditor
     ADD_PLANNED_INCOME = AddPlannedIncome
     ADD_PLANNED_EXPENSE = AddPlannedExpense
     ADD_PLANNED_TRANSFER = AddPlannedTransfer

@@ -67,7 +67,7 @@ class CategoryEditor(DataTableView):
         self.show_input_box = False
 
         self.start_y = CategoryEditorConstants.START_Y.value
-
+        self.category_dropdown = None
 
     def get_categories(self, transactions):
         # Get unique categories for dropdown
@@ -100,7 +100,6 @@ class CategoryEditor(DataTableView):
             30
         )
 
-        # Update dropdown position
         self.category_dropdown.y = self.start_y
 
         # Draw dropdown

@@ -364,7 +364,7 @@ class Expenses(DataTableView):
             btn_x, btn_y, btn_width, btn_height = self.edit_categories_btn_bounds
             if (btn_x <= x <= btn_x + btn_width and
                 btn_y <= y <= btn_y + btn_height):
-                return "TRANSACTION_EDITOR"
+                return "EXPENSES_TRANSACTION_EDITOR"
 
         # Check Add Planned Expense button
         if self.add_planned_btn_bounds:

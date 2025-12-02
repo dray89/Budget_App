@@ -443,14 +443,14 @@ class Transfers(DataTableView):
             btn_x, btn_y, btn_width, btn_height = self.transfer_in_edit_btn_bounds
             if (btn_x <= x <= btn_x + btn_width and
                 btn_y <= y <= btn_y + btn_height):
-                return "TRANSACTION_EDITOR"
+                return "TRANSFERS_TRANSACTION_EDITOR"
 
         # Check Edit Categories buttons (transfers out)
         if self.transfer_out_edit_btn_bounds:
             btn_x, btn_y, btn_width, btn_height = self.transfer_out_edit_btn_bounds
             if (btn_x <= x <= btn_x + btn_width and
                 btn_y <= y <= btn_y + btn_height):
-                return "TRANSACTION_EDITOR"
+                return "TRANSFERS_TRANSACTION_EDITOR"
 
         # Check Add Planned Transfer button
         if self.add_planned_btn_bounds:

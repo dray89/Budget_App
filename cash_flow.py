@@ -93,7 +93,7 @@ class CashFlow:
         if income_df.empty:
             return income_df
 
-        return income_df[income_df[category_primary_col] == TransactionType.INCOME.value.upper()]
+        return income_df[income_df[category_primary_col].str.upper() == TransactionType.INCOME.value.upper()]
 
     def calculate_balance(self, income, expenses, transfers) -> float:
         """Calculate current balance from transactions.

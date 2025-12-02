@@ -72,7 +72,7 @@ class Dashboard:
         self.expenses = expenses if expenses is not None else pd.DataFrame()
         self.start_y = DashboardConstants.START_Y.value
         data_source = MockDataSource()
-        self.income = data_source.transactions
+        self.income = data_source.income
         self.expenses = data_source.expenses
         self.transfers = data_source.transfers
         self.cash_flow = CashFlow()

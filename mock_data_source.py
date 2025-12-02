@@ -141,7 +141,7 @@ class MockDataSource:
         return df 
 
     def _filter_income(self, transactions):
-        """Filter transactions to get actual income only (no transfers, no refunds).
+        """Filter transactions to get actual income only (no transfers, including refunds).
 
         Args:
             transactions: All transactions DataFrame
@@ -149,10 +149,9 @@ class MockDataSource:
         Returns:
             DataFrame with income data
         """
-        # Filter to positive amounts and INCOME category, excluding refunds
+        # Filter to positive amounts and INCOME category
         df = transactions[transactions[DBColumnNames.AMOUNT.value] > 0].copy()
         df = df[df[DBColumnNames.CATEGORY_PRIMARY.value].str.upper() == TransactionType.INCOME.value.upper()]
-        df = df[~df[DBColumnNames.CATEGORY_DETAILED.value].str.upper().str.contains('REFUND', na=False)]
 
         return df
 

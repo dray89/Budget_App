@@ -335,7 +335,6 @@ class Transfers(DataTableView):
             x = load_x + load_width + TransfersConstants.ACTION_BTN_SPACING.value
         else:
             # No load more button, position below section with margin
-            self.start_y += TransfersConstants.ACTION_BTN_MARGIN_TOP.value
             x = ViewConstants.CARD_X.value + TransfersConstants.START_X_OFFSET.value
 
         font = self.text_renderer.get_font(ViewConstants.FONT_TYPE.value, TransfersConstants.ACTION_BTN_TEXT_SIZE.value)
@@ -346,25 +345,26 @@ class Transfers(DataTableView):
             self.text_renderer,
             self.background.texture_id,
             x,
-            self.start_y,
+            load_y,
             TransfersConstants.ACTION_BTN_WIDTH.value,
             TransfersConstants.ACTION_BTN_HEIGHT.value,
             TransfersConstants.EDIT_CATEGORIES_BTN_TEXT.value,
             text_width,
             font,
             text_x,
-            self.start_y,
+            load_y,
             TransfersConstants.ACTION_BTN_TEXT_SIZE.value,
             TransfersConstants.ACTION_BTN_TEXT_THICKNESS.value,
             TransfersConstants.ACTION_BTN_TEXT_COLOR.value,
             TransfersConstants.ACTION_BTN_SHADOW_COLOR.value
         )
 
-        btn_bounds = (x, self.start_y, TransfersConstants.ACTION_BTN_WIDTH.value, TransfersConstants.ACTION_BTN_HEIGHT.value)
+        btn_bounds = (x, load_y, TransfersConstants.ACTION_BTN_WIDTH.value, TransfersConstants.ACTION_BTN_HEIGHT.value)
 
         # Only update start_y if there was no load more button (we created our own margin)
         if not load_more_btn_bounds:
             self.start_y += TransfersConstants.ACTION_BTN_HEIGHT.value
+
 
         return btn_bounds
 

@@ -4,7 +4,7 @@ from dropdown import Dropdown
 from textbox import TextBox
 from mock_data_source import MockDataSource
 from column_names import DBColumnNames, TransactionType
-from planned_expense_repository import Recurrence, PlannedExpenseRepository
+from planned_transaction_repository import Recurrence, PlannedTransactionRepository
 from view_constants import ViewConstants
 from helpers import draw_button_cutout, calculate_text_width
 
@@ -79,7 +79,7 @@ class AddPlannedTransaction(TransactionFormBase):
         self.submit_btn_bounds = None
 
         # Database repository
-        self.repository = PlannedExpenseRepository()
+        self.repository = PlannedTransactionRepository()
 
     def draw_form_section(self):
         """Draw form section for adding planned transaction."""
@@ -198,6 +198,7 @@ class AddPlannedTransaction(TransactionFormBase):
             btn_x, btn_y, btn_width, btn_height = self.submit_btn_bounds
             if (btn_x <= x <= btn_x + btn_width and
                 btn_y <= y <= btn_y + btn_height):
+                print(f"Submit button clicked at ({x}, {y})")
                 self._submit_transaction()
                 return None
 
@@ -232,8 +233,11 @@ class AddPlannedTransaction(TransactionFormBase):
         date = self.date_textbox.get_value()
         end_date = self.end_date_textbox.get_value()
 
+        print(f"Form values: type={transaction_type}, merchant={merchant}, amount={amount_str}, category={category}, recurrence={recurrence}, date={date}")
+
         # Validate required fields
         if not merchant or not amount_str or not date:
+            print(f"Validation failed: merchant={bool(merchant)}, amount={bool(amount_str)}, date={bool(date)}")
             return
 
         try:

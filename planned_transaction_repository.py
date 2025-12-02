@@ -7,7 +7,7 @@ from enum import Enum
 
 
 class Recurrence(Enum):
-    """Recurrence types for planned expenses."""
+    """Recurrence types for planned transactions."""
     ONCE = 'once'
     DAILY = 'daily'
     WEEKLY = 'weekly'
@@ -15,8 +15,8 @@ class Recurrence(Enum):
     YEARLY = 'yearly'
 
 
-class PlannedExpenseRepository:
-    """Repository for managing planned expenses in SQLite database."""
+class PlannedTransactionRepository:
+    """Repository for managing planned transactions in SQLite database."""
 
     def __init__(self, db_path: Optional[Path] = None):
         """Initialize the repository and create database if needed.
@@ -50,7 +50,7 @@ class PlannedExpenseRepository:
         conn = self._get_connection()
         try:
             conn.execute('''
-                CREATE TABLE IF NOT EXISTS planned_expenses (
+                CREATE TABLE IF NOT EXISTS planned_transactions (
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
                     merchant_name TEXT NOT NULL,
                     amount REAL NOT NULL,
@@ -75,7 +75,7 @@ class PlannedExpenseRepository:
                 CREATE TABLE IF NOT EXISTS expense_tags (
                     expense_id INTEGER,
                     tag_id INTEGER,
-                    FOREIGN KEY (expense_id) REFERENCES planned_expenses(id) ON DELETE CASCADE,
+                    FOREIGN KEY (expense_id) REFERENCES planned_transactions(id) ON DELETE CASCADE,
                     FOREIGN KEY (tag_id) REFERENCES tags(id) ON DELETE CASCADE,
                     PRIMARY KEY (expense_id, tag_id)
                 )
@@ -125,7 +125,7 @@ class PlannedExpenseRepository:
         try:
             cursor = conn.execute(
                 '''
-                INSERT INTO planned_expenses
+                INSERT INTO planned_transactions
                 (merchant_name, amount, category_primary, recurrence, date, end_date)
                 VALUES (?, ?, ?, ?, ?, ?)
                 ''',
@@ -179,7 +179,7 @@ class PlannedExpenseRepository:
         conn = self._get_connection()
         try:
             cursor = conn.execute(
-                f"UPDATE planned_expenses SET {set_clause} WHERE id = ?",
+                f"UPDATE planned_transactions SET {set_clause} WHERE id = ?",
                 values
             )
             conn.commit()
@@ -220,7 +220,7 @@ class PlannedExpenseRepository:
         # Custom logging logic: Retrieving all planned expenses
         conn = self._get_connection()
         try:
-            query = "SELECT * FROM planned_expenses"
+            query = "SELECT * FROM planned_transactions"
             if active_only:
                 query += " WHERE active = 1"
             query += " ORDER BY created_at DESC"
@@ -254,7 +254,7 @@ class PlannedExpenseRepository:
         conn = self._get_connection()
         try:
             cursor = conn.execute(
-                "SELECT * FROM planned_expenses WHERE id = ?",
+                "SELECT * FROM planned_transactions WHERE id = ?",
                 (expense_id,)
             )
             row = cursor.fetchone()
@@ -400,7 +400,7 @@ class PlannedExpenseRepository:
         try:
             # Verify expense exists
             cursor = conn.execute(
-                "SELECT id FROM planned_expenses WHERE id = ?",
+                "SELECT id FROM planned_transactions WHERE id = ?",
                 (expense_id,)
             )
             if not cursor.fetchone():

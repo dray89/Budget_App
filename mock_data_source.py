@@ -2,7 +2,7 @@
 import sqlite3
 from datetime import datetime
 import pandas as pd
-from planned_expense_repository import PlannedExpenseRepository
+from planned_transaction_repository import PlannedTransactionRepository
 from transaction_repository import TransactionRepository
 from column_names import TableNames, DBColumnNames, UserDataColumnNames, TransactionType
 
@@ -25,7 +25,7 @@ class MockDataSource:
             db_path = db_dir / 'budget_data.db'
 
         self.db_path = db_path
-        self.planned_expense_repo = PlannedExpenseRepository(db_path=db_path)
+        self.planned_transaction_repo = PlannedTransactionRepository(db_path=db_path)
         self.transaction_repository = TransactionRepository(str(db_path))
 
         # Load all transactions once from database
@@ -52,7 +52,17 @@ class MockDataSource:
 
     @property
     def planned_expenses(self):
-        return pd.DataFrame(self.planned_expense_repo.get_all(active_only=True))
+        """Get planned transactions filtered to expenses (negative amounts)."""
+        all_planned = self.planned_transaction_repo.get_all(active_only=True)
+        expenses = [t for t in all_planned if t.get('amount', 0) < 0]
+        return pd.DataFrame(expenses)
+
+    @property
+    def planned_income(self):
+        """Get planned transactions filtered to income (positive amounts)."""
+        all_planned = self.planned_transaction_repo.get_all(active_only=True)
+        income = [t for t in all_planned if t.get('amount', 0) > 0]
+        return pd.DataFrame(income)
 
 
     def _get_connection(self):

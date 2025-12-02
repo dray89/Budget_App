@@ -564,9 +564,11 @@ def draw_button_cutout(text_renderer, background_texture_id: int, btn_x: float, 
         btn_height
     )
 
+    font_type = text_renderer.get_font(ViewConstants.FONT_TYPE.value, text_size)
+    text_width = calculate_text_width(header, text_size, font_type)
     # Draw button text with 3D effect
-    base_x = btn_x + text_offset_x
-    base_y = btn_y + text_offset_y
+    base_x = btn_width /2 + text_width/2
+    base_y = btn_y + btn_height/2 - text_size/2 
 
     offsets = get_offsets(text_thickness)
 

@@ -189,8 +189,6 @@ class DataTableView:
         if not has_more_rows:
             return None
 
-        self.start_y += margin_top
-
         btn_x = ViewConstants.CARD_X.value + start_x_offset
         btn_y = self.start_y
 

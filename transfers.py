@@ -74,7 +74,6 @@ class TransfersConstants(Enum):
     LOAD_MORE_BTN_TEXT = "Load More"
     LOAD_MORE_BTN_TEXT_SIZE = 14
     LOAD_MORE_BTN_TEXT_OFFSET_X = 32
-    LOAD_MORE_BTN_TEXT_OFFSET_Y = 13
     LOAD_MORE_BTN_TEXT_THICKNESS = 2
     LOAD_MORE_BTN_TEXT_COLOR = (255, 255, 255, 255)
     LOAD_MORE_BTN_SHADOW_COLOR = (80, 80, 80, 255)
@@ -87,7 +86,6 @@ class TransfersConstants(Enum):
     EDIT_CATEGORIES_BTN_TEXT = "Edit Categories"
     ADD_PLANNED_BTN_TEXT = "Add Planned Transfer"
     ACTION_BTN_TEXT_SIZE = 14
-    ACTION_BTN_TEXT_OFFSET_Y = 13
     ACTION_BTN_TEXT_THICKNESS = 2
     ACTION_BTN_TEXT_COLOR = (255, 255, 255, 255)
     ACTION_BTN_SHADOW_COLOR = (80, 80, 80, 255)
@@ -232,7 +230,7 @@ class Transfers(DataTableView):
             TransfersConstants.LOAD_MORE_BTN_HEIGHT.value,
             TransfersConstants.LOAD_MORE_BTN_TEXT.value,
             TransfersConstants.LOAD_MORE_BTN_TEXT_SIZE.value,
-            TransfersConstants.LOAD_MORE_BTN_TEXT_OFFSET_Y.value,
+            self.start_y,
             TransfersConstants.LOAD_MORE_BTN_TEXT_THICKNESS.value,
             TransfersConstants.LOAD_MORE_BTN_TEXT_COLOR.value,
             TransfersConstants.LOAD_MORE_BTN_SHADOW_COLOR.value,
@@ -278,7 +276,7 @@ class Transfers(DataTableView):
             TransfersConstants.LOAD_MORE_BTN_HEIGHT.value,
             TransfersConstants.LOAD_MORE_BTN_TEXT.value,
             TransfersConstants.LOAD_MORE_BTN_TEXT_SIZE.value,
-            TransfersConstants.LOAD_MORE_BTN_TEXT_OFFSET_Y.value,
+            self.start_y,
             TransfersConstants.LOAD_MORE_BTN_TEXT_THICKNESS.value,
             TransfersConstants.LOAD_MORE_BTN_TEXT_COLOR.value,
             TransfersConstants.LOAD_MORE_BTN_SHADOW_COLOR.value,
@@ -311,7 +309,7 @@ class Transfers(DataTableView):
             TransfersConstants.LOAD_MORE_BTN_HEIGHT.value,
             TransfersConstants.LOAD_MORE_BTN_TEXT.value,
             TransfersConstants.LOAD_MORE_BTN_TEXT_SIZE.value,
-            TransfersConstants.LOAD_MORE_BTN_TEXT_OFFSET_Y.value,
+            self.start_y,
             TransfersConstants.LOAD_MORE_BTN_TEXT_THICKNESS.value,
             TransfersConstants.LOAD_MORE_BTN_TEXT_COLOR.value,
             TransfersConstants.LOAD_MORE_BTN_SHADOW_COLOR.value,
@@ -355,7 +353,7 @@ class Transfers(DataTableView):
             text_width,
             font,
             text_x,
-            TransfersConstants.ACTION_BTN_TEXT_OFFSET_Y.value,
+            self.start_y,
             TransfersConstants.ACTION_BTN_TEXT_SIZE.value,
             TransfersConstants.ACTION_BTN_TEXT_THICKNESS.value,
             TransfersConstants.ACTION_BTN_TEXT_COLOR.value,
@@ -402,7 +400,7 @@ class Transfers(DataTableView):
             text_width,
             font,
             text_x,
-            TransfersConstants.ACTION_BTN_TEXT_OFFSET_Y.value,
+            y,
             TransfersConstants.ACTION_BTN_TEXT_SIZE.value,
             TransfersConstants.ACTION_BTN_TEXT_THICKNESS.value,
             TransfersConstants.ACTION_BTN_TEXT_COLOR.value,
@@ -410,10 +408,6 @@ class Transfers(DataTableView):
         )
 
         self.add_planned_btn_bounds = (x, y, TransfersConstants.ACTION_BTN_WIDTH.value, TransfersConstants.ACTION_BTN_HEIGHT.value)
-
-        # Only update start_y if there was no load more button (we created our own margin)
-        if not load_more_btn_bounds:
-            self.start_y += TransfersConstants.ACTION_BTN_HEIGHT.value
 
     def draw(self):
         """Draw the transfers view."""

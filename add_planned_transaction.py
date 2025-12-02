@@ -5,6 +5,7 @@ from textbox import TextBox
 from mock_data_source import MockDataSource
 from column_names import DBColumnNames, TransactionType
 from planned_expense_repository import Recurrence
+from view_constants import ViewConstants
 
 
 class AddPlannedTransactionConstants(Enum):

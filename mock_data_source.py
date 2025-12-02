@@ -10,15 +10,23 @@ from column_names import TableNames, DBColumnNames, UserDataColumnNames, Transac
 class MockDataSource:
     """Mock data source for testing. Matches PlaidClient interface for easy swapping."""
 
-    def __init__(self, db_path="budget_data.db"):
+    def __init__(self, db_path=None):
         """Initialize data source with SQLite database.
 
         Args:
-            db_path: Path to SQLite database file
+            db_path: Path to SQLite database file. If None, uses AppData location.
         """
+        if db_path is None:
+            import os
+            from pathlib import Path
+            appdata = Path(os.getenv('APPDATA', ''))
+            db_dir = appdata / 'budget_app'
+            db_dir.mkdir(parents=True, exist_ok=True)
+            db_path = db_dir / 'budget_data.db'
+
         self.db_path = db_path
-        self.planned_expense_repo = PlannedExpenseRepository()
-        self.transaction_repository = TransactionRepository(db_path)
+        self.planned_expense_repo = PlannedExpenseRepository(db_path=db_path)
+        self.transaction_repository = TransactionRepository(str(db_path))
 
         # Load all transactions once from database
         self.transactions = None

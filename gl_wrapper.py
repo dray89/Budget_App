@@ -1,6 +1,7 @@
 from typing import Optional, List, Any
 from enum import Enum
 from PIL import Image
+import numpy as np
 from OpenGL.GL import (
     GL_ALPHA_TEST,
     GL_BLEND,

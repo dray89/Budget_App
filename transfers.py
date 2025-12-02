@@ -29,6 +29,7 @@ class TransfersConstants(Enum):
     SECTION_HEADER_SIZE = 18
     TRANSFER_IN_SECTION_TEXT = "Transfers In"
     TRANSFER_OUT_SECTION_TEXT = "Transfers Out"
+    PLANNED_TRANSFERS_SECTION_TEXT = "Planned Transfers"
 
     # Transaction list
     LIST_START_OFFSET = 40
@@ -62,6 +63,7 @@ class TransfersConstants(Enum):
     # Display limits
     INITIAL_TRANSFER_IN_ROWS = 5
     INITIAL_TRANSFER_OUT_ROWS = 5
+    INITIAL_PLANNED_ROWS = 3
     ROWS_PER_LOAD = 5
 
     # Load More button
@@ -134,10 +136,12 @@ class Transfers(DataTableView):
         # Track how many rows to display
         self.transfer_in_rows_to_show = TransfersConstants.INITIAL_TRANSFER_IN_ROWS.value
         self.transfer_out_rows_to_show = TransfersConstants.INITIAL_TRANSFER_OUT_ROWS.value
+        self.planned_rows_to_show = TransfersConstants.INITIAL_PLANNED_ROWS.value
 
         # Track button positions for click handling
         self.transfer_in_load_more_btn_bounds = None
         self.transfer_out_load_more_btn_bounds = None
+        self.planned_load_more_btn_bounds = None
 
     def get_data(self):
         """Get current transfers data."""
@@ -264,6 +268,35 @@ class Transfers(DataTableView):
         )
 
 
+    def draw_planned_transfers(self):
+        """Draw planned transfers section."""
+        self.draw_section_header(
+            TransfersConstants.PLANNED_TRANSFERS_SECTION_TEXT.value,
+            TransfersConstants.SECTION_HEADER_SIZE.value,
+            TransfersConstants.START_X_OFFSET.value,
+            TransfersConstants.SECTION_HEADER_COLOR.value,
+            TransfersConstants.LIST_START_OFFSET.value
+        )
+
+        # TODO: Load and display planned transfers when implemented
+        # For now, just draw empty section
+        total_rows = 0
+        has_more = total_rows > self.planned_rows_to_show
+        self.planned_load_more_btn_bounds = self.draw_load_more_button(
+            has_more,
+            TransfersConstants.START_X_OFFSET.value,
+            TransfersConstants.LOAD_MORE_BTN_WIDTH.value,
+            TransfersConstants.LOAD_MORE_BTN_HEIGHT.value,
+            TransfersConstants.LOAD_MORE_BTN_TEXT.value,
+            TransfersConstants.LOAD_MORE_BTN_TEXT_SIZE.value,
+            TransfersConstants.LOAD_MORE_BTN_TEXT_OFFSET_Y.value,
+            TransfersConstants.LOAD_MORE_BTN_TEXT_THICKNESS.value,
+            TransfersConstants.LOAD_MORE_BTN_TEXT_COLOR.value,
+            TransfersConstants.LOAD_MORE_BTN_SHADOW_COLOR.value,
+            TransfersConstants.LOAD_MORE_BTN_MARGIN_TOP.value,
+            TransfersConstants.LOAD_MORE_BTN_MARGIN_BOTTOM.value
+        )
+
     def draw(self):
         """Draw the transfers view."""
         self.start_y = TransfersConstants.START_Y.value
@@ -276,6 +309,7 @@ class Transfers(DataTableView):
         )
         self.draw_transfers_in()
         self.draw_transfers_out()
+        self.draw_planned_transfers()
 
     def get_content_height(self) -> float:
         """Calculate total content height for scrolling.
@@ -310,6 +344,14 @@ class Transfers(DataTableView):
             if (btn_x <= x <= btn_x + btn_width and
                 btn_y <= y <= btn_y + btn_height):
                 self.transfer_out_rows_to_show += TransfersConstants.ROWS_PER_LOAD.value
+                return None
+
+        # Check planned transfers Load More button
+        if self.planned_load_more_btn_bounds:
+            btn_x, btn_y, btn_width, btn_height = self.planned_load_more_btn_bounds
+            if (btn_x <= x <= btn_x + btn_width and
+                btn_y <= y <= btn_y + btn_height):
+                self.planned_rows_to_show += TransfersConstants.ROWS_PER_LOAD.value
                 return None
 
         return None

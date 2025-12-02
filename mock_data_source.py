@@ -5,7 +5,8 @@ import pandas as pd
 from planned_transaction_repository import PlannedTransactionRepository
 from transaction_repository import TransactionRepository
 from column_names import TableNames, DBColumnNames, UserDataColumnNames, TransactionType
-
+from pathlib import Path
+import os 
 
 class MockDataSource:
     """Mock data source for testing. Matches PlaidClient interface for easy swapping."""
@@ -17,15 +18,11 @@ class MockDataSource:
             db_path: Path to SQLite database file. If None, uses AppData location.
         """
         if db_path is None:
-            import os
-            from pathlib import Path
-            appdata = Path(os.getenv('APPDATA', ''))
-            db_dir = appdata / 'budget_app'
-            db_dir.mkdir(parents=True, exist_ok=True)
-            db_path = db_dir / 'budget_data.db'
+            db_path = self.access_database('from_plaid.db')
 
         self.db_path = db_path
-        self.planned_transaction_repo = PlannedTransactionRepository(db_path=db_path)
+        planned_db_path = self.access_database('user_added_transactions.db')
+        self.planned_transaction_repo = PlannedTransactionRepository(db_path=planned_db_path)
         self.transaction_repository = TransactionRepository(str(db_path))
 
         # Load all transactions once from database
@@ -33,6 +30,14 @@ class MockDataSource:
         self.merchant_categories = self.load_merchant_categories()
         self.transactions = self._load_all_transactions()
   
+
+    def access_database(self, db_name, db_dir='budget_app'):
+        appdata = Path(os.getenv('APPDATA', ''))
+        db_dir = appdata / db_dir
+        db_dir.mkdir(parents=True, exist_ok=True)
+        db_path = db_dir / db_name
+        return db_path
+
     @property
     def transactions_corrected(self):
         return self.apply_user_categories()
@@ -57,7 +62,7 @@ class MockDataSource:
             List of all active planned transactions
         """
         # Custom logging logic: Reloading planned transactions from database
-        repo = PlannedTransactionRepository(db_path=self.db_path)
+        repo = PlannedTransactionRepository(db_path=self.access_database('user_added_transactions.db'))
         return repo.get_all(active_only=True)
 
     @property

@@ -24,12 +24,6 @@ class PlannedTransactionRepository:
         Args:
             db_path: Optional custom database path. If None, uses AppData location.
         """
-        if db_path is None:
-            appdata = Path(os.getenv('APPDATA', ''))
-            db_dir = appdata / 'budget_app'
-            db_dir.mkdir(parents=True, exist_ok=True)
-            db_path = db_dir / 'budget.db'
-
         self.db_path = db_path
         self._initialize_database()
 

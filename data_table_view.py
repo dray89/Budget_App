@@ -3,6 +3,7 @@ from render_text import TextRenderer
 from view_constants import ViewConstants
 from helpers import draw_rect, draw_button_cutout, calculate_text_width
 from column_names import DBColumnNames
+from selectable_list import SelectableList
 
 
 class DataTableView:
@@ -55,16 +56,51 @@ class DataTableView:
             amount_str = f"${amount:,.2f}"
             self.text_renderer.draw_text_over_image(amount_str, x, row_y, ViewConstants.WINDOW_WIDTH.value, ViewConstants.WINDOW_HEIGHT.value, amount_color)
 
+    def format_transaction_rows(self, data_df):
+        """Format transaction dataframe rows for SelectableList display.
+
+        Args:
+            data_df: DataFrame of transactions
+
+        Returns:
+            List of formatted strings for display
+        """
+        # Custom logging logic: Formatting transaction rows for display
+        formatted = []
+        for _, row in data_df.iterrows():
+            date_val = row[DBColumnNames.DATE.value]
+            date_str = date_val.strftime('%m/%d/%Y') if hasattr(date_val, 'strftime') else 'N/A'
+            merchant = row[DBColumnNames.MERCHANT_NAME.value] if pd.notna(row[DBColumnNames.MERCHANT_NAME.value]) else 'N/A'
+            amount = abs(row[DBColumnNames.AMOUNT.value]) if pd.notna(row[DBColumnNames.AMOUNT.value]) else 0
+            formatted.append(f"{date_str}  {merchant}  ${amount:,.2f}")
+        return formatted
+
     def draw_data_rows(self, data_to_show,
                        x, content_width, row_height, row_bg_even, row_bg_odd,
                        date_x, date_size, text_secondary,
                        desc_x, cell_size, text_primary,
                        amount_x, amount_color):
-        """Draw all data rows (backgrounds, dates, descriptions, amounts, separators)."""
-        self.draw_row_backgrounds(len(data_to_show), self.start_y, x, content_width, row_height, row_bg_even, row_bg_odd)
-        self.draw_dates(data_to_show[DBColumnNames.DATE.value], self.start_y, date_x, row_height, date_size, text_secondary)
-        self.draw_descriptions(data_to_show[DBColumnNames.MERCHANT_NAME.value], data_to_show[DBColumnNames.MERCHANT_NAME.value], self.start_y, desc_x, row_height, cell_size, text_primary)
-        self.draw_amounts(data_to_show[DBColumnNames.AMOUNT.value], self.start_y, amount_x, row_height, amount_color)
+        """Draw all data rows using SelectableList component."""
+        # Custom logging logic: Drawing data rows with SelectableList
+
+        if data_to_show.empty:
+            return
+
+        # Format data for SelectableList
+        options = self.format_transaction_rows(data_to_show)
+
+        # Create SelectableList
+        selectable_list = SelectableList(
+            x,
+            self.start_y,
+            content_width,
+            options,
+            self.background
+        )
+        selectable_list.items_to_show = len(data_to_show)
+        selectable_list.draw()
+
+        return selectable_list
 
 
     def get_content_height(self, num_rows, row_height):

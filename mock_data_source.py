@@ -52,17 +52,27 @@ class MockDataSource:
 
     @property
     def planned_expenses(self):
-        """Get planned transactions filtered to expenses (negative amounts)."""
+        """Get planned transactions filtered to expenses (negative amounts, excluding transfers)."""
         all_planned = self.planned_transaction_repo.get_all(active_only=True)
-        expenses = [t for t in all_planned if t.get('amount', 0) < 0]
+        expenses = [t for t in all_planned if t.get(DBColumnNames.AMOUNT.value, 0) < 0 and
+                    t.get(DBColumnNames.CATEGORY_PRIMARY.value, '').upper() not in [TransactionType.TRANSFER_IN.value.upper(), TransactionType.TRANSFER_OUT.value.upper()]]
         return pd.DataFrame(expenses)
 
     @property
     def planned_income(self):
-        """Get planned transactions filtered to income (positive amounts)."""
+        """Get planned transactions filtered to income (positive amounts, excluding transfers)."""
         all_planned = self.planned_transaction_repo.get_all(active_only=True)
-        income = [t for t in all_planned if t.get('amount', 0) > 0]
+        income = [t for t in all_planned if t.get(DBColumnNames.AMOUNT.value, 0) > 0 and
+                  t.get(DBColumnNames.CATEGORY_PRIMARY.value, '').upper() not in [TransactionType.TRANSFER_IN.value.upper(), TransactionType.TRANSFER_OUT.value.upper()]]
         return pd.DataFrame(income)
+
+    @property
+    def planned_transfers(self):
+        """Get planned transactions filtered to transfers."""
+        all_planned = self.planned_transaction_repo.get_all(active_only=True)
+        transfers = [t for t in all_planned if t.get(DBColumnNames.CATEGORY_PRIMARY.value, '').upper() in
+                     [TransactionType.TRANSFER_IN.value.upper(), TransactionType.TRANSFER_OUT.value.upper()]]
+        return pd.DataFrame(transfers)
 
 
     def _get_connection(self):

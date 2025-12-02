@@ -110,6 +110,7 @@ class Income(DataTableView):
         # Load income data from data source
         data_source = MockDataSource()
         self.income = data_source.income
+        self.planned_income = data_source.planned_income
 
         self.start_y = IncomeConstants.START_Y.value
 
@@ -214,8 +215,8 @@ class Income(DataTableView):
             IncomeConstants.LIST_START_OFFSET.value
         )
 
-        total_rows = len(self.income)
-        income_to_show = self.income.head(self.scheduled_rows_to_show)
+        total_rows = len(self.planned_income)
+        income_to_show = self.planned_income.head(self.scheduled_rows_to_show)
 
         if not income_to_show.empty:
             self.draw_income_rows(income_to_show)

@@ -108,6 +108,7 @@ class Transfers(DataTableView):
         # Load transfers data from data source
         data_source = MockDataSource()
         transfers = data_source.transfers
+        self.planned_transfers = data_source.planned_transfers
 
         # Split into TRANSFER_IN (positive) and TRANSFER_OUT (negative)
         if not transfers.empty:
@@ -257,9 +258,14 @@ class Transfers(DataTableView):
             TransfersConstants.LIST_START_OFFSET.value
         )
 
-        # TODO: Load and display planned transfers when implemented
-        # For now, just draw empty section
-        total_rows = 0
+        total_rows = len(self.planned_transfers)
+        transfers_to_show = self.planned_transfers.head(self.planned_rows_to_show)
+
+        if not transfers_to_show.empty:
+            self.draw_transfer_rows(transfers_to_show)
+            self.start_y += len(transfers_to_show) * TransfersConstants.ROW_HEIGHT.value
+
+        # Draw Load More button if there are more rows
         has_more = total_rows > self.planned_rows_to_show
         self.planned_load_more_btn_bounds = self.draw_load_more_button(
             has_more,

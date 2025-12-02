@@ -1,6 +1,6 @@
 from enum import Enum
 from render_text import TextRenderer
-from helpers import draw_rect, resource_path
+from helpers import draw_rect, resource_path, draw_button_cutout, calculate_text_width
 from view_constants import ViewConstants
 from cash_flow import CashFlow
 from mock_data_source import MockDataSource
@@ -53,6 +53,17 @@ class DashboardConstants(Enum):
     CARD_BG = (1, 1, 1, 1)
     CARD_BORDER = (0.9, 0.9, 0.9, 1)
 
+    # Graph button
+    GRAPH_BTN_WIDTH = 150
+    GRAPH_BTN_HEIGHT = 40
+    GRAPH_BTN_TEXT = "View Graph"
+    GRAPH_BTN_TEXT_SIZE = 14
+    GRAPH_BTN_TEXT_OFFSET_Y = 13
+    GRAPH_BTN_TEXT_THICKNESS = 2
+    GRAPH_BTN_TEXT_COLOR = (255, 255, 255, 255)
+    GRAPH_BTN_SHADOW_COLOR = (80, 80, 80, 255)
+    GRAPH_BTN_MARGIN_TOP = 40
+
 
 class Dashboard:
     """Dashboard view showing cash flow metrics."""
@@ -77,6 +88,7 @@ class Dashboard:
         self.transfers = data_source.transfers
         self.cash_flow = CashFlow()
         self.metrics = self._calculate_metrics()
+        self.graph_btn_bounds = None
 
 
     def _calculate_metrics(self) -> dict:
@@ -246,12 +258,46 @@ class Dashboard:
 
             self.draw_metric_card(x, y, label, value, color)
 
+        self.start_y = start_y + (3 * (DashboardConstants.CARD_HEIGHT.value + DashboardConstants.CARD_GAP.value))
+
+    def draw_graph_button(self):
+        """Draw the graph button."""
+        self.start_y += DashboardConstants.GRAPH_BTN_MARGIN_TOP.value
+
+        btn_x = ViewConstants.CARD_X.value + DashboardConstants.START_X_OFFSET.value
+        btn_y = self.start_y
+
+        font = self.text_renderer.get_font(ViewConstants.FONT_TYPE.value, DashboardConstants.GRAPH_BTN_TEXT_SIZE.value)
+        text_width = calculate_text_width(DashboardConstants.GRAPH_BTN_TEXT.value, DashboardConstants.GRAPH_BTN_TEXT_SIZE.value, font)
+        text_x = DashboardConstants.GRAPH_BTN_WIDTH.value / 2 - text_width / 2
+
+        draw_button_cutout(
+            self.text_renderer,
+            self.background.texture_id,
+            btn_x,
+            btn_y,
+            DashboardConstants.GRAPH_BTN_WIDTH.value,
+            DashboardConstants.GRAPH_BTN_HEIGHT.value,
+            DashboardConstants.GRAPH_BTN_TEXT.value,
+            text_width,
+            font,
+            text_x,
+            DashboardConstants.GRAPH_BTN_TEXT_OFFSET_Y.value,
+            DashboardConstants.GRAPH_BTN_TEXT_SIZE.value,
+            DashboardConstants.GRAPH_BTN_TEXT_THICKNESS.value,
+            DashboardConstants.GRAPH_BTN_TEXT_COLOR.value,
+            DashboardConstants.GRAPH_BTN_SHADOW_COLOR.value
+        )
+
+        self.graph_btn_bounds = (btn_x, btn_y, DashboardConstants.GRAPH_BTN_WIDTH.value, DashboardConstants.GRAPH_BTN_HEIGHT.value)
+
     def draw(self):
         """Draw the dashboard view."""
         self.start_y = DashboardConstants.START_Y.value
         self.draw_title()
         self.draw_balance()
         self.draw_metrics()
+        self.draw_graph_button()
 
     def handle_click(self, x: float, y: float) -> str:
         """Handle mouse clicks.
@@ -263,7 +309,13 @@ class Dashboard:
         Returns:
             View name to switch to, or None
         """
-        pass
+        if self.graph_btn_bounds:
+            btn_x, btn_y, btn_width, btn_height = self.graph_btn_bounds
+            if (btn_x <= x <= btn_x + btn_width and
+                btn_y <= y <= btn_y + btn_height):
+                return "TIME_SERIES"
+
+        return None
 
     def handle_mouse_move(self, x: float, y: float):
         """Handle mouse movement."""

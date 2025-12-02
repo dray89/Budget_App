@@ -14,6 +14,7 @@ class TransactionRepository:
             db_path: Path to SQLite database file
         """
         self.db_path = db_path
+        self._ensure_user_merchant_table()
 
     def _get_connection(self):
         """Get database connection.
@@ -23,13 +24,30 @@ class TransactionRepository:
         """
         return sqlite3.connect(self.db_path)
 
+    def _ensure_user_merchant_table(self):
+        """Create user_merchant_categories table if it doesn't exist."""
+        conn = self._get_connection()
+        cursor = conn.cursor()
+
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS user_merchant_categories (
+                merchant_name TEXT PRIMARY KEY,
+                category_primary TEXT NOT NULL
+            )
+        """)
+
+        conn.commit()
+        conn.close()
+
     def update_category_by_merchant(self, merchant_names: List[str], category_primary: str, category_detailed: Optional[str] = None) -> int:
         """Update category for all transactions matching merchant names.
+
+        Stores category overrides in user_merchant_categories table.
 
         Args:
             merchant_names: List of merchant names to update
             category_primary: New primary category value
-            category_detailed: Optional detailed category value
+            category_detailed: Optional detailed category value (currently not stored)
 
         Returns:
             Number of rows updated
@@ -40,28 +58,14 @@ class TransactionRepository:
         conn = self._get_connection()
         cursor = conn.cursor()
 
-        placeholders = ",".join("?" * len(merchant_names))
-        params = [category_primary]
-
-        if category_detailed:
-            query = f"""
-                UPDATE {TableNames.TRANSACTIONS.value}
-                SET {DBColumnNames.CATEGORY_PRIMARY.value} = ?,
-                    {DBColumnNames.CATEGORY_DETAILED.value} = ?
-                WHERE {DBColumnNames.MERCHANT_NAME.value} IN ({placeholders})
-            """
-            params.append(category_detailed)
-            params.extend(merchant_names)
-        else:
-            query = f"""
-                UPDATE {TableNames.TRANSACTIONS.value}
-                SET {DBColumnNames.CATEGORY_PRIMARY.value} = ?
-                WHERE {DBColumnNames.MERCHANT_NAME.value} IN ({placeholders})
-            """
-            params.extend(merchant_names)
-
-        cursor.execute(query, params)
-        rows_updated = cursor.rowcount
+        # Insert or replace merchant category overrides
+        rows_updated = 0
+        for merchant_name in merchant_names:
+            cursor.execute("""
+                INSERT OR REPLACE INTO user_merchant_categories (merchant_name, category_primary)
+                VALUES (?, ?)
+            """, (merchant_name, category_primary))
+            rows_updated += cursor.rowcount
 
         conn.commit()
         conn.close()

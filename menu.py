@@ -46,6 +46,7 @@ class Assets(Enum):
     INCOME = "Assets/income_sidebar_text.png"
     TRANSFERS = "Assets/transfers_sidebar_text.png"
     DASHBOARD = "Assets/dashboard_sidebar_text.png"
+    ADD_PLANNED_TRANSACTION = "Assets/add_planned_sidebar_text.png"
     PLAID = "Assets/plaid_sidebar_text.png"
     CONTACT = "Assets/contact_sidebar_text.png"
   

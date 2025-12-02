@@ -84,7 +84,6 @@ class TransfersConstants(Enum):
     ACTION_BTN_SPACING = 20
     ACTION_BTN_MARGIN_TOP = 40
     EDIT_CATEGORIES_BTN_TEXT = "Edit Categories"
-    ADD_PLANNED_BTN_TEXT = "Add Planned Transfer"
     ACTION_BTN_TEXT_SIZE = 14
     ACTION_BTN_TEXT_THICKNESS = 2
     ACTION_BTN_TEXT_COLOR = (255, 255, 255, 255)
@@ -132,7 +131,6 @@ class Transfers(DataTableView):
         self.transfer_in_load_more_btn_bounds = None
         self.transfer_out_load_more_btn_bounds = None
         self.planned_load_more_btn_bounds = None
-        self.add_planned_btn_bounds = None
 
     def get_data(self):
         """Get current transfers data."""
@@ -278,8 +276,6 @@ class Transfers(DataTableView):
             TransfersConstants.LOAD_MORE_BTN_MARGIN_BOTTOM.value
         )
 
-        # Draw Add Planned Transfer button next to Load More button
-        self.draw_add_planned_button(self.planned_load_more_btn_bounds)
 
     def draw_edit_categories_button(self, load_more_btn_bounds):
         """Draw Edit Categories button next to load more button.
@@ -329,47 +325,6 @@ class Transfers(DataTableView):
 
         return btn_bounds
 
-    def draw_add_planned_button(self, load_more_btn_bounds):
-        """Draw Add Planned Transfer button next to load more button.
-
-        Args:
-            load_more_btn_bounds: Tuple of (x, y, width, height) from load more button, or None
-        """
-        if load_more_btn_bounds:
-            # Position next to load more button
-            load_x, load_y, load_width, load_height = load_more_btn_bounds
-            x = load_x + load_width + TransfersConstants.ACTION_BTN_SPACING.value
-            y = load_y
-        else:
-            # No load more button, position below section with margin
-            self.start_y += TransfersConstants.ACTION_BTN_MARGIN_TOP.value
-            x = ViewConstants.CARD_X.value + TransfersConstants.START_X_OFFSET.value
-            y = self.start_y
-
-        font = self.text_renderer.get_font(ViewConstants.FONT_TYPE.value, TransfersConstants.ACTION_BTN_TEXT_SIZE.value)
-        text_width = calculate_text_width(TransfersConstants.ADD_PLANNED_BTN_TEXT.value, TransfersConstants.ACTION_BTN_TEXT_SIZE.value, font)
-        text_x = TransfersConstants.ACTION_BTN_WIDTH.value / 2 - text_width / 2
-
-        draw_button_cutout(
-            self.text_renderer,
-            self.background.texture_id,
-            x,
-            y,
-            TransfersConstants.ACTION_BTN_WIDTH.value,
-            TransfersConstants.ACTION_BTN_HEIGHT.value,
-            TransfersConstants.ADD_PLANNED_BTN_TEXT.value,
-            text_width,
-            font,
-            text_x,
-            y,
-            TransfersConstants.ACTION_BTN_TEXT_SIZE.value,
-            TransfersConstants.ACTION_BTN_TEXT_THICKNESS.value,
-            TransfersConstants.ACTION_BTN_TEXT_COLOR.value,
-            TransfersConstants.ACTION_BTN_SHADOW_COLOR.value
-        )
-
-        self.add_planned_btn_bounds = (x, y, TransfersConstants.ACTION_BTN_WIDTH.value, TransfersConstants.ACTION_BTN_HEIGHT.value)
-
     def draw(self):
         """Draw the transfers view."""
         self.start_y = TransfersConstants.START_Y.value
@@ -403,13 +358,6 @@ class Transfers(DataTableView):
             View name to switch to, or None
         """
         # Edit Categories buttons removed - transfers are managed through income/expenses
-
-        # Check Add Planned Transfer button
-        if self.add_planned_btn_bounds:
-            btn_x, btn_y, btn_width, btn_height = self.add_planned_btn_bounds
-            if (btn_x <= x <= btn_x + btn_width and
-                btn_y <= y <= btn_y + btn_height):
-                return "ADD_PLANNED_TRANSFER"
 
         # Check transfers in Load More button
         if self.transfer_in_load_more_btn_bounds:

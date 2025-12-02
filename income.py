@@ -108,9 +108,7 @@ class Income(DataTableView):
         self.today = datetime.now()
 
         # Load income data from data source
-        data_source = MockDataSource()
-        self.income = data_source.income
-        self.planned_income = data_source.planned_income
+        self.data_source = MockDataSource()
 
         self.start_y = IncomeConstants.START_Y.value
 
@@ -123,11 +121,21 @@ class Income(DataTableView):
         self.scheduled_load_more_btn_bounds = None
         self.edit_categories_btn_bounds = None 
 
+    @property
+    def income(self):
+        """Get actual income (re-reads from database)."""
+        return self.data_source.income
+
+    @property
+    def planned_income(self):
+        """Get planned income (re-reads from database)."""
+        return self.data_source.planned_income
+
     def get_data(self):
         """Get current income data."""
         return {
-            'actual': self.actual_income,
-            'scheduled': self.scheduled_income
+            'actual': self.income,
+            'scheduled': self.planned_income
         }
 
     def update_data(self, data: dict):

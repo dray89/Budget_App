@@ -50,10 +50,20 @@ class MockDataSource:
     def transfers(self):
         return self._filter_transfers(self.transactions_corrected)
 
+    def _reload_planned_transactions(self):
+        """Reload planned transactions from database.
+
+        Returns:
+            List of all active planned transactions
+        """
+        # Custom logging logic: Reloading planned transactions from database
+        repo = PlannedTransactionRepository(db_path=self.db_path)
+        return repo.get_all(active_only=True)
+
     @property
     def planned_expenses(self):
         """Get planned transactions filtered to expenses (negative amounts, excluding transfers)."""
-        all_planned = self.planned_transaction_repo.get_all(active_only=True)
+        all_planned = self._reload_planned_transactions()
         expenses = [t for t in all_planned if t.get(DBColumnNames.AMOUNT.value, 0) < 0 and
                     t.get(DBColumnNames.CATEGORY_PRIMARY.value, '').upper() not in [TransactionType.TRANSFER_IN.value.upper(), TransactionType.TRANSFER_OUT.value.upper()]]
         return pd.DataFrame(expenses)
@@ -61,7 +71,7 @@ class MockDataSource:
     @property
     def planned_income(self):
         """Get planned transactions filtered to income (positive amounts, excluding transfers)."""
-        all_planned = self.planned_transaction_repo.get_all(active_only=True)
+        all_planned = self._reload_planned_transactions()
         income = [t for t in all_planned if t.get(DBColumnNames.AMOUNT.value, 0) > 0 and
                   t.get(DBColumnNames.CATEGORY_PRIMARY.value, '').upper() not in [TransactionType.TRANSFER_IN.value.upper(), TransactionType.TRANSFER_OUT.value.upper()]]
         return pd.DataFrame(income)
@@ -69,7 +79,7 @@ class MockDataSource:
     @property
     def planned_transfers(self):
         """Get planned transactions filtered to transfers."""
-        all_planned = self.planned_transaction_repo.get_all(active_only=True)
+        all_planned = self._reload_planned_transactions()
         transfers = [t for t in all_planned if t.get(DBColumnNames.CATEGORY_PRIMARY.value, '').upper() in
                      [TransactionType.TRANSFER_IN.value.upper(), TransactionType.TRANSFER_OUT.value.upper()]]
         return pd.DataFrame(transfers)

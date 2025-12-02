@@ -248,7 +248,6 @@ class Expenses(DataTableView):
         self.start_y += ExpensesConstants.ACTION_BTN_MARGIN_TOP.value
 
         x = ViewConstants.CARD_X.value + ExpensesConstants.START_X_OFFSET.value
-        y = self.start_y
 
         # Edit Categories button
         font = self.text_renderer.get_font(ViewConstants.FONT_TYPE.value, ExpensesConstants.ACTION_BTN_TEXT_SIZE.value)
@@ -259,7 +258,7 @@ class Expenses(DataTableView):
             self.text_renderer,
             self.background.texture_id,
             x,
-            y,
+            self.start_y,
             ExpensesConstants.ACTION_BTN_WIDTH.value,
             ExpensesConstants.ACTION_BTN_HEIGHT.value,
             ExpensesConstants.EDIT_CATEGORIES_BTN_TEXT.value,
@@ -273,7 +272,7 @@ class Expenses(DataTableView):
             ExpensesConstants.ACTION_BTN_SHADOW_COLOR.value
         )
 
-        self.edit_categories_btn_bounds = (x, y, ExpensesConstants.ACTION_BTN_WIDTH.value, ExpensesConstants.ACTION_BTN_HEIGHT.value)
+        self.edit_categories_btn_bounds = (x, self.start_y, ExpensesConstants.ACTION_BTN_WIDTH.value, ExpensesConstants.ACTION_BTN_HEIGHT.value)
 
         # Add Planned Expense button
         x += ExpensesConstants.ACTION_BTN_WIDTH.value + ExpensesConstants.ACTION_BTN_SPACING.value
@@ -286,7 +285,7 @@ class Expenses(DataTableView):
             self.text_renderer,
             self.background.texture_id,
             x,
-            y,
+            self.start_y,
             ExpensesConstants.ACTION_BTN_WIDTH.value,
             ExpensesConstants.ACTION_BTN_HEIGHT.value,
             ExpensesConstants.ADD_PLANNED_BTN_TEXT.value,
@@ -300,7 +299,7 @@ class Expenses(DataTableView):
             ExpensesConstants.ACTION_BTN_SHADOW_COLOR.value
         )
 
-        self.add_planned_btn_bounds = (x, y, ExpensesConstants.ACTION_BTN_WIDTH.value, ExpensesConstants.ACTION_BTN_HEIGHT.value)
+        self.add_planned_btn_bounds = (x, self.start_y, ExpensesConstants.ACTION_BTN_WIDTH.value, ExpensesConstants.ACTION_BTN_HEIGHT.value)
 
         self.start_y += ExpensesConstants.ACTION_BTN_HEIGHT.value
 

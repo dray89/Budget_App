@@ -317,7 +317,6 @@ class Transfers(DataTableView):
         self.start_y += TransfersConstants.ACTION_BTN_MARGIN_TOP.value
 
         x = ViewConstants.CARD_X.value + TransfersConstants.START_X_OFFSET.value
-        y = self.start_y
 
         # Edit Categories button
         font = self.text_renderer.get_font(ViewConstants.FONT_TYPE.value, TransfersConstants.ACTION_BTN_TEXT_SIZE.value)
@@ -328,7 +327,7 @@ class Transfers(DataTableView):
             self.text_renderer,
             self.background.texture_id,
             x,
-            y,
+            self.start_y,
             TransfersConstants.ACTION_BTN_WIDTH.value,
             TransfersConstants.ACTION_BTN_HEIGHT.value,
             TransfersConstants.EDIT_CATEGORIES_BTN_TEXT.value,
@@ -342,7 +341,7 @@ class Transfers(DataTableView):
             TransfersConstants.ACTION_BTN_SHADOW_COLOR.value
         )
 
-        self.edit_categories_btn_bounds = (x, y, TransfersConstants.ACTION_BTN_WIDTH.value, TransfersConstants.ACTION_BTN_HEIGHT.value)
+        self.edit_categories_btn_bounds = (x, self.start_y, TransfersConstants.ACTION_BTN_WIDTH.value, TransfersConstants.ACTION_BTN_HEIGHT.value)
 
         # Add Planned Transfer button
         x += TransfersConstants.ACTION_BTN_WIDTH.value + TransfersConstants.ACTION_BTN_SPACING.value
@@ -355,7 +354,7 @@ class Transfers(DataTableView):
             self.text_renderer,
             self.background.texture_id,
             x,
-            y,
+            self.start_y,
             TransfersConstants.ACTION_BTN_WIDTH.value,
             TransfersConstants.ACTION_BTN_HEIGHT.value,
             TransfersConstants.ADD_PLANNED_BTN_TEXT.value,
@@ -369,7 +368,7 @@ class Transfers(DataTableView):
             TransfersConstants.ACTION_BTN_SHADOW_COLOR.value
         )
 
-        self.add_planned_btn_bounds = (x, y, TransfersConstants.ACTION_BTN_WIDTH.value, TransfersConstants.ACTION_BTN_HEIGHT.value)
+        self.add_planned_btn_bounds = (x, self.start_y, TransfersConstants.ACTION_BTN_WIDTH.value, TransfersConstants.ACTION_BTN_HEIGHT.value)
 
         self.start_y += TransfersConstants.ACTION_BTN_HEIGHT.value
 

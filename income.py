@@ -257,7 +257,6 @@ class Income(DataTableView):
         self.start_y += IncomeConstants.ACTION_BTN_MARGIN_TOP.value
 
         x = ViewConstants.CARD_X.value + IncomeConstants.START_X_OFFSET.value
-        y = self.start_y
 
         # Edit Categories button
         font = self.text_renderer.get_font(ViewConstants.FONT_TYPE.value, IncomeConstants.ACTION_BTN_TEXT_SIZE.value)
@@ -268,7 +267,7 @@ class Income(DataTableView):
             self.text_renderer,
             self.background.texture_id,
             x,
-            y,
+            self.start_y,
             IncomeConstants.ACTION_BTN_WIDTH.value,
             IncomeConstants.ACTION_BTN_HEIGHT.value,
             IncomeConstants.EDIT_CATEGORIES_BTN_TEXT.value,
@@ -282,7 +281,7 @@ class Income(DataTableView):
             IncomeConstants.ACTION_BTN_SHADOW_COLOR.value
         )
 
-        self.edit_categories_btn_bounds = (x, y, IncomeConstants.ACTION_BTN_WIDTH.value, IncomeConstants.ACTION_BTN_HEIGHT.value)
+        self.edit_categories_btn_bounds = (x, self.start_y, IncomeConstants.ACTION_BTN_WIDTH.value, IncomeConstants.ACTION_BTN_HEIGHT.value)
 
         # Add Planned Income button
         x += IncomeConstants.ACTION_BTN_WIDTH.value + IncomeConstants.ACTION_BTN_SPACING.value
@@ -295,7 +294,7 @@ class Income(DataTableView):
             self.text_renderer,
             self.background.texture_id,
             x,
-            y,
+            self.start_y,
             IncomeConstants.ACTION_BTN_WIDTH.value,
             IncomeConstants.ACTION_BTN_HEIGHT.value,
             IncomeConstants.ADD_PLANNED_BTN_TEXT.value,
@@ -309,7 +308,7 @@ class Income(DataTableView):
             IncomeConstants.ACTION_BTN_SHADOW_COLOR.value
         )
 
-        self.add_planned_btn_bounds = (x, y, IncomeConstants.ACTION_BTN_WIDTH.value, IncomeConstants.ACTION_BTN_HEIGHT.value)
+        self.add_planned_btn_bounds = (x, self.start_y, IncomeConstants.ACTION_BTN_WIDTH.value, IncomeConstants.ACTION_BTN_HEIGHT.value)
 
         self.start_y += IncomeConstants.ACTION_BTN_HEIGHT.value
 

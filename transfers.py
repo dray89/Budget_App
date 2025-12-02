@@ -320,25 +320,22 @@ class Transfers(DataTableView):
         y = self.start_y
 
         # Edit Categories button
+        font = self.text_renderer.get_font(ViewConstants.FONT_TYPE.value, TransfersConstants.ACTION_BTN_TEXT_SIZE.value)
+        text_width = calculate_text_width(TransfersConstants.EDIT_CATEGORIES_BTN_TEXT.value, TransfersConstants.ACTION_BTN_TEXT_SIZE.value, font)
+        text_x = TransfersConstants.ACTION_BTN_WIDTH.value / 2 - text_width / 2
+
         draw_button_cutout(
+            self.text_renderer,
+            self.background.texture_id,
             x,
             y,
             TransfersConstants.ACTION_BTN_WIDTH.value,
             TransfersConstants.ACTION_BTN_HEIGHT.value,
-            self.background
-        )
-
-        text_width = calculate_text_width(
             TransfersConstants.EDIT_CATEGORIES_BTN_TEXT.value,
-            TransfersConstants.ACTION_BTN_TEXT_SIZE.value
-        )
-        text_x = x + (TransfersConstants.ACTION_BTN_WIDTH.value - text_width) / 2
-        text_y = y + TransfersConstants.ACTION_BTN_TEXT_OFFSET_Y.value
-
-        self.text_renderer.draw_text_with_shadow(
-            TransfersConstants.EDIT_CATEGORIES_BTN_TEXT.value,
+            text_width,
+            font,
             text_x,
-            text_y,
+            TransfersConstants.ACTION_BTN_TEXT_OFFSET_Y.value,
             TransfersConstants.ACTION_BTN_TEXT_SIZE.value,
             TransfersConstants.ACTION_BTN_TEXT_THICKNESS.value,
             TransfersConstants.ACTION_BTN_TEXT_COLOR.value,
@@ -350,25 +347,22 @@ class Transfers(DataTableView):
         # Add Planned Transfer button
         x += TransfersConstants.ACTION_BTN_WIDTH.value + TransfersConstants.ACTION_BTN_SPACING.value
 
+        font = self.text_renderer.get_font(ViewConstants.FONT_TYPE.value, TransfersConstants.ACTION_BTN_TEXT_SIZE.value)
+        text_width = calculate_text_width(TransfersConstants.ADD_PLANNED_BTN_TEXT.value, TransfersConstants.ACTION_BTN_TEXT_SIZE.value, font)
+        text_x = TransfersConstants.ACTION_BTN_WIDTH.value / 2 - text_width / 2
+
         draw_button_cutout(
+            self.text_renderer,
+            self.background.texture_id,
             x,
             y,
             TransfersConstants.ACTION_BTN_WIDTH.value,
             TransfersConstants.ACTION_BTN_HEIGHT.value,
-            self.background
-        )
-
-        text_width = calculate_text_width(
             TransfersConstants.ADD_PLANNED_BTN_TEXT.value,
-            TransfersConstants.ACTION_BTN_TEXT_SIZE.value
-        )
-        text_x = x + (TransfersConstants.ACTION_BTN_WIDTH.value - text_width) / 2
-        text_y = y + TransfersConstants.ACTION_BTN_TEXT_OFFSET_Y.value
-
-        self.text_renderer.draw_text_with_shadow(
-            TransfersConstants.ADD_PLANNED_BTN_TEXT.value,
+            text_width,
+            font,
             text_x,
-            text_y,
+            TransfersConstants.ACTION_BTN_TEXT_OFFSET_Y.value,
             TransfersConstants.ACTION_BTN_TEXT_SIZE.value,
             TransfersConstants.ACTION_BTN_TEXT_THICKNESS.value,
             TransfersConstants.ACTION_BTN_TEXT_COLOR.value,

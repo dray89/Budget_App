@@ -251,25 +251,22 @@ class Expenses(DataTableView):
         y = self.start_y
 
         # Edit Categories button
+        font = self.text_renderer.get_font(ViewConstants.FONT_TYPE.value, ExpensesConstants.ACTION_BTN_TEXT_SIZE.value)
+        text_width = calculate_text_width(ExpensesConstants.EDIT_CATEGORIES_BTN_TEXT.value, ExpensesConstants.ACTION_BTN_TEXT_SIZE.value, font)
+        text_x = ExpensesConstants.ACTION_BTN_WIDTH.value / 2 - text_width / 2
+
         draw_button_cutout(
+            self.text_renderer,
+            self.background.texture_id,
             x,
             y,
             ExpensesConstants.ACTION_BTN_WIDTH.value,
             ExpensesConstants.ACTION_BTN_HEIGHT.value,
-            self.background
-        )
-
-        text_width = calculate_text_width(
             ExpensesConstants.EDIT_CATEGORIES_BTN_TEXT.value,
-            ExpensesConstants.ACTION_BTN_TEXT_SIZE.value
-        )
-        text_x = x + (ExpensesConstants.ACTION_BTN_WIDTH.value - text_width) / 2
-        text_y = y + ExpensesConstants.ACTION_BTN_TEXT_OFFSET_Y.value
-
-        self.text_renderer.draw_text_with_shadow(
-            ExpensesConstants.EDIT_CATEGORIES_BTN_TEXT.value,
+            text_width,
+            font,
             text_x,
-            text_y,
+            ExpensesConstants.ACTION_BTN_TEXT_OFFSET_Y.value,
             ExpensesConstants.ACTION_BTN_TEXT_SIZE.value,
             ExpensesConstants.ACTION_BTN_TEXT_THICKNESS.value,
             ExpensesConstants.ACTION_BTN_TEXT_COLOR.value,
@@ -281,25 +278,22 @@ class Expenses(DataTableView):
         # Add Planned Expense button
         x += ExpensesConstants.ACTION_BTN_WIDTH.value + ExpensesConstants.ACTION_BTN_SPACING.value
 
+        font = self.text_renderer.get_font(ViewConstants.FONT_TYPE.value, ExpensesConstants.ACTION_BTN_TEXT_SIZE.value)
+        text_width = calculate_text_width(ExpensesConstants.ADD_PLANNED_BTN_TEXT.value, ExpensesConstants.ACTION_BTN_TEXT_SIZE.value, font)
+        text_x = ExpensesConstants.ACTION_BTN_WIDTH.value / 2 - text_width / 2
+
         draw_button_cutout(
+            self.text_renderer,
+            self.background.texture_id,
             x,
             y,
             ExpensesConstants.ACTION_BTN_WIDTH.value,
             ExpensesConstants.ACTION_BTN_HEIGHT.value,
-            self.background
-        )
-
-        text_width = calculate_text_width(
             ExpensesConstants.ADD_PLANNED_BTN_TEXT.value,
-            ExpensesConstants.ACTION_BTN_TEXT_SIZE.value
-        )
-        text_x = x + (ExpensesConstants.ACTION_BTN_WIDTH.value - text_width) / 2
-        text_y = y + ExpensesConstants.ACTION_BTN_TEXT_OFFSET_Y.value
-
-        self.text_renderer.draw_text_with_shadow(
-            ExpensesConstants.ADD_PLANNED_BTN_TEXT.value,
+            text_width,
+            font,
             text_x,
-            text_y,
+            ExpensesConstants.ACTION_BTN_TEXT_OFFSET_Y.value,
             ExpensesConstants.ACTION_BTN_TEXT_SIZE.value,
             ExpensesConstants.ACTION_BTN_TEXT_THICKNESS.value,
             ExpensesConstants.ACTION_BTN_TEXT_COLOR.value,

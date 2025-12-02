@@ -260,25 +260,22 @@ class Income(DataTableView):
         y = self.start_y
 
         # Edit Categories button
+        font = self.text_renderer.get_font(ViewConstants.FONT_TYPE.value, IncomeConstants.ACTION_BTN_TEXT_SIZE.value)
+        text_width = calculate_text_width(IncomeConstants.EDIT_CATEGORIES_BTN_TEXT.value, IncomeConstants.ACTION_BTN_TEXT_SIZE.value, font)
+        text_x = IncomeConstants.ACTION_BTN_WIDTH.value / 2 - text_width / 2
+
         draw_button_cutout(
+            self.text_renderer,
+            self.background.texture_id,
             x,
             y,
             IncomeConstants.ACTION_BTN_WIDTH.value,
             IncomeConstants.ACTION_BTN_HEIGHT.value,
-            self.background
-        )
-
-        text_width = calculate_text_width(
             IncomeConstants.EDIT_CATEGORIES_BTN_TEXT.value,
-            IncomeConstants.ACTION_BTN_TEXT_SIZE.value
-        )
-        text_x = x + (IncomeConstants.ACTION_BTN_WIDTH.value - text_width) / 2
-        text_y = y + IncomeConstants.ACTION_BTN_TEXT_OFFSET_Y.value
-
-        self.text_renderer.draw_text_with_shadow(
-            IncomeConstants.EDIT_CATEGORIES_BTN_TEXT.value,
+            text_width,
+            font,
             text_x,
-            text_y,
+            IncomeConstants.ACTION_BTN_TEXT_OFFSET_Y.value,
             IncomeConstants.ACTION_BTN_TEXT_SIZE.value,
             IncomeConstants.ACTION_BTN_TEXT_THICKNESS.value,
             IncomeConstants.ACTION_BTN_TEXT_COLOR.value,
@@ -290,25 +287,22 @@ class Income(DataTableView):
         # Add Planned Income button
         x += IncomeConstants.ACTION_BTN_WIDTH.value + IncomeConstants.ACTION_BTN_SPACING.value
 
+        font = self.text_renderer.get_font(ViewConstants.FONT_TYPE.value, IncomeConstants.ACTION_BTN_TEXT_SIZE.value)
+        text_width = calculate_text_width(IncomeConstants.ADD_PLANNED_BTN_TEXT.value, IncomeConstants.ACTION_BTN_TEXT_SIZE.value, font)
+        text_x = IncomeConstants.ACTION_BTN_WIDTH.value / 2 - text_width / 2
+
         draw_button_cutout(
+            self.text_renderer,
+            self.background.texture_id,
             x,
             y,
             IncomeConstants.ACTION_BTN_WIDTH.value,
             IncomeConstants.ACTION_BTN_HEIGHT.value,
-            self.background
-        )
-
-        text_width = calculate_text_width(
             IncomeConstants.ADD_PLANNED_BTN_TEXT.value,
-            IncomeConstants.ACTION_BTN_TEXT_SIZE.value
-        )
-        text_x = x + (IncomeConstants.ACTION_BTN_WIDTH.value - text_width) / 2
-        text_y = y + IncomeConstants.ACTION_BTN_TEXT_OFFSET_Y.value
-
-        self.text_renderer.draw_text_with_shadow(
-            IncomeConstants.ADD_PLANNED_BTN_TEXT.value,
+            text_width,
+            font,
             text_x,
-            text_y,
+            IncomeConstants.ACTION_BTN_TEXT_OFFSET_Y.value,
             IncomeConstants.ACTION_BTN_TEXT_SIZE.value,
             IncomeConstants.ACTION_BTN_TEXT_THICKNESS.value,
             IncomeConstants.ACTION_BTN_TEXT_COLOR.value,

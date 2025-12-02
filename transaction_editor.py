@@ -11,8 +11,8 @@ import numpy as np
 import pandas as pd
 
 
-class TransactionEditorConstants(Enum):
-    """Transaction Editor screen configuration constants."""
+class CategoryEditorConstants(Enum):
+    """Category Editor screen configuration constants."""
 
     # Layout positioning
     START_X_OFFSET = 60
@@ -22,12 +22,11 @@ class TransactionEditorConstants(Enum):
     TITLE_SIZE = 32
     TITLE_THICKNESS = 1
     TITLE_LETTER_SPACING = 1
-    TITLE_TEXT = "Transaction Editor"
+    TITLE_TEXT = "Edit Categories"
     TITLE_BOTTOM_MARGIN = 30
 
     # Section headers
     SECTION_HEADER_SIZE = 18
-    ADD_SECTION_TEXT = "Add Transaction"
     RECATEGORIZE_SECTION_TEXT = "Recategorize Transactions"
 
     # Colors
@@ -39,11 +38,11 @@ class TransactionEditorConstants(Enum):
     START_Y = 40
 
 
-class TransactionEditor(DataTableView):
-    """Transaction Editor view for adding and recategorizing transactions."""
+class CategoryEditor(DataTableView):
+    """Category Editor view for recategorizing transactions."""
 
     def __init__(self, income=None, expenses=None, planned_expenses=None, background=None):
-        """Initialize the transaction editor view.
+        """Initialize the category editor view.
 
         Args:
             income: Not used (for interface compatibility)
@@ -58,56 +57,39 @@ class TransactionEditor(DataTableView):
         data_source = MockDataSource()
         self.transactions = data_source.transactions
 
-        self.start_y = TransactionEditorConstants.START_Y.value
-
-    def draw_title(self):
-        """Draw the transaction editor title."""
-        super().draw_title(
-            TransactionEditorConstants.TITLE_TEXT.value,
-            TransactionEditorConstants.TITLE_SIZE.value,
-            TransactionEditorConstants.START_X_OFFSET.value,
-            TransactionEditorConstants.TEXT_PRIMARY.value,
-            TransactionEditorConstants.TITLE_BOTTOM_MARGIN.value
-        )
-
-    def draw_add_section(self):
-        """Draw add transaction section."""
-        self.draw_section_header(
-            TransactionEditorConstants.ADD_SECTION_TEXT.value,
-            TransactionEditorConstants.SECTION_HEADER_SIZE.value,
-            TransactionEditorConstants.START_X_OFFSET.value,
-            TransactionEditorConstants.SECTION_HEADER_COLOR.value,
-            30
-        )
-
-        # TODO: Add form for adding new transactions
+        self.start_y = CategoryEditorConstants.START_Y.value
 
     def draw_recategorize_section(self):
         """Draw recategorize transactions section."""
         self.draw_section_header(
-            TransactionEditorConstants.RECATEGORIZE_SECTION_TEXT.value,
-            TransactionEditorConstants.SECTION_HEADER_SIZE.value,
-            TransactionEditorConstants.START_X_OFFSET.value,
-            TransactionEditorConstants.SECTION_HEADER_COLOR.value,
+            CategoryEditorConstants.RECATEGORIZE_SECTION_TEXT.value,
+            CategoryEditorConstants.SECTION_HEADER_SIZE.value,
+            CategoryEditorConstants.START_X_OFFSET.value,
+            CategoryEditorConstants.SECTION_HEADER_COLOR.value,
             30
         )
 
         # TODO: Add interface for recategorizing existing transactions
 
     def draw(self):
-        """Draw the transaction editor view."""
-        self.start_y = TransactionEditorConstants.START_Y.value
-        self.draw_title()
-        self.draw_add_section()
+        """Draw the category editor view."""
+        self.start_y = CategoryEditorConstants.START_Y.value
+        self.draw_title(
+            CategoryEditorConstants.TITLE_TEXT.value,
+            CategoryEditorConstants.TITLE_SIZE.value,
+            CategoryEditorConstants.START_X_OFFSET.value,
+            CategoryEditorConstants.TEXT_PRIMARY.value,
+            CategoryEditorConstants.TITLE_BOTTOM_MARGIN.value
+        )
         self.draw_recategorize_section()
 
     def get_content_height(self) -> float:
         """Calculate total content height for scrolling.
 
         Returns:
-            Total height of transaction editor content
+            Total height of category editor content
         """
-        return self.start_y + TransactionEditorConstants.BOTTOM_PADDING.value
+        return self.start_y + CategoryEditorConstants.BOTTOM_PADDING.value
 
     def handle_click(self, x: float, y: float) -> str:
         """Handle mouse clicks.

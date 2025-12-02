@@ -64,18 +64,22 @@ class DBColumnNames(Enum):
 
 class UserDataColumnNames(Enum):
     """User transaction data table column names."""
-    TRANSACTION_ID = "transaction_id"
-    DESCRIPTION = "description"
-    NOTES = "notes"
-    TRANSACTION_TYPE = "transaction_type"
+    TYPE = "type"
 
 
 class TransactionType(Enum):
     """Transaction type classifications (Plaid primary categories)."""
     INCOME = "income"
+    BANK_FEES = "BANK_FEES"
+    FOOD_AND_DRINK = "FOOD_AND_DRINK"
+    GENERAL_MERCHANDISE = "GENERAL_MERCHANDISE"
+    GENERAL_SERVICES = "GENERAL_SERVICES"
+    LOAN_PAYMENTS = "LOAN_PAYMENTS"
+    RENT_AND_UTILITIES = "RENT_AND_UTILITIES"
+    TRANSPORTATION = "TRANSPORTATION"
+    TRAVEL = "TRAVEL"
     TRANSFER_IN = "transfer_in"
     TRANSFER_OUT = "transfer_out"
-
 
 class IncomeDetailedCategory(Enum):
     """Income detailed categories from Plaid API."""

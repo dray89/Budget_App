@@ -105,16 +105,13 @@ class MockDataSource:
         df = df.merge(
             self.merchant_categories,
             left_on=DBColumnNames.MERCHANT_NAME.value,
-            right_on='merchant_name',
+            right_on=['merchant_name', 'type'],
             how='left',
             suffixes=('', '_user')
         )
 
         # Replace category_primary with user override if it exists
         df[DBColumnNames.CATEGORY_PRIMARY.value] = df['category_primary_user'].fillna(df[DBColumnNames.CATEGORY_PRIMARY.value])
-
-        # Drop extra columns
-        df = df.drop(columns=['merchant_name', 'category_primary_user'])
 
         return df 
 

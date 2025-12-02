@@ -49,6 +49,18 @@ class CategoryEditorConstants(Enum):
 
     DROPDOWN_PADDING = 20
 
+    # Search bar
+    SEARCH_BAR_WIDTH = 200
+    SEARCH_BAR_HEIGHT = 30
+    SEARCH_BAR_PADDING = 10
+    SEARCH_BAR_TEXT_SIZE = 13
+    SEARCH_BAR_BG = (1, 1, 1, 1)
+    SEARCH_BAR_BORDER = (0.7, 0.7, 0.7, 1)
+    SEARCH_BAR_TEXT_COLOR = (45, 55, 72, 255)
+    SEARCH_BAR_PLACEHOLDER = "Search merchants..."
+    SEARCH_BAR_PLACEHOLDER_COLOR = (160, 174, 192, 255)
+    SEARCH_BAR_MARGIN_BOTTOM = 20
+
     # Submit button
     SUBMIT_BTN_TEXT = "Submit"
     SUBMIT_BTN_WIDTH = 120
@@ -87,6 +99,9 @@ class CategoryEditor(DataTableView):
         self.merchant_list = None
         self.dropdown_x = ViewConstants.CARD_X.value + CategoryEditorConstants.START_X_OFFSET.value
         self.submit_btn_bounds = None
+        self.search_text = ""
+        self.all_merchants = []
+        self.search_bar_focused = False
 
     def get_categories(self, transactions):
         # Get unique categories for dropdown
@@ -113,13 +128,80 @@ class CategoryEditor(DataTableView):
         merchants.insert(-1, "Other")
         merchants = sorted(merchants)
 
+        # Store all merchants for filtering
+        self.all_merchants = merchants
+
         # Create merchant selectable list (y will be set in draw)
         self.merchant_list = SelectableList(
             x=self.dropdown_x,
             y=self.start_y,
             width=CategoryEditorConstants.DROPDOWN_WIDTH.value,
-            options=merchants,
+            options=self.get_filtered_merchants(),
             background=self.background
+        )
+
+    def get_filtered_merchants(self):
+        """Filter merchants based on search text."""
+        if not self.search_text:
+            return self.all_merchants
+        search_lower = self.search_text.lower()
+        return [m for m in self.all_merchants if search_lower in m.lower()]
+
+    def draw_search_bar(self):
+        """Draw search bar for filtering merchants."""
+        search_x = self.dropdown_x
+        search_y = self.start_y
+
+        # Draw background
+        draw_rect(
+            search_x,
+            search_y,
+            CategoryEditorConstants.SEARCH_BAR_WIDTH.value,
+            CategoryEditorConstants.SEARCH_BAR_HEIGHT.value,
+            CategoryEditorConstants.SEARCH_BAR_BG.value
+        )
+
+        # Draw border
+        border_width = 2
+        border_color = CategoryEditorConstants.SEARCH_BAR_BORDER.value
+        draw_rect(search_x, search_y, CategoryEditorConstants.SEARCH_BAR_WIDTH.value, border_width, border_color)
+        draw_rect(search_x, search_y + CategoryEditorConstants.SEARCH_BAR_HEIGHT.value - border_width, CategoryEditorConstants.SEARCH_BAR_WIDTH.value, border_width, border_color)
+        draw_rect(search_x, search_y, border_width, CategoryEditorConstants.SEARCH_BAR_HEIGHT.value, border_color)
+        draw_rect(search_x + CategoryEditorConstants.SEARCH_BAR_WIDTH.value - border_width, search_y, border_width, CategoryEditorConstants.SEARCH_BAR_HEIGHT.value, border_color)
+
+        # Draw text or placeholder
+        text_x = search_x + CategoryEditorConstants.SEARCH_BAR_PADDING.value
+        text_y = search_y + (CategoryEditorConstants.SEARCH_BAR_HEIGHT.value - CategoryEditorConstants.SEARCH_BAR_TEXT_SIZE.value) // 2
+
+        self.text_renderer.get_font(ViewConstants.FONT_TYPE.value, CategoryEditorConstants.SEARCH_BAR_TEXT_SIZE.value)
+
+        if self.search_text:
+            self.text_renderer.draw_text_over_image(
+                self.search_text,
+                text_x,
+                text_y,
+                ViewConstants.WINDOW_WIDTH.value,
+                ViewConstants.WINDOW_HEIGHT.value,
+                CategoryEditorConstants.SEARCH_BAR_TEXT_COLOR.value
+            )
+        else:
+            self.text_renderer.draw_text_over_image(
+                CategoryEditorConstants.SEARCH_BAR_PLACEHOLDER.value,
+                text_x,
+                text_y,
+                ViewConstants.WINDOW_WIDTH.value,
+                ViewConstants.WINDOW_HEIGHT.value,
+                CategoryEditorConstants.SEARCH_BAR_PLACEHOLDER_COLOR.value
+            )
+
+        self.start_y += CategoryEditorConstants.SEARCH_BAR_HEIGHT.value + CategoryEditorConstants.SEARCH_BAR_MARGIN_BOTTOM.value
+
+        # Store bounds for focus detection
+        self.search_bar_bounds = (
+            search_x,
+            search_y,
+            search_x + CategoryEditorConstants.SEARCH_BAR_WIDTH.value,
+            search_y + CategoryEditorConstants.SEARCH_BAR_HEIGHT.value
         )
 
     def draw_recategorize_section(self):
@@ -139,6 +221,11 @@ class CategoryEditor(DataTableView):
 
         self.start_y += self.category_dropdown.height + CategoryEditorConstants.DROPDOWN_PADDING.value
 
+        # Draw search bar
+        self.draw_search_bar()
+
+        # Update merchant list with filtered merchants
+        self.merchant_list.options = self.get_filtered_merchants()
         self.merchant_list.y = self.start_y
 
         self.merchant_list.draw()
@@ -253,6 +340,15 @@ class CategoryEditor(DataTableView):
                 self.handle_submit()
                 return None
 
+        # Check search bar click
+        if hasattr(self, 'search_bar_bounds'):
+            x1, y1, x2, y2 = self.search_bar_bounds
+            if x1 <= x <= x2 and y1 <= y <= y2:
+                self.search_bar_focused = True
+                return None
+            else:
+                self.search_bar_focused = False
+
         # Handle dropdown and list clicks
         self.category_dropdown.handle_click(x, y)
         self.merchant_list.handle_click(x, y)
@@ -285,17 +381,22 @@ class CategoryEditor(DataTableView):
 
     def handle_key(self, key, scancode, action, mods, window=None):
         """Handle keyboard input."""
-        # Only handle text input if input box is visible
-        if not self.show_input_box:
-            return
-
         if action == glfw.PRESS or action == glfw.REPEAT:
-            if key == glfw.KEY_BACKSPACE:
-                # Remove last character
-                self.custom_category_text = self.custom_category_text[:-1]
-            elif key == glfw.KEY_ENTER:
-                # Submit the custom category
-                pass
-            elif 32 <= key <= 126:
-                # Add printable character
-                self.custom_category_text += chr(key)
+            # Handle search bar input if focused
+            if self.search_bar_focused:
+                if key == glfw.KEY_BACKSPACE:
+                    self.search_text = self.search_text[:-1]
+                elif key == glfw.KEY_ENTER:
+                    self.search_bar_focused = False
+                elif 32 <= key <= 126:
+                    self.search_text += chr(key)
+                return
+
+            # Handle custom category input if input box is visible
+            if self.show_input_box:
+                if key == glfw.KEY_BACKSPACE:
+                    self.custom_category_text = self.custom_category_text[:-1]
+                elif key == glfw.KEY_ENTER:
+                    pass
+                elif 32 <= key <= 126:
+                    self.custom_category_text += chr(key)

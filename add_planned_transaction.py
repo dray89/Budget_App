@@ -49,7 +49,7 @@ class AddPlannedTransaction(TransactionFormBase):
         recurrence_options = [r.value.title() for r in Recurrence]
 
         # Form fields
-        field_x = TransactionFormBaseConstants.START_X.value
+        field_x = ViewConstants.CARD_X.value + TransactionFormBaseConstants.START_X_OFFSET.value
         self.type_dropdown = Dropdown(field_x, 0, AddPlannedTransactionConstants.FIELD_WIDTH.value, transaction_types, 0)
         self.merchant_textbox = TextBox(field_x, 0, AddPlannedTransactionConstants.FIELD_WIDTH.value, placeholder="Merchant/Description")
         self.amount_textbox = TextBox(field_x, 0, AddPlannedTransactionConstants.FIELD_WIDTH.value, placeholder="0.00")

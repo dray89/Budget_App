@@ -1014,6 +1014,33 @@ def load_texture(filename: str, transpose: bool) -> int:
     return (texture, img)
 
 
+def load_texture_from_array(img_data: np.ndarray) -> int:
+    """Create an OpenGL texture from a numpy array.
+
+    Args:
+        img_data: Numpy array with image data (RGBA format)
+
+    Returns:
+        The OpenGL texture ID
+    """
+    height, width = img_data.shape[:2]
+
+    img_bytes = img_data.tobytes()
+
+    texture = glGenTextures(1)
+    glBindTexture(GL_TEXTURE_2D, texture)
+    glTexImage2D(
+        GL_TEXTURE_2D, 0, GL_RGBA,
+        width, height, 0,
+        GL_RGBA, GL_UNSIGNED_BYTE, img_bytes
+    )
+
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR)
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR)
+
+    return texture
+
+
 def scissor(x: int, y: int, width: int, height: int) -> None:
     """Define the scissor box for clipping rendered fragments.
 

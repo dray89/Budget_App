@@ -100,13 +100,35 @@ class Transfers(DataTableView):
         data_source = MockDataSource()
         transfers = data_source.transfers
 
-        # Split into income (positive) and expenses (negative)
-        self.income = transfers[transfers['amount'] > 0].copy() if not transfers.empty else pd.DataFrame()
-        self.expenses = transfers[transfers['amount'] < 0].copy() if not transfers.empty else pd.DataFrame()
+        # Split into TRANSFER_IN (positive) and TRANSFER_OUT (negative) and rename columns
+        if not transfers.empty:
+            # TRANSFER_IN (positive amounts)
+            transfers_in_df = transfers[transfers['amount'] > 0].copy()
+            if not transfers_in_df.empty:
+                self.transfers_in = transfers_in_df.rename(columns={
+                    'date': ColumnNames.INCOME_DATE_AVAILABLE.value,
+                    'amount': ColumnNames.INCOME_AMOUNT.value,
+                    'merchant_name': ColumnNames.INCOME_NAME.value
+                })
+                self.transfers_in[ColumnNames.INCOME_DESCRIPTION.value] = self.transfers_in[ColumnNames.INCOME_NAME.value]
+            else:
+                self.transfers_in = pd.DataFrame()
 
-        # Convert expenses to positive amounts
-        if not self.expenses.empty:
-            self.expenses['amount'] = self.expenses['amount'].abs()
+            # TRANSFER_OUT (negative amounts - convert to positive for display)
+            transfers_out_df = transfers[transfers['amount'] < 0].copy()
+            if not transfers_out_df.empty:
+                transfers_out_df['amount'] = transfers_out_df['amount'].abs()
+                self.transfers_out = transfers_out_df.rename(columns={
+                    'date': ColumnNames.EXPENSE_DATE.value,
+                    'amount': ColumnNames.EXPENSE_AMOUNT.value,
+                    'merchant_name': ColumnNames.EXPENSE_NAME.value
+                })
+                self.transfers_out[ColumnNames.EXPENSE_DESCRIPTION.value] = self.transfers_out[ColumnNames.EXPENSE_NAME.value]
+            else:
+                self.transfers_out = pd.DataFrame()
+        else:
+            self.transfers_in = pd.DataFrame()
+            self.transfers_out = pd.DataFrame()
 
         self.start_y = TransfersConstants.START_Y.value
 
@@ -121,8 +143,8 @@ class Transfers(DataTableView):
     def get_data(self):
         """Get current transfers data."""
         return {
-            'transfers_in': self.income,
-            'transfers_out': self.expenses
+            'transfers_in': self.transfers_in,
+            'transfers_out': self.transfers_out
         }
 
 
@@ -168,42 +190,36 @@ class Transfers(DataTableView):
             TransfersConstants.LIST_START_OFFSET.value
         )
 
-        # Filter income to only show TRANSFER_IN category
-        if not self.income.empty and 'category_primary' in self.income.columns:
-            filtered_transfers = self.income[self.income['category_primary'] == 'TRANSFER_IN']
-            filtered_transfers = self.filter_dataframe_by_na(filtered_transfers, ColumnNames.INCOME_AMOUNT.value)
-            filtered_transfers = self.filter_df_by_zero(filtered_transfers, ColumnNames.INCOME_AMOUNT.value)
+        total_rows = len(self.transfers_in)
+        transfers_to_show = self.transfers_in.head(self.transfer_in_rows_to_show)
 
-            total_rows = len(filtered_transfers)
-            transfers_to_show = filtered_transfers.head(self.transfer_in_rows_to_show)
-
-            if not transfers_to_show.empty:
-                self.draw_transfer_rows(
-                    transfers_to_show,
-                    ColumnNames.INCOME_DATE_AVAILABLE.value,
-                    ColumnNames.INCOME_DESCRIPTION.value,
-                    ColumnNames.INCOME_NAME.value,
-                    ColumnNames.INCOME_AMOUNT.value,
-                    TransfersConstants.TEXT_TRANSFER_IN.value
-                )
-                self.start_y += len(transfers_to_show) * TransfersConstants.ROW_HEIGHT.value
-
-            # Draw Load More button if there are more rows
-            has_more = total_rows > self.transfer_in_rows_to_show
-            self.transfer_in_load_more_btn_bounds = self.draw_load_more_button(
-                has_more,
-                TransfersConstants.START_X_OFFSET.value,
-                TransfersConstants.LOAD_MORE_BTN_WIDTH.value,
-                TransfersConstants.LOAD_MORE_BTN_HEIGHT.value,
-                TransfersConstants.LOAD_MORE_BTN_TEXT.value,
-                TransfersConstants.LOAD_MORE_BTN_TEXT_SIZE.value,
-                TransfersConstants.LOAD_MORE_BTN_TEXT_OFFSET_Y.value,
-                TransfersConstants.LOAD_MORE_BTN_TEXT_THICKNESS.value,
-                TransfersConstants.LOAD_MORE_BTN_TEXT_COLOR.value,
-                TransfersConstants.LOAD_MORE_BTN_SHADOW_COLOR.value,
-                TransfersConstants.LOAD_MORE_BTN_MARGIN_TOP.value,
-                TransfersConstants.LOAD_MORE_BTN_MARGIN_BOTTOM.value
+        if not transfers_to_show.empty:
+            self.draw_transfer_rows(
+                transfers_to_show,
+                ColumnNames.INCOME_DATE_AVAILABLE.value,
+                ColumnNames.INCOME_DESCRIPTION.value,
+                ColumnNames.INCOME_NAME.value,
+                ColumnNames.INCOME_AMOUNT.value,
+                TransfersConstants.TEXT_TRANSFER_IN.value
             )
+            self.start_y += len(transfers_to_show) * TransfersConstants.ROW_HEIGHT.value
+
+        # Draw Load More button if there are more rows
+        has_more = total_rows > self.transfer_in_rows_to_show
+        self.transfer_in_load_more_btn_bounds = self.draw_load_more_button(
+            has_more,
+            TransfersConstants.START_X_OFFSET.value,
+            TransfersConstants.LOAD_MORE_BTN_WIDTH.value,
+            TransfersConstants.LOAD_MORE_BTN_HEIGHT.value,
+            TransfersConstants.LOAD_MORE_BTN_TEXT.value,
+            TransfersConstants.LOAD_MORE_BTN_TEXT_SIZE.value,
+            TransfersConstants.LOAD_MORE_BTN_TEXT_OFFSET_Y.value,
+            TransfersConstants.LOAD_MORE_BTN_TEXT_THICKNESS.value,
+            TransfersConstants.LOAD_MORE_BTN_TEXT_COLOR.value,
+            TransfersConstants.LOAD_MORE_BTN_SHADOW_COLOR.value,
+            TransfersConstants.LOAD_MORE_BTN_MARGIN_TOP.value,
+            TransfersConstants.LOAD_MORE_BTN_MARGIN_BOTTOM.value
+        )
 
         self.start_y += TransfersConstants.SECTION_SPACING.value
 
@@ -217,42 +233,36 @@ class Transfers(DataTableView):
             TransfersConstants.LIST_START_OFFSET.value
         )
 
-        # Filter expenses to only show TRANSFER_OUT category
-        if not self.expenses.empty and 'category_primary' in self.expenses.columns:
-            filtered_transfers = self.expenses[self.expenses['category_primary'] == 'TRANSFER_OUT']
-            filtered_transfers = self.filter_dataframe_by_na(filtered_transfers, ColumnNames.EXPENSE_AMOUNT.value)
-            filtered_transfers = self.filter_df_by_zero(filtered_transfers, ColumnNames.EXPENSE_AMOUNT.value)
+        total_rows = len(self.transfers_out)
+        transfers_to_show = self.transfers_out.head(self.transfer_out_rows_to_show)
 
-            total_rows = len(filtered_transfers)
-            transfers_to_show = filtered_transfers.head(self.transfer_out_rows_to_show)
-
-            if not transfers_to_show.empty:
-                self.draw_transfer_rows(
-                    transfers_to_show,
-                    ColumnNames.EXPENSE_DATE.value,
-                    ColumnNames.EXPENSE_DESCRIPTION.value,
-                    ColumnNames.EXPENSE_NAME.value,
-                    ColumnNames.EXPENSE_AMOUNT.value,
-                    TransfersConstants.TEXT_TRANSFER_OUT.value
-                )
-                self.start_y += len(transfers_to_show) * TransfersConstants.ROW_HEIGHT.value
-
-            # Draw Load More button if there are more rows
-            has_more = total_rows > self.transfer_out_rows_to_show
-            self.transfer_out_load_more_btn_bounds = self.draw_load_more_button(
-                has_more,
-                TransfersConstants.START_X_OFFSET.value,
-                TransfersConstants.LOAD_MORE_BTN_WIDTH.value,
-                TransfersConstants.LOAD_MORE_BTN_HEIGHT.value,
-                TransfersConstants.LOAD_MORE_BTN_TEXT.value,
-                TransfersConstants.LOAD_MORE_BTN_TEXT_SIZE.value,
-                TransfersConstants.LOAD_MORE_BTN_TEXT_OFFSET_Y.value,
-                TransfersConstants.LOAD_MORE_BTN_TEXT_THICKNESS.value,
-                TransfersConstants.LOAD_MORE_BTN_TEXT_COLOR.value,
-                TransfersConstants.LOAD_MORE_BTN_SHADOW_COLOR.value,
-                TransfersConstants.LOAD_MORE_BTN_MARGIN_TOP.value,
-                TransfersConstants.LOAD_MORE_BTN_MARGIN_BOTTOM.value
+        if not transfers_to_show.empty:
+            self.draw_transfer_rows(
+                transfers_to_show,
+                ColumnNames.EXPENSE_DATE.value,
+                ColumnNames.EXPENSE_DESCRIPTION.value,
+                ColumnNames.EXPENSE_NAME.value,
+                ColumnNames.EXPENSE_AMOUNT.value,
+                TransfersConstants.TEXT_TRANSFER_OUT.value
             )
+            self.start_y += len(transfers_to_show) * TransfersConstants.ROW_HEIGHT.value
+
+        # Draw Load More button if there are more rows
+        has_more = total_rows > self.transfer_out_rows_to_show
+        self.transfer_out_load_more_btn_bounds = self.draw_load_more_button(
+            has_more,
+            TransfersConstants.START_X_OFFSET.value,
+            TransfersConstants.LOAD_MORE_BTN_WIDTH.value,
+            TransfersConstants.LOAD_MORE_BTN_HEIGHT.value,
+            TransfersConstants.LOAD_MORE_BTN_TEXT.value,
+            TransfersConstants.LOAD_MORE_BTN_TEXT_SIZE.value,
+            TransfersConstants.LOAD_MORE_BTN_TEXT_OFFSET_Y.value,
+            TransfersConstants.LOAD_MORE_BTN_TEXT_THICKNESS.value,
+            TransfersConstants.LOAD_MORE_BTN_TEXT_COLOR.value,
+            TransfersConstants.LOAD_MORE_BTN_SHADOW_COLOR.value,
+            TransfersConstants.LOAD_MORE_BTN_MARGIN_TOP.value,
+            TransfersConstants.LOAD_MORE_BTN_MARGIN_BOTTOM.value
+        )
 
 
     def draw(self):

@@ -117,13 +117,13 @@ class MockDataSource:
             transactions: All transactions DataFrame
 
         Returns:
-            DataFrame with transfer data (both in and out) matching expected column names
+            DataFrame with transfer data split into income (TRANSFER_IN) and expenses (TRANSFER_OUT)
         """
         # Filter to only transfers
         df = transactions[transactions['category_primary'].str.upper().str.contains('TRANSFER', na=False)].copy()
 
-        # For the transfers view, we need to provide both income and expenses format
-        # We'll return the full dataframe with both positive and negative amounts
+        # The transfers view will split this by amount sign and rename columns appropriately
+        # Keep the base columns: date, amount, merchant_name, category_primary
         return df
 
     def get_all_transactions(self):

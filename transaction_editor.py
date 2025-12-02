@@ -5,6 +5,7 @@ from view_constants import ViewConstants
 from data_table_view import DataTableView
 from column_names import DBColumnNames
 from mock_data_source import MockDataSource
+from transaction_repository import TransactionRepository
 from dropdown import Dropdown, DropdownConstants
 from selectable_list import SelectableList
 from datetime import datetime
@@ -102,6 +103,7 @@ class CategoryEditor(DataTableView):
         self.search_text = ""
         self.all_merchants = []
         self.search_bar_focused = False
+        self.transaction_repository = TransactionRepository()
 
     def get_categories(self, transactions):
         # Get unique categories for dropdown
@@ -365,9 +367,18 @@ class CategoryEditor(DataTableView):
         # Get selected merchants
         selected_merchants = self.merchant_list.get_selected_values()
 
-        # TODO: Apply category changes to selected merchants
-        # For now, just log the selection
-        pass
+        if not selected_merchants or not selected_category:
+            return
+
+        # Update category in database
+        rows_updated = self.transaction_repository.update_category_by_merchant(
+            selected_merchants,
+            selected_category
+        )
+
+        # Clear selections after submit
+        self.merchant_list.selected_indices.clear()
+        self.search_text = ""
 
     def handle_mouse_move(self, x: float, y: float):
         """Handle mouse movement."""

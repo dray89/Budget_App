@@ -3,6 +3,7 @@ import sqlite3
 from datetime import datetime
 import pandas as pd
 from planned_expense_repository import PlannedExpenseRepository
+from transaction_repository import TransactionRepository
 from column_names import TableNames, DBColumnNames, UserDataColumnNames, TransactionType
 
 
@@ -17,6 +18,7 @@ class MockDataSource:
         """
         self.db_path = db_path
         self.planned_expense_repo = PlannedExpenseRepository()
+        self.transaction_repository = TransactionRepository(db_path)
 
         # Load all transactions once from database
         self.transactions = self._load_all_transactions()

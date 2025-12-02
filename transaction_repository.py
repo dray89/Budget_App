@@ -43,7 +43,7 @@ class TransactionRepository:
     def update_category_by_merchant(self, merchant_names: List[str], category_primary: str, category_detailed: Optional[str] = None) -> int:
         """Update category for all transactions matching merchant names.
 
-        Stores category overrides in user_merchant_categories table.
+        Stores category overrides in user_merchant_categories table with original transaction type.
 
         Args:
             merchant_names: List of merchant names to update
@@ -62,10 +62,31 @@ class TransactionRepository:
         # Insert or replace merchant category overrides
         rows_updated = 0
         for merchant_name in merchant_names:
+            # Get the original transaction type for this merchant
+            cursor.execute(f"""
+                SELECT {DBColumnNames.AMOUNT.value}
+                FROM {TableNames.TRANSACTIONS.value}
+                WHERE {DBColumnNames.MERCHANT_NAME.value} = ?
+                LIMIT 1
+            """, (merchant_name,))
+
+            result = cursor.fetchone()
+            if result:
+                amount = result[0]
+                # Determine type based on amount
+                if amount > 0:
+                    txn_type = 'income'
+                elif amount < 0:
+                    txn_type = 'expense'
+                else:
+                    txn_type = 'transfer'
+            else:
+                txn_type = None
+
             cursor.execute("""
-                INSERT OR REPLACE INTO user_merchant_categories (merchant_name, category_primary)
-                VALUES (?, ?)
-            """, (merchant_name, category_primary))
+                INSERT OR REPLACE INTO user_merchant_categories (merchant_name, category_primary, type)
+                VALUES (?, ?, ?)
+            """, (merchant_name, category_primary, txn_type))
             rows_updated += cursor.rowcount
 
         conn.commit()

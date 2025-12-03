@@ -33,6 +33,17 @@ class BalanceGraphConstants(Enum):
     TEXT_PRIMARY = (45, 55, 72, 255)
     LINE_COLOR = (21, 101, 192)
 
+    # Table
+    TABLE_TITLE_SIZE = 24
+    TABLE_TITLE_TEXT = "Daily Balance Projection (30 Days)"
+    TABLE_TITLE_MARGIN = 20
+    TABLE_HEADER_SIZE = 16
+    TABLE_ROW_SIZE = 14
+    TABLE_ROW_HEIGHT = 25
+    TABLE_DATE_COL_WIDTH = 150
+    TABLE_BALANCE_COL_WIDTH = 150
+    TEXT_SECONDARY = (113, 128, 150, 255)
+
 
 class BalanceGraph:
     """View showing balance over time as a line graph."""
@@ -68,8 +79,18 @@ class BalanceGraph:
         # Combine all planned transactions
         planned_all = pd.concat([planned_income, planned_expenses, planned_transfers], ignore_index=True)
 
+        # Expand recurring transactions
+        planned_all = self.expand_recurring_transactions(planned_all)
+
+        # Filter to only 3 months from today
+        today = datetime.now()
+        three_months_out = today + timedelta(days=90)
+
         # Calculate future balance starting from current balance
         if not planned_all.empty:
+            # Convert date column to datetime and filter
+            planned_all['date'] = pd.to_datetime(planned_all['date'])
+            planned_all = planned_all[planned_all['date'] <= three_months_out]
             planned_all = planned_all.sort_values('date')
             planned_all['balance'] = current_balance + planned_all['amount'].cumsum()
             # Combine actual and planned for plotting
@@ -111,6 +132,93 @@ class BalanceGraph:
         self.graph_width = img.width
         self.graph_height = img.height
 
+        # Store daily balance data for table
+        self.daily_balances = self._calculate_daily_balances(transactions, planned_all, current_balance)
+
+    def _calculate_daily_balances(self, transactions, planned_all, current_balance):
+        """Calculate daily balance for next 30 days."""
+        today = datetime.now()
+        daily_data = []
+
+        for day_offset in range(30):
+            current_day = today + timedelta(days=day_offset)
+            day_str = current_day.strftime('%Y-%m-%d')
+
+            # Get all planned transactions up to this day
+            if not planned_all.empty:
+                planned_all['date'] = pd.to_datetime(planned_all['date'])
+                transactions_up_to_day = planned_all[planned_all['date'] <= current_day]
+                day_balance = current_balance + transactions_up_to_day['amount'].sum()
+            else:
+                day_balance = current_balance
+
+            daily_data.append({'date': day_str, 'balance': day_balance})
+
+        return pd.DataFrame(daily_data)
+
+    def draw_table(self):
+        """Draw daily balance table."""
+        x = ViewConstants.CARD_X.value + BalanceGraphConstants.START_X_OFFSET.value
+        y = self.start_y
+
+        # Draw table title
+        self.text_renderer.get_font(ViewConstants.FONT_TYPE.value, BalanceGraphConstants.TABLE_TITLE_SIZE.value)
+        self.text_renderer.draw_text_over_image(
+            BalanceGraphConstants.TABLE_TITLE_TEXT.value,
+            x,
+            y,
+            ViewConstants.WINDOW_WIDTH.value,
+            ViewConstants.WINDOW_HEIGHT.value,
+            BalanceGraphConstants.TEXT_PRIMARY.value
+        )
+        y += BalanceGraphConstants.TABLE_TITLE_SIZE.value + BalanceGraphConstants.TABLE_TITLE_MARGIN.value
+
+        # Draw table headers
+        self.text_renderer.get_font(ViewConstants.FONT_TYPE.value, BalanceGraphConstants.TABLE_HEADER_SIZE.value)
+        self.text_renderer.draw_text_over_image(
+            "Date",
+            x,
+            y,
+            ViewConstants.WINDOW_WIDTH.value,
+            ViewConstants.WINDOW_HEIGHT.value,
+            BalanceGraphConstants.TEXT_PRIMARY.value
+        )
+        self.text_renderer.draw_text_over_image(
+            "Balance",
+            x + BalanceGraphConstants.TABLE_DATE_COL_WIDTH.value,
+            y,
+            ViewConstants.WINDOW_WIDTH.value,
+            ViewConstants.WINDOW_HEIGHT.value,
+            BalanceGraphConstants.TEXT_PRIMARY.value
+        )
+        y += BalanceGraphConstants.TABLE_ROW_HEIGHT.value
+
+        # Draw table rows
+        self.text_renderer.get_font(ViewConstants.FONT_TYPE.value, BalanceGraphConstants.TABLE_ROW_SIZE.value)
+        for _, row in self.daily_balances.iterrows():
+            date_str = pd.to_datetime(row['date']).strftime('%m/%d/%Y')
+            balance_str = f"${row['balance']:,.2f}"
+
+            self.text_renderer.draw_text_over_image(
+                date_str,
+                x,
+                y,
+                ViewConstants.WINDOW_WIDTH.value,
+                ViewConstants.WINDOW_HEIGHT.value,
+                BalanceGraphConstants.TEXT_SECONDARY.value
+            )
+            self.text_renderer.draw_text_over_image(
+                balance_str,
+                x + BalanceGraphConstants.TABLE_DATE_COL_WIDTH.value,
+                y,
+                ViewConstants.WINDOW_WIDTH.value,
+                ViewConstants.WINDOW_HEIGHT.value,
+                BalanceGraphConstants.TEXT_SECONDARY.value
+            )
+            y += BalanceGraphConstants.TABLE_ROW_HEIGHT.value
+
+        self.start_y = y
+
     def draw(self):
         """Draw the balance graph view."""
         self.start_y = BalanceGraphConstants.START_Y.value
@@ -141,7 +249,64 @@ class BalanceGraph:
                 self.graph_width,
                 self.graph_height
             )
-            self.start_y += self.graph_height
+            self.start_y += self.graph_height + 40
+
+        # Draw daily balance table
+        self.draw_table()
+
+    def expand_recurring_transactions(self, transactions_df):
+        """Expand recurring transactions into individual occurrences based on recurrence and end_date.
+
+        Args:
+            transactions_df: DataFrame with planned transactions
+
+        Returns:
+            DataFrame with all occurrences of recurring transactions
+        """
+        if transactions_df.empty:
+            return transactions_df
+
+        all_occurrences = []
+
+        for _, txn in transactions_df.iterrows():
+            recurrence = txn.get('recurrence', 'once')
+            start_date = datetime.fromisoformat(str(txn['date']))
+            end_date_str = txn.get('end_date')
+
+            if recurrence == 'once' or not end_date_str:
+                all_occurrences.append(txn.to_dict())
+                continue
+
+            end_date = datetime.fromisoformat(str(end_date_str))
+            current_date = start_date
+            occurrence = txn.to_dict()
+            occurrence['date'] = current_date.strftime('%Y-%m-%d')
+            all_occurrences.append(occurrence)
+
+            while current_date <= end_date:
+
+                if recurrence == 'daily':
+                    current_date += timedelta(days=1)
+                elif recurrence == 'weekly':
+                    current_date += timedelta(weeks=1)
+                elif recurrence == 'monthly':
+                    month = current_date.month + 1
+                    year = current_date.year
+                    if month > 12:
+                        month = 1
+                        year += 1
+                    try:
+                        current_date = current_date.replace(month=month, year=year)
+                    except ValueError:
+                        current_date = current_date.replace(month=month, year=year, day=1) + timedelta(days=30)
+                        current_date = current_date.replace(day=1)
+                elif recurrence == 'yearly':
+                    current_date = current_date.replace(year=current_date.year + 1)
+                else:
+                    break
+
+        return pd.DataFrame(all_occurrences)
+
 
     def get_content_height(self) -> float:
         """Calculate total content height."""

@@ -326,6 +326,8 @@ class Income(DataTableView):
         """
         # Check selectable list clicks first
         if self.handle_list_click(x, y):
+            # Redraw view to show updated checkboxes
+            self.draw()
             return None
 
         # Check Edit Categories button

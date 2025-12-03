@@ -33,7 +33,6 @@ class ExpensesConstants(Enum):
     PLANNED_SECTION_TEXT = "Planned Expenses"
 
     # Transaction list
-    LIST_START_OFFSET = 40
     ROW_HEIGHT = 60
     ROW_PADDING_X = 15
     ROW_PADDING_Y = 15
@@ -158,8 +157,8 @@ class Expenses(DataTableView):
             ExpensesConstants.ACTUAL_SECTION_TEXT.value,
             ExpensesConstants.SECTION_HEADER_SIZE.value,
             ExpensesConstants.START_X_OFFSET.value,
-            ExpensesConstants.SECTION_HEADER_COLOR.value,
-            ExpensesConstants.LIST_START_OFFSET.value
+            ExpensesConstants.SECTION_HEADER_COLOR.value
+   
         )
 
         total_rows = len(self.expenses)
@@ -197,8 +196,8 @@ class Expenses(DataTableView):
             ExpensesConstants.PLANNED_SECTION_TEXT.value,
             ExpensesConstants.SECTION_HEADER_SIZE.value,
             ExpensesConstants.START_X_OFFSET.value,
-            ExpensesConstants.SECTION_HEADER_COLOR.value,
-            ExpensesConstants.LIST_START_OFFSET.value
+            ExpensesConstants.SECTION_HEADER_COLOR.value
+  
         )
 
         if not self.planned_expenses.empty:

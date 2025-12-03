@@ -35,8 +35,8 @@ class IncomeConstants(Enum):
     SCHEDULED_SECTION_TEXT = "Scheduled Deposits"
 
     # Transaction list
-    LIST_START_OFFSET = 40
-    ROW_HEIGHT = 60
+    
+    ROW_HEIGHT = 30
     ROW_PADDING_X = 15
     ROW_PADDING_Y = 15
     SEPARATOR_HEIGHT = 1
@@ -173,6 +173,7 @@ class Income(DataTableView):
             amount_x,
             IncomeConstants.TEXT_INCOME.value
         )
+        
 
     def draw_actual_income(self):
         """Draw actual income section."""
@@ -180,8 +181,8 @@ class Income(DataTableView):
             IncomeConstants.ACTUAL_SECTION_TEXT.value,
             IncomeConstants.SECTION_HEADER_SIZE.value,
             IncomeConstants.START_X_OFFSET.value,
-            IncomeConstants.SECTION_HEADER_COLOR.value,
-            IncomeConstants.LIST_START_OFFSET.value
+            IncomeConstants.SECTION_HEADER_COLOR.value
+
         )
 
         total_rows = len(self.income)
@@ -189,7 +190,7 @@ class Income(DataTableView):
 
         if not income_to_show.empty:
             self.draw_income_rows(income_to_show)
-            self.start_y += len(income_to_show) * IncomeConstants.ROW_HEIGHT.value
+            
 
         # Draw Load More button if there are more rows
         has_more = total_rows > self.actual_rows_to_show
@@ -219,8 +220,7 @@ class Income(DataTableView):
             IncomeConstants.SCHEDULED_SECTION_TEXT.value,
             IncomeConstants.SECTION_HEADER_SIZE.value,
             IncomeConstants.START_X_OFFSET.value,
-            IncomeConstants.SECTION_HEADER_COLOR.value,
-            IncomeConstants.LIST_START_OFFSET.value
+            IncomeConstants.SECTION_HEADER_COLOR.value
         )
 
         total_rows = len(self.planned_income)
@@ -228,7 +228,6 @@ class Income(DataTableView):
 
         if not income_to_show.empty:
             self.draw_income_rows(income_to_show)
-            self.start_y += len(income_to_show) * IncomeConstants.ROW_HEIGHT.value
 
         # Draw Load More button if there are more rows
         has_more = total_rows > self.scheduled_rows_to_show

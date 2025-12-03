@@ -4,7 +4,11 @@ from view_constants import ViewConstants
 from helpers import draw_rect, draw_button_cutout, calculate_text_width
 from column_names import DBColumnNames
 from selectable_list import SelectableList
+from enum import Enum
 
+class DataTableConstants(Enum):
+    LIST_START_OFFSET = 20
+    ROW_HEIGHT = 30 
 
 class DataTableView:
     """Base class for views that display data in table format with category editing."""
@@ -100,6 +104,8 @@ class DataTableView:
         selectable_list.items_to_show = len(data_to_show)
         selectable_list.draw()
 
+        self.start_y += len(data_to_show) * DataTableConstants.ROW_HEIGHT.value + 15
+
         return selectable_list
 
 
@@ -175,7 +181,7 @@ class DataTableView:
 
         self.start_y += title_size + title_bottom_margin
 
-    def draw_section_header(self, text, section_header_size, start_x_offset, section_header_color, list_start_offset):
+    def draw_section_header(self, text, section_header_size, start_x_offset, section_header_color):
         """Draw a section header.
 
         Args:
@@ -199,7 +205,7 @@ class DataTableView:
             section_header_color
         )
 
-        self.start_y += section_header_size + list_start_offset
+        self.start_y += section_header_size + DataTableConstants.LIST_START_OFFSET.value
 
     def draw_load_more_button(self, has_more_rows, start_x_offset, btn_width, btn_height,
                                btn_text, btn_text_size, text_offset_y, text_thickness,

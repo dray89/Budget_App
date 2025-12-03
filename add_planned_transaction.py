@@ -49,7 +49,9 @@ class AddPlannedTransaction(TransactionFormBase):
             background: The shared Background instance for text cutout effects
         """
         super().__init__(background)
-        
+
+        # Initialize transaction data dictionary
+        self.transaction_data = {}
 
         self.load_data()
         
@@ -99,12 +101,15 @@ class AddPlannedTransaction(TransactionFormBase):
         # Load planned transactions from database
         planned_transactions = self.repository.get_all(active_only=True)
         transactions = pd.DataFrame(planned_transactions)
-        transaction_list = []
+        self.transaction_list = []
+        self.transaction_data = {}
 
         if transactions.empty:
             return
 
-        for _, row in transactions.iterrows():
+        for index, row in transactions.iterrows():
+            #ID
+            transaction_id = row.get('id')
             #Merchant
             merchant = row[DBColumnNames.MERCHANT_NAME.value] if pd.notna(row.get(DBColumnNames.MERCHANT_NAME.value)) else 'N/A'
             #Date
@@ -117,12 +122,20 @@ class AddPlannedTransaction(TransactionFormBase):
             #Recurrence
             recurrence = row.get('recurrence', 'N/A')
 
-            transaction_list.append(f"{merchant} | {date_str} | ${amount:,.2f} | {category} | {recurrence}") 
+            display_str = f"{merchant} | {date_str} | ${amount:,.2f} | {category} | {recurrence}"
+            self.transaction_list.append(display_str)
+
+            # Store both display string and database ID keyed by list index
+            list_index = len(self.transaction_list) - 1
+            self.transaction_data[list_index] = {
+                'display': display_str,
+                'db_id': transaction_id
+            }
 
         # Get categories and merchants from expense transactions
         if not transactions.empty:
             self.get_categories(transactions[DBColumnNames.CATEGORY_PRIMARY.value].unique().tolist())
-            self.get_items(transaction_list)
+            self.get_items(self.transaction_list)
 
 
 
@@ -233,6 +246,7 @@ class AddPlannedTransaction(TransactionFormBase):
             TransactionFormBaseConstants.TITLE_BOTTOM_MARGIN.value
         )
         self.draw_recategorize_section()
+        self.draw_delete_button()
         self.draw_form_section()
 
     def handle_click(self, x: float, y: float) -> str:
@@ -241,6 +255,14 @@ class AddPlannedTransaction(TransactionFormBase):
         result = super().handle_click(x, y)
         if result:
             return result
+
+        # Check delete button
+        if self.delete_btn_bounds:
+            btn_x, btn_y, btn_width, btn_height = self.delete_btn_bounds
+            if (btn_x <= x <= btn_x + btn_width and
+                btn_y <= y <= btn_y + btn_height):
+                self.handle_delete()
+                return None
 
         # Check form submit button
         if self.submit_btn_bounds:
@@ -354,3 +376,29 @@ class AddPlannedTransaction(TransactionFormBase):
 
         if self.show_custom_category:
             self.custom_category_textbox.handle_key(key, action)
+
+    def handle_delete(self):
+        """Delete selected planned transactions."""
+        # Custom logging logic: Deleting planned transactions
+        # Get selected indices from list
+        selected_indices = self.item_list.selected_ids
+
+        if not selected_indices:
+            return
+
+        # Get selected display strings for verification
+        selected_values = self.item_list.get_selected_values()
+
+        # Delete each selected transaction using the index to look up database ID
+        for index in selected_indices:
+            if index in self.transaction_data:
+                # Verify the display string matches what we expect at this index
+                expected_display = self.transaction_data[index]['display']
+                if expected_display in selected_values:
+                    db_id = self.transaction_data[index]['db_id']
+                    self.repository.delete(db_id)
+
+        # Reload data and clear selections
+        self.load_data()
+        self.item_list.selected_values.clear()
+        self.item_list.selected_ids.clear()

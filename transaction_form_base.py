@@ -30,6 +30,16 @@ class TransactionFormBaseConstants(Enum):
     TEXT_SECONDARY = (113, 128, 150, 255)
     SECTION_HEADER_COLOR = (21, 101, 192, 255)
 
+    # Delete button
+    DELETE_BTN_WIDTH = 120
+    DELETE_BTN_HEIGHT = 40
+    DELETE_BTN_TEXT = "Delete"
+    DELETE_BTN_TEXT_SIZE = 16
+    DELETE_BTN_TEXT_THICKNESS = 1
+    DELETE_BTN_TEXT_COLOR = (255, 255, 255, 255)
+    DELETE_BTN_SHADOW_COLOR = (220, 38, 38, 255)
+    DELETE_BTN_MARGIN_TOP = 20
+
     BOTTOM_PADDING = 50
     START_Y = 40
 
@@ -46,6 +56,7 @@ class TransactionFormBase(DataTableView):
         super().__init__(background)
         self.today = datetime.now()
         self.start_y = TransactionFormBaseConstants.START_Y.value
+        self.delete_btn_bounds = None
 
     def get_content_height(self) -> float:
         """Calculate total content height for scrolling.
@@ -80,26 +91,39 @@ class TransactionFormBase(DataTableView):
 
         self.start_y += size + bottom_margin
 
-    def handle_click(self, x: float, y: float) -> str:
-        """Handle mouse clicks.
+    def draw_delete_button(self):
+        """Draw the delete button underneath the list."""
+        # Custom logging logic: Drawing delete button
+        self.start_y += TransactionFormBaseConstants.DELETE_BTN_MARGIN_TOP.value
+        btn_x = ViewConstants.CARD_X.value + TransactionFormBaseConstants.START_X_OFFSET.value
+        btn_y = self.start_y
 
-        Args:
-            x: Mouse X position
-            y: Mouse Y position
+        font = self.text_renderer.get_font(ViewConstants.FONT_TYPE.value, TransactionFormBaseConstants.DELETE_BTN_TEXT_SIZE.value)
+        text_width = calculate_text_width(TransactionFormBaseConstants.DELETE_BTN_TEXT.value, TransactionFormBaseConstants.DELETE_BTN_TEXT_SIZE.value, font)
+        text_x = TransactionFormBaseConstants.DELETE_BTN_WIDTH.value / 2 - text_width / 2
 
-        Returns:
-            View name to switch to, or None
-        """
-        return None
+        draw_button_cutout(
+            self.text_renderer,
+            self.background.texture_id,
+            btn_x,
+            btn_y,
+            TransactionFormBaseConstants.DELETE_BTN_WIDTH.value,
+            TransactionFormBaseConstants.DELETE_BTN_HEIGHT.value,
+            TransactionFormBaseConstants.DELETE_BTN_TEXT.value,
+            text_width,
+            font,
+            text_x,
+            (TransactionFormBaseConstants.DELETE_BTN_HEIGHT.value - TransactionFormBaseConstants.DELETE_BTN_TEXT_SIZE.value) // 2,
+            TransactionFormBaseConstants.DELETE_BTN_TEXT_SIZE.value,
+            TransactionFormBaseConstants.DELETE_BTN_TEXT_THICKNESS.value,
+            TransactionFormBaseConstants.DELETE_BTN_TEXT_COLOR.value,
+            TransactionFormBaseConstants.DELETE_BTN_SHADOW_COLOR.value
+        )
 
-    def handle_mouse_move(self, x: float, y: float):
-        """Handle mouse movement."""
-        pass
+        self.delete_btn_bounds = (btn_x, btn_y, TransactionFormBaseConstants.DELETE_BTN_WIDTH.value, TransactionFormBaseConstants.DELETE_BTN_HEIGHT.value)
+        self.start_y += TransactionFormBaseConstants.DELETE_BTN_HEIGHT.value
 
-    def handle_scroll(self, yoffset: float):
-        """Handle scroll events."""
-        pass
-
-    def handle_key(self, key, scancode, action, mods, window=None):
-        """Handle keyboard input."""
+    def handle_delete(self):
+        """Handle delete button click - must be implemented in subclass."""
+        # Custom logging logic: Delete button clicked
         pass

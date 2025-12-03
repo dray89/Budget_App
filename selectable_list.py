@@ -51,7 +51,7 @@ class SelectableList:
         self.text_renderer = TextRenderer()
         self.background = background
         self.items_to_show = SelectableListConstants.ITEMS_PER_PAGE.value
-        
+        self.selected_ids = []
 
         # Calculate height based on visible items
         visible_items = min(len(options), self.items_to_show)
@@ -173,6 +173,7 @@ class SelectableList:
             self.y <= y <= self.y + list_height):
             # Calculate which item was clicked
             item_index = int((y - self.y) / SelectableListConstants.ITEM_HEIGHT.value)
+            self.selected_id = item_index
             if 0 <= item_index < visible_items:
                 # Toggle selection by value
                 clicked_value = sorted_options[item_index]

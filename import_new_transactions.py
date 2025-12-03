@@ -3,11 +3,18 @@ import csv
 from datetime import datetime
 from pathlib import Path
 import uuid
+import os
+from column_names import TransactionType
 
 # Custom logging logic: Importing new CSV transactions to database
 
-# Connect to database
-db_path = Path(__file__).parent / "budget_data.db"
+# Connect to the correct database (same one MockDataSource uses)
+appdata = Path(os.getenv('APPDATA', ''))
+db_dir = appdata / 'budget_app'
+db_dir.mkdir(parents=True, exist_ok=True)
+db_path = db_dir / 'from_plaid.db'
+print(f"Using database: {db_path}")
+
 conn = sqlite3.connect(db_path)
 cursor = conn.cursor()
 
@@ -41,6 +48,14 @@ with open(csv_path, 'r', encoding='utf-8') as f:
             duplicate_count += 1
             continue
 
+        # Categorize based on amount: positive = income, negative = expense
+        if amount > 0:
+            category_primary = TransactionType.INCOME.value
+            category_detailed = 'INCOME_OTHER_INCOME'
+        else:
+            category_primary = TransactionType.GENERAL_SERVICES.value
+            category_detailed = 'GENERAL_SERVICES_OTHER_GENERAL_SERVICES'
+
         # Insert new transaction with same structure as existing data
         cursor.execute("""
             INSERT INTO transactions (
@@ -58,8 +73,8 @@ with open(csv_path, 'r', encoding='utf-8') as f:
             date_formatted,                     # authorized_date
             1 if status == 'pending' else 0,   # pending
             description,                        # merchant_name
-            'GENERAL_SERVICES',                 # category_primary (default like existing)
-            'GENERAL_SERVICES_SUBSCRIPTION_SERVICES',  # category_detailed
+            category_primary,                   # category_primary from TransactionType enum
+            category_detailed,                  # category_detailed
             'other'                             # payment_channel
         ))
 

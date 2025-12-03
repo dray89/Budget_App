@@ -135,7 +135,7 @@ class AddPlannedTransaction(TransactionFormBase):
         # Get categories and merchants from expense transactions
         if not transactions.empty:
             self.get_categories(transactions[DBColumnNames.CATEGORY_PRIMARY.value].unique().tolist())
-            self.get_items(self.transaction_list)
+            self.get_items(self.transaction_list, sort_alphabetically=False, include_other=False)
 
 
 

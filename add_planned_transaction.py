@@ -1,19 +1,21 @@
 from enum import Enum
 from transaction_form_base import TransactionFormBase, TransactionFormBaseConstants
+from transaction_editor import CategoryEditor
 from dropdown import Dropdown
 from textbox import TextBox
 from mock_data_source import MockDataSource
 from column_names import DBColumnNames, TransactionType
-from planned_transaction_repository import Recurrence, PlannedTransactionRepository
+from planned_transaction_repository import Recurrence
 from view_constants import ViewConstants
 from helpers import draw_button_cutout, calculate_text_width
+import pandas as pd
 
 
 class AddPlannedTransactionConstants(Enum):
     """Add Planned Transaction screen configuration constants."""
 
     # Title
-    TITLE_TEXT = "Add Planned Transaction"
+    TITLE_TEXT = "Planned Transactions"
 
     # Section headers
     FORM_SECTION_TEXT = "Transaction Details"
@@ -37,7 +39,7 @@ class AddPlannedTransactionConstants(Enum):
 class AddPlannedTransaction(TransactionFormBase):
     """Add Planned Transaction view for adding income, expenses, transfers, and refunds."""
 
-    def __init__(self, income=None, expenses=None, planned_expenses=None, background=None):
+    def __init__(self, background=None):
         """Initialize the add planned transaction view.
 
         Args:
@@ -47,7 +49,10 @@ class AddPlannedTransaction(TransactionFormBase):
             background: The shared Background instance for text cutout effects
         """
         super().__init__(background)
+        
 
+        self.load_data()
+        
         # Transaction type options
         transaction_types = ["Income", "Expense", "Refund", "Transfer"]
 
@@ -79,7 +84,47 @@ class AddPlannedTransaction(TransactionFormBase):
         self.submit_btn_bounds = None
 
         # Database repository
-        self.repository = PlannedTransactionRepository()
+        
+        self.show_merchants = False
+        self.title = "Planned Transactions"
+        
+   
+
+    @property
+    def repository(self):
+        data_source = MockDataSource()
+        return data_source.planned_transaction_repo
+
+    def load_data(self):
+        # Load planned transactions from database
+        planned_transactions = self.repository.get_all(active_only=True)
+        transactions = pd.DataFrame(planned_transactions)
+        transaction_list = []
+
+        if transactions.empty:
+            return
+
+        for _, row in transactions.iterrows():
+            #Merchant
+            merchant = row[DBColumnNames.MERCHANT_NAME.value] if pd.notna(row.get(DBColumnNames.MERCHANT_NAME.value)) else 'N/A'
+            #Date
+            date_val = row.get(DBColumnNames.DATE.value)
+            date_str = date_val if date_val else 'N/A'
+            #Amount
+            amount = abs(row[DBColumnNames.AMOUNT.value]) if pd.notna(row.get(DBColumnNames.AMOUNT.value)) else 0
+            #Category
+            category = row[DBColumnNames.CATEGORY_PRIMARY.value] if pd.notna(row.get(DBColumnNames.CATEGORY_PRIMARY.value)) else 'N/A'
+            #Recurrence
+            recurrence = row.get('recurrence', 'N/A')
+
+            transaction_list.append(f"{merchant} | {date_str} | ${amount:,.2f} | {category} | {recurrence}") 
+
+        # Get categories and merchants from expense transactions
+        if not transactions.empty:
+            self.get_categories(transactions[DBColumnNames.CATEGORY_PRIMARY.value].unique().tolist())
+            self.get_items(transaction_list)
+
+
 
     def draw_form_section(self):
         """Draw form section for adding planned transaction."""
@@ -187,22 +232,25 @@ class AddPlannedTransaction(TransactionFormBase):
             TransactionFormBaseConstants.TEXT_PRIMARY.value,
             TransactionFormBaseConstants.TITLE_BOTTOM_MARGIN.value
         )
+        self.draw_recategorize_section()
         self.draw_form_section()
 
     def handle_click(self, x: float, y: float) -> str:
         """Handle mouse clicks."""
-        # Custom logging logic: Handling click
+        # First let parent handle CategoryEditor interactions
+        result = super().handle_click(x, y)
+        if result:
+            return result
 
-        # Check submit button
+        # Check form submit button
         if self.submit_btn_bounds:
             btn_x, btn_y, btn_width, btn_height = self.submit_btn_bounds
             if (btn_x <= x <= btn_x + btn_width and
                 btn_y <= y <= btn_y + btn_height):
-                print(f"Submit button clicked at ({x}, {y})")
                 self._submit_transaction()
                 return None
 
-        # Handle dropdown clicks
+        # Handle form dropdown clicks
         self.type_dropdown.handle_click(x, y)
         self.category_dropdown.handle_click(x, y)
         self.recurrence_dropdown.handle_click(x, y)
@@ -284,6 +332,10 @@ class AddPlannedTransaction(TransactionFormBase):
     def handle_mouse_move(self, x: float, y: float):
         """Handle mouse movement."""
         # Custom logging logic: Handling mouse movement
+        # First let parent handle CategoryEditor interactions
+        super().handle_mouse_move(x, y)
+
+        # Handle form dropdown hover
         self.type_dropdown.handle_mouse_move(x, y)
         self.category_dropdown.handle_mouse_move(x, y)
         self.recurrence_dropdown.handle_mouse_move(x, y)
@@ -291,7 +343,10 @@ class AddPlannedTransaction(TransactionFormBase):
     def handle_key(self, key, scancode, action, mods, window=None):
         """Handle keyboard input."""
         # Custom logging logic: Handling keyboard input
-        # Pass key events to textboxes
+        # First let parent handle CategoryEditor keyboard input
+        super().handle_key(key, scancode, action, mods, window)
+
+        # Pass key events to form textboxes
         self.merchant_textbox.handle_key(key, action)
         self.amount_textbox.handle_key(key, action)
         self.date_textbox.handle_key(key, action)

@@ -1,19 +1,20 @@
 from enum import Enum
-from render_text import TextRenderer
 from helpers import draw_rect, draw_button_cutout, calculate_text_width
 from view_constants import ViewConstants
-from data_table_view import DataTableView
 from column_names import DBColumnNames
 from mock_data_source import MockDataSource
 from transaction_repository import TransactionRepository
 from dropdown import Dropdown, DropdownConstants
 from selectable_list import SelectableList, SelectableListConstants
 from datetime import datetime
+from glfw_wrapper import GLFWConstants
 import gl_wrapper as gl
 import glfw_wrapper as glfw
 import numpy as np
 import pandas as pd
+from render_text import TextRenderer
 
+ 
 
 class CategoryEditorConstants(Enum):
     """Category Editor screen configuration constants."""
@@ -58,7 +59,7 @@ class CategoryEditorConstants(Enum):
     SEARCH_BAR_BG = (1, 1, 1, 1)
     SEARCH_BAR_BORDER = (0.7, 0.7, 0.7, 1)
     SEARCH_BAR_TEXT_COLOR = (45, 55, 72, 255)
-    SEARCH_BAR_PLACEHOLDER = "Search merchants..."
+    SEARCH_BAR_PLACEHOLDER = "Search items..."
     SEARCH_BAR_PLACEHOLDER_COLOR = (160, 174, 192, 255)
     SEARCH_BAR_MARGIN_BOTTOM = 20
 
@@ -70,7 +71,16 @@ class CategoryEditorConstants(Enum):
     SUBMIT_BTN_TEXT_THICKNESS = 1
     SUBMIT_BTN_TEXT_COLOR = (255, 255, 255, 255)
     SUBMIT_BTN_SHADOW_COLOR = (49, 126, 241, 255)
-    SUBMIT_BTN_MARGIN_TOP = 30 
+    SUBMIT_BTN_MARGIN_TOP = 30
+
+    # Toggle mode button
+    TOGGLE_BTN_WIDTH = 180
+    TOGGLE_BTN_HEIGHT = 40
+    TOGGLE_BTN_TEXT_SIZE = 16
+    TOGGLE_BTN_TEXT_THICKNESS = 1
+    TOGGLE_BTN_TEXT_COLOR = (255, 255, 255, 255)
+    TOGGLE_BTN_SHADOW_COLOR = (49, 126, 241, 255)
+    TOGGLE_BTN_SPACING = 20 
 
     # More button
     MORE_BTN_HEIGHT = 30
@@ -84,7 +94,7 @@ class CategoryEditorConstants(Enum):
     BORDER_WIDTH = 2
     PADDING = 30
 
-class CategoryEditor(DataTableView):
+class CategoryEditor:
     """Category Editor view for recategorizing transactions."""
 
     def __init__(self, background=None):
@@ -93,32 +103,34 @@ class CategoryEditor(DataTableView):
         Args:
             background: The shared Background instance for text cutout effects
         """
-        super().__init__(background)
+        
+        self.background = background
         self.today = datetime.now()
-
-        # Load all transactions from data source
-        data_source = MockDataSource()
-        self.transactions = None
-        self.merchant_categories = data_source.merchant_categories
+        self.text_renderer = TextRenderer()
 
         # Input box for "Other" category
         self.custom_category_text = ""
         self.show_input_box = False
 
-        # Input box for "Other" merchant
-        self.custom_merchant_text = ""
-        self.show_merchant_input_box = False
+        # Input box for "Other" item
+        self.custom_item_text = ""
+        self.show_item_input_box = False
 
         self.start_y = CategoryEditorConstants.START_Y.value
-        self.category_dropdown = None
-        self.merchant_list = None
-        self.dropdown_x = ViewConstants.CARD_X.value + CategoryEditorConstants.START_X_OFFSET.value
-        self.submit_btn_bounds = None
+
         self.search_text = ""
-        self.all_merchants = []
+        self.all_items = []
         self.search_bar_focused = False
         self.transaction_repository = TransactionRepository()
+        self.submit_btn_bounds = None
         self.more_btn_bounds = None
+        self.toggle_mode_btn_bounds = None
+        self.category_dropdown = None
+        self.item_list = None
+
+    @property
+    def dropdown_x(self):
+        return ViewConstants.CARD_X.value + CategoryEditorConstants.START_X_OFFSET.value
 
     def get_categories(self, transactions):
         # Get unique categories for dropdown
@@ -139,34 +151,45 @@ class CategoryEditor(DataTableView):
             selected_index=0
         )
 
-    def get_merchants(self, merchants):
-        # Get unique merchants for selectable list
-        merchants = sorted(merchants)
-        merchants.insert(-1, "Other")
-        merchants = sorted(merchants)
+    def sort_alphabetically(self, items):
+        return sorted(items)
 
-        # Store all merchants for filtering
-        self.all_merchants = merchants
+    def get_items(self, items, sort_alphabetically=True, include_other = True):
+        # Get unique items for selectable list
+        if include_other:
+            items.insert(-1, "Other")
 
-        # Create merchant selectable list (y will be set in draw)
-        self.merchant_list = SelectableList(
-            x=self.dropdown_x,
-            y=self.start_y,
-            width=CategoryEditorConstants.DROPDOWN_WIDTH.value,
-            options=self.get_filtered_merchants(),
-            background=self.background
-        )
+        if sort_alphabetically:
+            items = self.sort_alphabetically(items)
+
+        # Store all items for filtering
+        self.all_items.append(items)
 
 
-    def get_filtered_merchants(self):
-        """Filter merchants based on search text."""
+        for item in self.all_items:
+            
+   
+            options = self.get_filtered(item)
+
+                
+            # Create item selectable list (y will be set in draw)
+            self.item_list = SelectableList(
+                x=self.dropdown_x,
+                y=self.start_y,
+                width=CategoryEditorConstants.DROPDOWN_WIDTH.value,
+                options=options,
+                background=self.background
+            )
+
+    def get_filtered(self, data):
+        """Filter items based on search text."""
         if not self.search_text:
-            return self.all_merchants
+            return data
         search_lower = self.search_text.lower()
-        return [m for m in self.all_merchants if search_lower in m.lower()]
+        return [m for m in data if search_lower in m.lower()]
 
     def draw_search_bar(self):
-        """Draw search bar for filtering merchants."""
+        """Draw search bar for filtering items."""
         search_x = self.dropdown_x
         search_y = self.start_y
 
@@ -224,32 +247,29 @@ class CategoryEditor(DataTableView):
 
     def draw_recategorize_section(self):
         """Draw recategorize transactions section."""
-        self.draw_section_header(
-            CategoryEditorConstants.RECATEGORIZE_SECTION_TEXT.value,
-            CategoryEditorConstants.SECTION_HEADER_SIZE.value,
-            CategoryEditorConstants.START_X_OFFSET.value,
-            CategoryEditorConstants.SECTION_HEADER_COLOR.value,
-            CategoryEditorConstants.PADDING.value
-        )
-
         # Draw search bar
         self.draw_search_bar()
 
-        # Update merchant list with filtered merchants
-        self.merchant_list.options = self.get_filtered_merchants()
-        self.merchant_list.y = self.start_y
+        # Update item list with filtered items
+        for item in self.all_items:
+            self.item_list.options = self.get_filtered(item)
+
+        self.item_list.y = self.start_y
 
         # Recalculate height based on filtered options
-        sorted_options = self.merchant_list.get_sorted_options()
-        visible_items = min(len(sorted_options), self.merchant_list.items_to_show)
-        self.merchant_list.height = visible_items * SelectableListConstants.ITEM_HEIGHT.value
+        sorted_options = self.item_list.get_sorted_options()
+        visible_items = min(len(sorted_options), self.item_list.items_to_show)
+        self.item_list.height = visible_items * SelectableListConstants.ITEM_HEIGHT.value
 
-        self.merchant_list.draw()
+        self.item_list.draw()
 
-        self.start_y += self.merchant_list.height + CategoryEditorConstants.DROPDOWN_PADDING.value
+        self.start_y += self.item_list.height + CategoryEditorConstants.DROPDOWN_PADDING.value
 
-        self.draw_more_btn(self.merchant_list.height)
+        self.draw_more_btn(self.item_list.height)
 
+        
+
+    def draw_dropdown(self):
         # Draw dropdown
         self.draw_dropdown_subtitle()
 
@@ -263,10 +283,11 @@ class CategoryEditor(DataTableView):
 
         self.draw_submit_button()
 
+        self.draw_toggle_mode_button()
+
         self.start_y += CategoryEditorConstants.SUBMIT_BTN_HEIGHT.value
 
         self.category_dropdown.draw_list()
-
 
     def draw_submit_button(self):
         # Draw submit button
@@ -301,8 +322,42 @@ class CategoryEditor(DataTableView):
             self.start_y + CategoryEditorConstants.SUBMIT_BTN_HEIGHT.value
         )
 
-    def draw_dropdown_subtitle(self):
-        text = "Assign a new category"
+    def draw_toggle_mode_button(self):
+        # Draw toggle mode button next to submit button
+        btn_x = CategoryEditorConstants.START_X.value + CategoryEditorConstants.SUBMIT_BTN_WIDTH.value + CategoryEditorConstants.TOGGLE_BTN_SPACING.value
+        btn_y = self.start_y
+        btn_text = "Edit by Merchant" if not self.show_merchants else "Edit by Transaction"
+
+        font = self.text_renderer.get_font(ViewConstants.FONT_TYPE.value, CategoryEditorConstants.TOGGLE_BTN_TEXT_SIZE.value)
+
+        draw_button_cutout(
+            self.text_renderer,
+            self.background.texture_id,
+            btn_x,
+            btn_y,
+            CategoryEditorConstants.TOGGLE_BTN_WIDTH.value,
+            CategoryEditorConstants.TOGGLE_BTN_HEIGHT.value,
+            btn_text,
+            ViewConstants.WINDOW_WIDTH.value,
+            font,
+            0,
+            0,
+            CategoryEditorConstants.TOGGLE_BTN_TEXT_SIZE.value,
+            CategoryEditorConstants.TOGGLE_BTN_TEXT_THICKNESS.value,
+            CategoryEditorConstants.TOGGLE_BTN_TEXT_COLOR.value,
+            CategoryEditorConstants.TOGGLE_BTN_SHADOW_COLOR.value
+        )
+
+        # Store button bounds for click detection
+        self.toggle_mode_btn_bounds = (
+            btn_x,
+            btn_y,
+            btn_x + CategoryEditorConstants.TOGGLE_BTN_WIDTH.value,
+            btn_y + CategoryEditorConstants.TOGGLE_BTN_HEIGHT.value
+        )
+
+    def draw_dropdown_subtitle(self, text= "Assign a new category"):
+
         # Draw input text
         self.text_renderer.get_font(ViewConstants.FONT_TYPE.value, DropdownConstants.TEXT_SIZE.value)
         self.text_renderer.draw_text_over_image(
@@ -354,19 +409,119 @@ class CategoryEditor(DataTableView):
                 DropdownConstants.TEXT_COLOR.value
             )
 
+    def draw_title(self, title_text, title_size, start_x_offset, text_color, title_bottom_margin):
+        """Draw a view title.
+
+        Args:
+            title_text: Text to display
+            title_size: Font size for title
+            start_x_offset: X offset from card edge
+            text_color: RGBA color tuple for text
+            title_bottom_margin: Margin below title
+        """
+        x = ViewConstants.CARD_X.value + start_x_offset
+        y = self.start_y
+
+        self.text_renderer.get_font(ViewConstants.FONT_TYPE.value, title_size)
+
+        self.text_renderer.draw_text_over_image(
+            title_text,
+            x,
+            y,
+            ViewConstants.WINDOW_WIDTH.value,
+            ViewConstants.WINDOW_HEIGHT.value,
+            text_color
+        )
+
+        self.start_y += title_size + title_bottom_margin
         
 
     def draw(self):
         """Draw the category editor view."""
         self.start_y = CategoryEditorConstants.START_Y.value
         self.draw_title(
-            CategoryEditorConstants.TITLE_TEXT.value,
-            CategoryEditorConstants.TITLE_SIZE.value,
-            CategoryEditorConstants.START_X_OFFSET.value,
-            CategoryEditorConstants.TEXT_PRIMARY.value,
-            CategoryEditorConstants.TITLE_BOTTOM_MARGIN.value
-        )
+                self.title,
+                CategoryEditorConstants.TITLE_SIZE.value,
+                CategoryEditorConstants.START_X_OFFSET.value,
+                CategoryEditorConstants.TEXT_PRIMARY.value,
+                CategoryEditorConstants.TITLE_BOTTOM_MARGIN.value
+            )
+
         self.draw_recategorize_section()
+        self.draw_dropdown()
+
+    def draw_actual(self):
+        """Draw actual income section."""
+        for subsection in self.subsections: 
+            self.draw_section_header(
+                subsection,
+                CategoryEditorConstants.SECTION_HEADER_SIZE.value,
+                CategoryEditorConstants.START_X_OFFSET.value,
+                CategoryEditorConstants.SECTION_HEADER_COLOR.value
+
+            )
+
+            total_rows = len(self.income)
+            income_to_show = self.income.head(self.actual_rows_to_show)
+
+            if not income_to_show.empty:
+                self.draw_data_rows(self.sections_list[0])
+            
+
+            # Draw Load More button if there are more rows
+            has_more = total_rows > self.actual_rows_to_show
+            self.actual_load_more_btn_bounds = self.draw_load_more_button(
+                has_more,
+                CategoryEditorConstants.START_X_OFFSET.value,
+                CategoryEditorConstants.LOAD_MORE_BTN_WIDTH.value,
+                CategoryEditorConstants.LOAD_MORE_BTN_HEIGHT.value,
+                CategoryEditorConstants.LOAD_MORE_BTN_TEXT.value,
+                CategoryEditorConstants.LOAD_MORE_BTN_TEXT_SIZE.value,
+                CategoryEditorConstants.LOAD_MORE_BTN_TEXT_OFFSET_Y.value,
+                CategoryEditorConstants.LOAD_MORE_BTN_TEXT_THICKNESS.value,
+                CategoryEditorConstants.LOAD_MORE_BTN_TEXT_COLOR.value,
+                CategoryEditorConstants.LOAD_MORE_BTN_SHADOW_COLOR.value,
+                CategoryEditorConstants.LOAD_MORE_BTN_MARGIN_TOP.value,
+                CategoryEditorConstants.LOAD_MORE_BTN_MARGIN_BOTTOM.value
+            )
+
+            # Draw Edit Categories button next to Load More button
+            self.draw_edit_categories_button(self.actual_load_more_btn_bounds)
+
+            self.start_y += CategoryEditorConstants.SECTION_SPACING.value
+
+    def draw_scheduled(self):
+        """Draw scheduled income section."""
+        self.draw_section_header(
+            self.scheduled_section_text,
+            CategoryEditorConstants.SECTION_HEADER_SIZE.value,
+            CategoryEditorConstants.START_X_OFFSET.value,
+            CategoryEditorConstants.SECTION_HEADER_COLOR.value
+        )
+
+        total_rows = len(self.planned_income)
+        income_to_show = self.planned_income.head(self.scheduled_rows_to_show)
+
+        if not income_to_show.empty:
+            self.draw_data_rows(self.sections_list[1])
+
+        # Draw Load More button if there are more rows
+        has_more = total_rows > self.scheduled_rows_to_show
+        self.scheduled_load_more_btn_bounds = self.draw_load_more_button(
+            has_more,
+            CategoryEditorConstants.START_X_OFFSET.value,
+            CategoryEditorConstants.LOAD_MORE_BTN_WIDTH.value,
+            CategoryEditorConstants.LOAD_MORE_BTN_HEIGHT.value,
+            CategoryEditorConstants.LOAD_MORE_BTN_TEXT.value,
+            CategoryEditorConstants.LOAD_MORE_BTN_TEXT_SIZE.value,
+            CategoryEditorConstants.LOAD_MORE_BTN_TEXT_OFFSET_Y.value,
+            CategoryEditorConstants.LOAD_MORE_BTN_TEXT_THICKNESS.value,
+            CategoryEditorConstants.LOAD_MORE_BTN_TEXT_COLOR.value,
+            CategoryEditorConstants.LOAD_MORE_BTN_SHADOW_COLOR.value,
+            CategoryEditorConstants.LOAD_MORE_BTN_MARGIN_TOP.value,
+            CategoryEditorConstants.LOAD_MORE_BTN_MARGIN_BOTTOM.value
+        )
+
        
 
     def handle_click(self, x: float, y: float) -> str:
@@ -379,11 +534,19 @@ class CategoryEditor(DataTableView):
         Returns:
             View name to switch to, or None
         """
+        # Custom logging logic: Handling click in CategoryEditor
         # Check submit button click
         if self.submit_btn_bounds:
             x1, y1, x2, y2 = self.submit_btn_bounds
             if x1 <= x <= x2 and y1 <= y <= y2:
                 self.handle_submit()
+                return None
+
+        # Check toggle mode button click
+        if self.toggle_mode_btn_bounds:
+            x1, y1, x2, y2 = self.toggle_mode_btn_bounds
+            if x1 <= x <= x2 and y1 <= y <= y2:
+                self.handle_toggle_mode()
                 return None
 
         # Check search bar click
@@ -399,12 +562,17 @@ class CategoryEditor(DataTableView):
         if self.more_btn_bounds:
             x1, y1, x2, y2 = self.more_btn_bounds
             if x1 <= x <= x2 and y1 <= y <= y2:
-                self.merchant_list.items_to_show += SelectableListConstants.ITEMS_PER_PAGE.value
+                self.item_list.items_to_show += SelectableListConstants.ITEMS_PER_PAGE.value
                 return None
 
-        # Handle dropdown and list clicks
-        self.category_dropdown.handle_click(x, y)
-        self.merchant_list.handle_click(x, y)
+        # Handle dropdown click
+        if self.category_dropdown:
+            self.category_dropdown.handle_click(x, y)
+
+        # Handle all selectable list clicks (item_list and any child class lists)
+        if self.item_list:
+            self.item_list.handle_click(x, y)
+
 
         return None
 
@@ -415,27 +583,42 @@ class CategoryEditor(DataTableView):
         if selected_category == "Other":
             selected_category = self.custom_category_text
 
-        # Get selected merchants
-        selected_merchants = self.merchant_list.get_selected_values()
+        # Get selected items
+        selected_items = self.item_list.get_selected_values()
 
-        if not selected_merchants or not selected_category:
+        if not selected_items or not selected_category:
             return
 
         # Update category in database
-        rows_updated = self.transaction_repository.update_category_by_merchant(
-            selected_merchants,
+        rows_updated = self.transaction_repository.update_category_by_item(
+            selected_items,
             selected_category
         )
 
         # Clear selections after submit
-        self.merchant_list.selected_values.clear()
+        self.item_list.selected_values.clear()
         self.search_text = ""
+
+    def handle_toggle_mode(self):
+        """Handle toggle mode button click - must be implemented in subclass."""
+        if self.show_merchants:
+            self.show_merchants = False
+            self.load_data()
+        else:
+            self.show_merchants = True
+            self.load_data()
 
     def handle_mouse_move(self, x: float, y: float):
         """Handle mouse movement."""
-        # Handle dropdown and list hover
-        self.category_dropdown.handle_mouse_move(x, y)
-        self.merchant_list.handle_mouse_move(x, y)
+        # Custom logging logic: Handling mouse movement in CategoryEditor
+        # Handle dropdown hover
+        if self.category_dropdown:
+            self.category_dropdown.handle_mouse_move(x, y)
+
+        # Handle item list hover
+        if self.item_list:
+            self.item_list.handle_mouse_move(x, y)
+
 
     def handle_scroll(self, yoffset: float):
         """Handle scroll events."""
@@ -443,12 +626,13 @@ class CategoryEditor(DataTableView):
 
     def handle_key(self, key, scancode, action, mods, window=None):
         """Handle keyboard input."""
-        if action == glfw.PRESS or action == glfw.REPEAT:
+        # Custom logging logic: Handling keyboard input in CategoryEditor
+        if action == GLFWConstants.PRESS or action == GLFWConstants.REPEAT:
             # Handle search bar input if focused
             if self.search_bar_focused:
-                if key == glfw.KEY_BACKSPACE:
+                if key == GLFWConstants.KEY_BACKSPACE:
                     self.search_text = self.search_text[:-1]
-                elif key == glfw.KEY_ENTER:
+                elif key == GLFWConstants.KEY_ENTER:
                     self.search_bar_focused = False
                 elif 32 <= key <= 126:
                     self.search_text += chr(key)
@@ -456,9 +640,9 @@ class CategoryEditor(DataTableView):
 
             # Handle custom category input if input box is visible
             if self.show_input_box:
-                if key == glfw.KEY_BACKSPACE:
+                if key == GLFWConstants.KEY_BACKSPACE:
                     self.custom_category_text = self.custom_category_text[:-1]
-                elif key == glfw.KEY_ENTER:
+                elif key == GLFWConstants.KEY_ENTER:
                     pass
                 elif 32 <= key <= 126:
                     self.custom_category_text += chr(key)
@@ -469,8 +653,8 @@ class CategoryEditor(DataTableView):
         text_size = CategoryEditorConstants.MORE_BTN_TEXT_SIZE.value
 
         # Draw More button if there are more items
-        sorted_options = self.merchant_list.get_sorted_options()
-        if len(sorted_options) > self.merchant_list.items_to_show:
+        sorted_options = self.item_list.get_sorted_options()
+        if len(sorted_options) > self.item_list.items_to_show:
             more_btn_x = self.dropdown_x
             more_btn_y = self.start_y
             more_btn_text = CategoryEditorConstants.MORE_BTN_TEXT.value
@@ -502,3 +686,141 @@ class CategoryEditor(DataTableView):
         else:
             self.more_btn_bounds = None
             self.start_y += CategoryEditorConstants.DROPDOWN_PADDING.value
+
+
+    def get_content_height(self, num_rows, row_height):
+        """Calculate total content height for scrolling.
+
+        Args:
+            num_rows: Number of data rows
+            row_height: Height of each row
+
+        Returns:
+            Total height of content
+        """
+        return num_rows * row_height
+
+    def format_transaction_rows(self, data_df):
+        """Format transaction dataframe rows for SelectableList display.
+
+        Args:
+            data_df: DataFrame of transactions
+
+        Returns:
+            List of formatted strings for display
+        """
+        # Custom logging logic: Formatting transaction rows for display
+        formatted = []
+        for _, row in data_df.iterrows():
+            date_val = row[DBColumnNames.DATE.value]
+            date_str = date_val.strftime('%m/%d/%Y') if hasattr(date_val, 'strftime') else 'N/A'
+            item = row[DBColumnNames.item_NAME.value] if pd.notna(row[DBColumnNames.item_NAME.value]) else 'N/A'
+            amount = abs(row[DBColumnNames.AMOUNT.value]) if pd.notna(row[DBColumnNames.AMOUNT.value]) else 0
+            formatted.append(f"{date_str}  {item}  ${amount:,.2f}")
+        return formatted
+
+    def draw_load_more_button(self, has_more_rows, start_x_offset, btn_width, btn_height,
+                               btn_text, btn_text_size, text_offset_y, text_thickness,
+                               text_color, shadow_color, margin_top, margin_bottom):
+        """Draw Load More button and return its bounds.
+
+        Args:
+            has_more_rows: Whether there are more rows to load
+            start_x_offset: X offset from card edge
+            btn_width: Button width
+            btn_height: Button height
+            btn_text: Button text
+            btn_text_size: Font size for button text
+            text_offset_y: Y offset for text within button
+            text_thickness: Thickness for 3D text effect
+            text_color: RGBA color for text
+            shadow_color: RGBA color for shadow
+            margin_top: Margin above button
+            margin_bottom: Margin below button
+
+        Returns:
+            Tuple of (x, y, width, height) or None if not shown
+        """
+        if not has_more_rows:
+            return None
+
+        btn_x = ViewConstants.CARD_X.value + start_x_offset
+        btn_y = self.start_y
+
+        # Calculate text width for centering
+        font = self.text_renderer.get_font(ViewConstants.FONT_TYPE.value, btn_text_size)
+        text_width = calculate_text_width(btn_text, btn_text_size, font)
+        text_x = btn_width / 2 - text_width / 2
+
+        draw_button_cutout(
+            self.text_renderer,
+            self.background.texture_id,
+            btn_x,
+            btn_y,
+            btn_width,
+            btn_height,
+            btn_text,
+            text_width,
+            font,
+            text_x,
+            text_offset_y,
+            btn_text_size,
+            text_thickness,
+            text_color,
+            shadow_color
+        )
+
+        self.start_y += btn_height + margin_bottom
+
+        return (btn_x, btn_y, btn_width, btn_height)
+  
+
+
+    def draw_edit_categories_button(self, load_more_btn_bounds):
+        """Draw Edit Categories button next to load more button.
+
+        Args:
+            load_more_btn_bounds: Tuple of (x, y, width, height) from load more button, or None
+        """
+        if load_more_btn_bounds:
+            # Position next to load more button
+            load_x, load_y, load_width, load_height = load_more_btn_bounds
+            x = load_x + load_width + CategoryEditorConstants.ACTION_BTN_SPACING.value
+            y = load_y
+        else:
+            # No load more button, position below section with margin
+            self.start_y += CategoryEditorConstants.ACTION_BTN_MARGIN_TOP.value
+            x = ViewConstants.CARD_X.value + CategoryEditorConstants.START_X_OFFSET.value
+            y = self.start_y
+
+        font = self.text_renderer.get_font(ViewConstants.FONT_TYPE.value, CategoryEditorConstants.ACTION_BTN_TEXT_SIZE.value)
+        text_width = calculate_text_width(CategoryEditorConstants.EDIT_CATEGORIES_BTN_TEXT.value, CategoryEditorConstants.ACTION_BTN_TEXT_SIZE.value, font)
+        text_x = CategoryEditorConstants.ACTION_BTN_WIDTH.value / 2 - text_width / 2
+
+        draw_button_cutout(
+            self.text_renderer,
+            self.background.texture_id,
+            x,
+            y,
+            CategoryEditorConstants.ACTION_BTN_WIDTH.value,
+            CategoryEditorConstants.ACTION_BTN_HEIGHT.value,
+            CategoryEditorConstants.EDIT_CATEGORIES_BTN_TEXT.value,
+            text_width,
+            font,
+            text_x,
+            CategoryEditorConstants.ACTION_BTN_TEXT_OFFSET_Y.value,
+            CategoryEditorConstants.ACTION_BTN_TEXT_SIZE.value,
+            CategoryEditorConstants.ACTION_BTN_TEXT_THICKNESS.value,
+            CategoryEditorConstants.ACTION_BTN_TEXT_COLOR.value,
+            CategoryEditorConstants.ACTION_BTN_SHADOW_COLOR.value
+        )
+
+        self.edit_categories_btn_bounds = (x, y, CategoryEditorConstants.ACTION_BTN_WIDTH.value, CategoryEditorConstants.ACTION_BTN_HEIGHT.value)
+
+        # Only update start_y if there was no load more button (we created our own margin)
+        if not load_more_btn_bounds:
+            self.start_y += CategoryEditorConstants.ACTION_BTN_HEIGHT.value
+
+    def load_data(self):
+        pass
+

@@ -2,7 +2,7 @@ from enum import Enum
 from render_text import TextRenderer
 from helpers import draw_rect, draw_button_cutout, calculate_text_width
 from view_constants import ViewConstants
-from data_table_view import DataTableView
+from transaction_editor import CategoryEditor as DataTableView
 from datetime import datetime
 import gl_wrapper as gl
 import numpy as np
@@ -54,6 +54,31 @@ class TransactionFormBase(DataTableView):
             Total height of form content
         """
         return self.start_y + TransactionFormBaseConstants.BOTTOM_PADDING.value
+
+    def draw_section_header(self, text, size, start_x_offset, color, bottom_margin):
+        """Draw a section header.
+
+        Args:
+            text: Text to display
+            size: Font size
+            start_x_offset: X offset from card edge
+            color: RGBA color tuple
+            bottom_margin: Margin below header
+        """
+        x = ViewConstants.CARD_X.value + start_x_offset
+        y = self.start_y
+
+        self.text_renderer.get_font(ViewConstants.FONT_TYPE.value, size)
+        self.text_renderer.draw_text_over_image(
+            text,
+            x,
+            y,
+            ViewConstants.WINDOW_WIDTH.value,
+            ViewConstants.WINDOW_HEIGHT.value,
+            color
+        )
+
+        self.start_y += size + bottom_margin
 
     def handle_click(self, x: float, y: float) -> str:
         """Handle mouse clicks.

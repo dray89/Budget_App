@@ -21,14 +21,10 @@ class MockDataSource:
             db_path = self.access_database('from_plaid.db')
 
         self.db_path = db_path
-        planned_db_path = self.access_database('user_added_transactions.db')
-        self.planned_transaction_repo = PlannedTransactionRepository(db_path=planned_db_path)
-        self.transaction_repository = TransactionRepository(str(db_path))
+        self.planned_db_path = self.access_database('user_added_transactions.db')
 
         # Load all transactions once from database
-        self.transactions = None
         self.merchant_categories = self.load_merchant_categories()
-        self.transactions = self._load_all_transactions()
   
 
     def access_database(self, db_name, db_dir='budget_app'):
@@ -37,6 +33,14 @@ class MockDataSource:
         db_dir.mkdir(parents=True, exist_ok=True)
         db_path = db_dir / db_name
         return db_path
+
+    @property
+    def planned_transaction_repo(self):
+        return PlannedTransactionRepository(db_path=self.planned_db_path)
+
+    @property
+    def transaction_repository(self):
+        return TransactionRepository(str(self.db_path))
 
     @property
     def transactions_corrected(self):
@@ -54,6 +58,10 @@ class MockDataSource:
     @property
     def transfers(self):
         return self._filter_transfers(self.transactions_corrected)
+
+    def _reload_actual_transactions(self):
+        repo = TransactionRepository(str(self.db_path))
+        return repo
 
     def _reload_planned_transactions(self):
         """Reload planned transactions from database.
@@ -98,7 +106,8 @@ class MockDataSource:
         """
         return sqlite3.connect(self.db_path)
 
-    def _load_all_transactions(self):
+    @property
+    def transactions(self):
         """Load all transactions from database once.
 
         Returns:
@@ -151,7 +160,7 @@ class MockDataSource:
             DataFrame with user categories applied
         """
         suffix = "_override"
-        transactions = self._load_all_transactions()
+        transactions = self.transactions
         if self.merchant_categories.empty:
             return transactions
 

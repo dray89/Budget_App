@@ -3,23 +3,20 @@ from enum import Enum
 from welcome import GettingStarted
 from eula import Eula
 from dashboard import Dashboard
-from income import Income
-from expenses import Expenses
-from transfers import Transfers
 from income_category_editor import IncomeCategoryEditor
 from expense_category_editor import ExpenseCategoryEditor
+from transfer_category_editor import TransferCategoryEditor
 from add_planned_transaction import AddPlannedTransaction
 from plaid_view import PlaidView
-from cash_flow import CashFlow
 from mock_data_source import MockDataSource
 from time_series import TimeSeries
 
 class Views(Enum):
     WELCOME = GettingStarted
     DASHBOARD = Dashboard
-    INCOME = Income
-    EXPENSES = Expenses
-    TRANSFERS = Transfers
+    INCOME = IncomeCategoryEditor
+    EXPENSES = ExpenseCategoryEditor
+    TRANSFERS = TransferCategoryEditor
     INCOME_TRANSACTION_EDITOR = IncomeCategoryEditor
     EXPENSES_TRANSACTION_EDITOR = ExpenseCategoryEditor
     ADD_PLANNED_TRANSACTION = AddPlannedTransaction
@@ -42,7 +39,6 @@ class ViewManager:
         """
         self.background = background
         self.data_source = data_source or MockDataSource()
-        self.cash_flow = CashFlow()
         self.current_view_name: str = Views.WELCOME.name
         self.views: Dict[str, Any] = {}
         self.view_classes = Views

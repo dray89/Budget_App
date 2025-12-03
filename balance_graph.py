@@ -52,6 +52,13 @@ class BalanceGraph:
 
         # Get all actual transactions
         transactions = self.data_source.transactions_corrected.copy()
+        transactions = transactions.sort_values('date')
+
+        # Calculate running balance for actual transactions
+        transactions['balance'] = transactions['amount'].cumsum()
+
+        # Get current balance (last actual transaction balance)
+        current_balance = transactions['balance'].iloc[-1] if not transactions.empty else 0
 
         # Get planned transactions
         planned_income = self.data_source.planned_income
@@ -61,12 +68,14 @@ class BalanceGraph:
         # Combine all planned transactions
         planned_all = pd.concat([planned_income, planned_expenses, planned_transfers], ignore_index=True)
 
-        # Combine actual and planned transactions
-        all_transactions = pd.concat([transactions, planned_all], ignore_index=True)
-        all_transactions = all_transactions.sort_values('date')
-
-        # Calculate running balance
-        all_transactions['balance'] = all_transactions['amount'].cumsum()
+        # Calculate future balance starting from current balance
+        if not planned_all.empty:
+            planned_all = planned_all.sort_values('date')
+            planned_all['balance'] = current_balance + planned_all['amount'].cumsum()
+            # Combine actual and planned for plotting
+            all_transactions = pd.concat([transactions, planned_all], ignore_index=True)
+        else:
+            all_transactions = transactions
 
         # Create figure
         fig, ax = plt.subplots(figsize=(

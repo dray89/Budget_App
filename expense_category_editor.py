@@ -48,3 +48,7 @@ class ExpenseCategoryEditor(CategoryEditor):
         if not expense_transactions.empty:
             self.get_categories(expense_transactions[DBColumnNames.CATEGORY_PRIMARY.value].unique().tolist())
             self.get_items(transaction_list)
+        else:
+            # Initialize with empty data when no expenses exist
+            self.get_categories([])
+            self.get_items([])

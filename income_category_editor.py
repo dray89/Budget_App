@@ -48,4 +48,8 @@ class IncomeCategoryEditor(CategoryEditor):
         if not income_transactions.empty:
             self.get_categories(income_transactions[DBColumnNames.CATEGORY_PRIMARY.value].unique().tolist())
             self.get_items(transaction_list)
+        else:
+            # Initialize with empty data when no income exists
+            self.get_categories([])
+            self.get_items([])
 

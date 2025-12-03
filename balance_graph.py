@@ -50,12 +50,23 @@ class BalanceGraph:
         """Generate balance graph as OpenGL texture."""
         # Custom logging logic: Generating balance graph
 
-        # Get all transactions sorted by date
+        # Get all actual transactions
         transactions = self.data_source.transactions_corrected.copy()
-        transactions = transactions.sort_values('date')
+
+        # Get planned transactions
+        planned_income = self.data_source.planned_income
+        planned_expenses = self.data_source.planned_expenses
+        planned_transfers = self.data_source.planned_transfers
+
+        # Combine all planned transactions
+        planned_all = pd.concat([planned_income, planned_expenses, planned_transfers], ignore_index=True)
+
+        # Combine actual and planned transactions
+        all_transactions = pd.concat([transactions, planned_all], ignore_index=True)
+        all_transactions = all_transactions.sort_values('date')
 
         # Calculate running balance
-        transactions['balance'] = transactions['amount'].cumsum()
+        all_transactions['balance'] = all_transactions['amount'].cumsum()
 
         # Create figure
         fig, ax = plt.subplots(figsize=(
@@ -65,7 +76,7 @@ class BalanceGraph:
 
         # Plot balance line
         line_color = tuple(c/255 for c in BalanceGraphConstants.LINE_COLOR.value)
-        ax.plot(transactions['date'], transactions['balance'],
+        ax.plot(all_transactions['date'], all_transactions['balance'],
                 color=line_color, linewidth=2)
 
         # Formatting

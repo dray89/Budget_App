@@ -87,6 +87,9 @@ class Dashboard:
         self.expenses = data_source.expenses
         self.transfers = data_source.transfers
         self.transactions = data_source.transactions_corrected
+        self.planned_income = data_source.planned_income
+        self.planned_expenses = data_source.planned_expenses
+        self.planned_transfers = data_source.planned_transfers
         self.cash_flow = CashFlow()
         self.metrics = self._calculate_metrics()
         self.graph_btn_bounds = None

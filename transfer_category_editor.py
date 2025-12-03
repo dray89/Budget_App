@@ -50,3 +50,7 @@ class TransferCategoryEditor(CategoryEditor):
         if not transfer_transactions.empty:
             self.get_categories(transfer_transactions[DBColumnNames.CATEGORY_PRIMARY.value].unique().tolist())
             self.get_items(transaction_list)
+        else:
+            # Initialize with empty data when no transfers exist
+            self.get_categories([])
+            self.get_items([])

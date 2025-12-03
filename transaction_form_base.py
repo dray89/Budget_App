@@ -76,8 +76,9 @@ class TransactionFormBase(DataTableView):
             color: RGBA color tuple
             bottom_margin: Margin below header
         """
-        x = ViewConstants.CARD_X.value + start_x_offset
-        y = self.start_y
+        x = start_x_offset
+        y = self.searchbar_y
+        self.start_y = y
 
         self.text_renderer.get_font(ViewConstants.FONT_TYPE.value, size)
         self.text_renderer.draw_text_over_image(

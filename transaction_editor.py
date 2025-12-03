@@ -192,7 +192,7 @@ class CategoryEditor:
         """Draw search bar for filtering items."""
         search_x = self.dropdown_x
         search_y = self.start_y
-
+        self.searchbar_y = search_y
         # Draw background
         draw_rect(
             search_x,

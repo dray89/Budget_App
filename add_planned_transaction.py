@@ -18,7 +18,7 @@ class AddPlannedTransactionConstants(Enum):
     TITLE_TEXT = "Planned Transactions"
 
     # Section headers
-    FORM_SECTION_TEXT = "Transaction Details"
+    FORM_SECTION_TEXT = "Add Transaction"
 
     # Field widths
     FIELD_WIDTH = 250
@@ -107,6 +107,7 @@ class AddPlannedTransaction(TransactionFormBase):
         if transactions.empty:
             return
 
+        width = 0 
         for index, row in transactions.iterrows():
             #ID
             transaction_id = row.get('id')
@@ -129,12 +130,17 @@ class AddPlannedTransaction(TransactionFormBase):
             display_str = f"{merchant} | {date_str} | ${amount:,.2f} | {category} | {recurrence}\x00{list_index}"
             self.transaction_list.append(display_str)
 
+            font = self.text_renderer.get_font(ViewConstants.FONT_TYPE.value, 14)
+            width_temp = calculate_text_width(display_str, 14, font)
+            width = max(width, width_temp)
+
             # Store both display string and database ID keyed by list index
             self.transaction_data[list_index] = {
                 'display': display_str,
                 'db_id': transaction_id
             }
 
+        self.max_width = width
         # Get categories and merchants from expense transactions
         if not transactions.empty:
             self.get_categories(transactions[DBColumnNames.CATEGORY_PRIMARY.value].unique().tolist())
@@ -144,32 +150,37 @@ class AddPlannedTransaction(TransactionFormBase):
 
     def draw_form_section(self):
         """Draw form section for adding planned transaction."""
+        x = TransactionFormBaseConstants.START_X_OFFSET.value + self.max_width*1.6
         self.draw_section_header(
             AddPlannedTransactionConstants.FORM_SECTION_TEXT.value,
             TransactionFormBaseConstants.SECTION_HEADER_SIZE.value,
-            TransactionFormBaseConstants.START_X_OFFSET.value,
+            x,
             TransactionFormBaseConstants.SECTION_HEADER_COLOR.value,
-            30
+            20
         )
 
         field_spacing = AddPlannedTransactionConstants.FIELD_SPACING.value
 
         # Transaction type dropdown
+        self.type_dropdown.x = x
         self.type_dropdown.y = self.start_y
         self.type_dropdown.draw()
         self.start_y += self.type_dropdown.height + field_spacing
 
         # Merchant name field
+        self.merchant_textbox.x = x
         self.merchant_textbox.y = self.start_y
         self.merchant_textbox.draw()
         self.start_y += self.merchant_textbox.height + field_spacing
 
         # Amount field
+        self.amount_textbox.x = x
         self.amount_textbox.y = self.start_y
         self.amount_textbox.draw()
         self.start_y += self.amount_textbox.height + field_spacing
 
         # Category dropdown
+        self.category_dropdown.x = x
         self.category_dropdown.y = self.start_y
         self.category_dropdown.draw()
         self.start_y += self.category_dropdown.height + field_spacing
@@ -185,32 +196,35 @@ class AddPlannedTransaction(TransactionFormBase):
             self.show_custom_category = False
 
         # Recurrence dropdown
+        self.recurrence_dropdown.x = x
         self.recurrence_dropdown.y = self.start_y
         self.recurrence_dropdown.draw()
         self.start_y += self.recurrence_dropdown.height + field_spacing
 
         # Date field
+        self.date_textbox.x = x
         self.date_textbox.y = self.start_y
         self.date_textbox.draw()
         self.start_y += self.date_textbox.height + field_spacing
 
         # End date field
+        self.end_date_textbox.x  = x
         self.end_date_textbox.y = self.start_y
         self.end_date_textbox.draw()
         self.start_y += self.end_date_textbox.height + field_spacing
 
         # Submit button
         self.start_y += AddPlannedTransactionConstants.SUBMIT_BTN_MARGIN_TOP.value
-        self.draw_submit_button()
+        self.draw_submit_button(x)
 
         # Draw dropdown lists on top
         self.type_dropdown.draw_list()
         self.category_dropdown.draw_list()
         self.recurrence_dropdown.draw_list()
 
-    def draw_submit_button(self):
+    def draw_submit_button(self, btn_x):
         """Draw the submit button."""
-        btn_x = ViewConstants.CARD_X.value + TransactionFormBaseConstants.START_X_OFFSET.value
+
         btn_y = self.start_y
 
         font = self.text_renderer.get_font(ViewConstants.FONT_TYPE.value, AddPlannedTransactionConstants.SUBMIT_BTN_TEXT_SIZE.value)
@@ -241,10 +255,16 @@ class AddPlannedTransaction(TransactionFormBase):
     def draw(self):
         """Draw the add planned transaction view."""
         self.start_y = TransactionFormBaseConstants.START_Y.value
+
+        font = self.text_renderer.get_font(ViewConstants.FONT_TYPE.value, TransactionFormBaseConstants.TITLE_SIZE.value)
+        title_width = calculate_text_width(AddPlannedTransactionConstants.TITLE_TEXT.value, TransactionFormBaseConstants.TITLE_SIZE.value, font)
+
+        title_x = ViewConstants.CARD_X.value/2 + title_width/2
+
         self.draw_title(
             AddPlannedTransactionConstants.TITLE_TEXT.value,
             TransactionFormBaseConstants.TITLE_SIZE.value,
-            TransactionFormBaseConstants.START_X_OFFSET.value,
+            title_x,
             TransactionFormBaseConstants.TEXT_PRIMARY.value,
             TransactionFormBaseConstants.TITLE_BOTTOM_MARGIN.value
         )

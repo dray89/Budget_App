@@ -113,9 +113,11 @@ class SelectableList:
             self._draw_checkbox(checkbox_x, checkbox_y, option in self.selected_values)
 
             # Draw option text (centered vertically with checkbox)
+            # Strip hidden suffix after null character if present
+            display_text = option.split('\x00')[0] if '\x00' in option else option
             text_y = item_y + (SelectableListConstants.ITEM_HEIGHT.value - SelectableListConstants.TEXT_SIZE.value) // 2
             self.text_renderer.draw_text_over_image(
-                option,
+                display_text,
                 text_x,
                 text_y,
                 ViewConstants.WINDOW_WIDTH.value,
@@ -168,12 +170,12 @@ class SelectableList:
         sorted_options = self.get_sorted_options()
         visible_items = min(len(sorted_options), self.items_to_show)
         list_height = visible_items * SelectableListConstants.ITEM_HEIGHT.value
-
+        
         if (self.x <= x <= self.x + self.width and
             self.y <= y <= self.y + list_height):
             # Calculate which item was clicked
             item_index = int((y - self.y) / SelectableListConstants.ITEM_HEIGHT.value)
-            self.selected_id = item_index
+            self.selected_ids.append(item_index)
             if 0 <= item_index < visible_items:
                 # Toggle selection by value
                 clicked_value = sorted_options[item_index]

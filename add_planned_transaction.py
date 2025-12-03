@@ -122,11 +122,14 @@ class AddPlannedTransaction(TransactionFormBase):
             #Recurrence
             recurrence = row.get('recurrence', 'N/A')
 
-            display_str = f"{merchant} | {date_str} | ${amount:,.2f} | {category} | {recurrence}"
+            # Calculate list index before appending
+            list_index = len(self.transaction_list)
+
+            # Make display string unique by appending hidden list index using null character
+            display_str = f"{merchant} | {date_str} | ${amount:,.2f} | {category} | {recurrence}\x00{list_index}"
             self.transaction_list.append(display_str)
 
             # Store both display string and database ID keyed by list index
-            list_index = len(self.transaction_list) - 1
             self.transaction_data[list_index] = {
                 'display': display_str,
                 'db_id': transaction_id
@@ -380,23 +383,36 @@ class AddPlannedTransaction(TransactionFormBase):
     def handle_delete(self):
         """Delete selected planned transactions."""
         # Custom logging logic: Deleting planned transactions
+        print(f"Delete button clicked")
+
         # Get selected indices from list
         selected_indices = self.item_list.selected_ids
+        print(f"Selected indices: {selected_indices}")
+        print(f"Transaction data keys: {list(self.transaction_data.keys())}")
 
         if not selected_indices:
+            print("No items selected")
             return
 
         # Get selected display strings for verification
         selected_values = self.item_list.get_selected_values()
+        print(f"Selected values: {selected_values}")
 
         # Delete each selected transaction using the index to look up database ID
         for index in selected_indices:
+            print(f"Checking index: {index}")
             if index in self.transaction_data:
                 # Verify the display string matches what we expect at this index
                 expected_display = self.transaction_data[index]['display']
+                print(f"Expected display: {expected_display}")
                 if expected_display in selected_values:
                     db_id = self.transaction_data[index]['db_id']
+                    print(f"Deleting transaction with db_id: {db_id}")
                     self.repository.delete(db_id)
+                else:
+                    print(f"Display string mismatch")
+            else:
+                print(f"Index {index} not in transaction_data")
 
         # Reload data and clear selections
         self.load_data()

@@ -1,17 +1,11 @@
 from enum import Enum
 from render_text import TextRenderer
-from helpers import draw_rect, resource_path
+from helpers import draw_rect, resource_path, draw_texture
 from view_constants import ViewConstants
 from mock_data_source import MockDataSource
+from graph import Graph
 from datetime import datetime, timedelta
-import gl_wrapper as gl
-import numpy as np
 import pandas as pd
-from PIL import Image
-import matplotlib
-matplotlib.use('Agg')
-import matplotlib.pyplot as plt
-import io
 
 
 class BalanceGraphConstants(Enum):
@@ -54,6 +48,11 @@ class BalanceGraph:
         self.text_renderer = TextRenderer()
         self.data_source = MockDataSource()
         self.start_y = BalanceGraphConstants.START_Y.value
+        self.graph = Graph(
+            width=BalanceGraphConstants.GRAPH_WIDTH.value,
+            height=BalanceGraphConstants.GRAPH_HEIGHT.value,
+            dpi=BalanceGraphConstants.GRAPH_DPI.value
+        )
         self.graph_texture = None
         self._generate_graph()
 
@@ -80,74 +79,64 @@ class BalanceGraph:
         planned_all = pd.concat([planned_income, planned_expenses, planned_transfers], ignore_index=True)
 
         # Expand recurring transactions
-        planned_all = self.expand_recurring_transactions(planned_all)
+        planned_all_expanded = self.expand_recurring_transactions(planned_all)
 
-        # Filter to only 3 months from today
+        # Save copy for table before filtering
+        planned_for_table = planned_all_expanded.copy() if not planned_all_expanded.empty else pd.DataFrame()
+
+        # Filter to only 3 months from today for graph
         today = datetime.now()
         three_months_out = today + timedelta(days=90)
 
         # Calculate future balance starting from current balance
-        if not planned_all.empty:
+        if not planned_all_expanded.empty:
             # Convert date column to datetime and filter
-            planned_all['date'] = pd.to_datetime(planned_all['date'])
-            planned_all = planned_all[planned_all['date'] <= three_months_out]
-            planned_all = planned_all.sort_values('date')
-            planned_all['balance'] = current_balance + planned_all['amount'].cumsum()
+            planned_all_expanded['date'] = pd.to_datetime(planned_all_expanded['date'])
+            planned_all_expanded = planned_all_expanded[planned_all_expanded['date'] <= three_months_out]
+            planned_all_expanded = planned_all_expanded.sort_values('date')
+            planned_all_expanded['balance'] = current_balance + planned_all_expanded['amount'].cumsum()
             # Combine actual and planned for plotting
-            all_transactions = pd.concat([transactions, planned_all], ignore_index=True)
+            all_transactions = pd.concat([transactions, planned_all_expanded], ignore_index=True)
         else:
             all_transactions = transactions
 
-        # Create figure
-        fig, ax = plt.subplots(figsize=(
-            BalanceGraphConstants.GRAPH_WIDTH.value / BalanceGraphConstants.GRAPH_DPI.value,
-            BalanceGraphConstants.GRAPH_HEIGHT.value / BalanceGraphConstants.GRAPH_DPI.value
-        ), dpi=BalanceGraphConstants.GRAPH_DPI.value)
-
-        # Plot balance line
+        # Create graph using Graph utility
         line_color = tuple(c/255 for c in BalanceGraphConstants.LINE_COLOR.value)
-        ax.plot(all_transactions['date'], all_transactions['balance'],
-                color=line_color, linewidth=2)
+        dates = all_transactions['date'].tolist()
+        balances = all_transactions['balance'].tolist()
 
-        # Formatting
-        ax.set_xlabel('Date', fontsize=12)
-        ax.set_ylabel('Balance ($)', fontsize=12)
-        ax.grid(True, alpha=0.3)
-        ax.tick_params(axis='x', rotation=45)
+        self.graph_texture = self.graph.create_line_graph(
+            x_data=dates,
+            y_data=balances,
+            xlabel='Date',
+            ylabel='Balance ($)',
+            line_color=line_color
+        )
 
-        # Tight layout
-        plt.tight_layout()
-
-        # Convert to image
-        buf = io.BytesIO()
-        plt.savefig(buf, format='png', dpi=BalanceGraphConstants.GRAPH_DPI.value,
-                    bbox_inches='tight', facecolor='white')
-        buf.seek(0)
-        img = Image.open(buf)
-        plt.close(fig)
-
-        # Convert to OpenGL texture
-        img_data = np.array(img)
-        self.graph_texture = gl.load_texture_from_array(img_data)
-        self.graph_width = img.width
-        self.graph_height = img.height
+        self.graph_width, self.graph_height = self.graph.get_texture_dimensions()
 
         # Store daily balance data for table
-        self.daily_balances = self._calculate_daily_balances(transactions, planned_all, current_balance)
+        self.daily_balances = self._calculate_daily_balances(transactions, planned_for_table, current_balance)
 
     def _calculate_daily_balances(self, transactions, planned_all, current_balance):
         """Calculate daily balance for next 30 days."""
-        today = datetime.now()
+        today = datetime.now().replace(hour=0, minute=0, second=0, microsecond=0)
         daily_data = []
+
+        # Prepare planned transactions
+        if not planned_all.empty:
+            planned_copy = planned_all.copy()
+            planned_copy['date'] = pd.to_datetime(planned_copy['date'])
+        else:
+            planned_copy = pd.DataFrame()
 
         for day_offset in range(30):
             current_day = today + timedelta(days=day_offset)
             day_str = current_day.strftime('%Y-%m-%d')
 
-            # Get all planned transactions up to this day
-            if not planned_all.empty:
-                planned_all['date'] = pd.to_datetime(planned_all['date'])
-                transactions_up_to_day = planned_all[planned_all['date'] <= current_day]
+            # Get all planned transactions up to and including this day
+            if not planned_copy.empty:
+                transactions_up_to_day = planned_copy[planned_copy['date'] <= current_day]
                 day_balance = current_balance + transactions_up_to_day['amount'].sum()
             else:
                 day_balance = current_balance
@@ -241,7 +230,6 @@ class BalanceGraph:
 
         # Draw graph
         if self.graph_texture:
-            from helpers import draw_texture
             draw_texture(
                 self.graph_texture,
                 ViewConstants.CARD_X.value + BalanceGraphConstants.START_X_OFFSET.value,

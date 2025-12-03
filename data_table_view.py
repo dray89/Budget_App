@@ -22,6 +22,7 @@ class DataTableView:
         self.start_y = 0
         self.text_renderer = TextRenderer()
         self.background = background
+        self.selectable_lists = []
 
     def get_row_y(self, idx, row_height):
         """Calculate Y position for a row index."""
@@ -104,6 +105,9 @@ class DataTableView:
         selectable_list.items_to_show = len(data_to_show)
         selectable_list.draw()
 
+        # Store for click handling
+        self.selectable_lists.append(selectable_list)
+
         self.start_y += len(data_to_show) * DataTableConstants.ROW_HEIGHT.value + 15
 
         return selectable_list
@@ -180,6 +184,33 @@ class DataTableView:
         )
 
         self.start_y += title_size + title_bottom_margin
+
+    def handle_list_click(self, x: float, y: float) -> bool:
+        """Handle clicks on selectable lists.
+
+        Args:
+            x: Mouse X position
+            y: Mouse Y position
+
+        Returns:
+            True if a list item was clicked, False otherwise
+        """
+        # Custom logging logic: Handling list click
+        for selectable_list in self.selectable_lists:
+            if selectable_list.handle_click(x, y):
+                return True
+        return False
+
+    def handle_list_mouse_move(self, x: float, y: float):
+        """Handle mouse movement over selectable lists.
+
+        Args:
+            x: Mouse X position
+            y: Mouse Y position
+        """
+        # Custom logging logic: Handling list mouse move
+        for selectable_list in self.selectable_lists:
+            selectable_list.handle_mouse_move(x, y)
 
     def draw_section_header(self, text, section_header_size, start_x_offset, section_header_color):
         """Draw a section header.

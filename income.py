@@ -295,6 +295,7 @@ class Income(DataTableView):
     def draw(self):
         """Draw the income view."""
         self.start_y = IncomeConstants.START_Y.value
+        self.selectable_lists = []
         self.draw_title(
             IncomeConstants.TITLE_TEXT.value,
             IncomeConstants.TITLE_SIZE.value,
@@ -323,6 +324,10 @@ class Income(DataTableView):
         Returns:
             View name to switch to, or None
         """
+        # Check selectable list clicks first
+        if self.handle_list_click(x, y):
+            return None
+
         # Check Edit Categories button
         if self.edit_categories_btn_bounds:
             btn_x, btn_y, btn_width, btn_height = self.edit_categories_btn_bounds
@@ -350,7 +355,7 @@ class Income(DataTableView):
 
     def handle_mouse_move(self, x: float, y: float):
         """Handle mouse movement."""
-        pass
+        self.handle_list_mouse_move(x, y)
 
     def handle_scroll(self, yoffset: float):
         """Handle scroll events."""

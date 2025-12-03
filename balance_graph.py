@@ -8,6 +8,39 @@ from datetime import datetime, timedelta
 import pandas as pd
 
 
+def parse_date_flexible(date_str):
+    """Parse date string in multiple formats.
+
+    Args:
+        date_str: Date string in various formats
+
+    Returns:
+        datetime object
+    """
+    date_str = str(date_str).strip()
+
+    # Try ISO format first (YYYY-MM-DD)
+    try:
+        return datetime.fromisoformat(date_str)
+    except ValueError:
+        pass
+
+    # Try MM-DD-YYYY format
+    try:
+        return datetime.strptime(date_str, '%m-%d-%Y')
+    except ValueError:
+        pass
+
+    # Try MM/DD/YYYY format
+    try:
+        return datetime.strptime(date_str, '%m/%d/%Y')
+    except ValueError:
+        pass
+
+    # If all fail, raise error with helpful message
+    raise ValueError(f"Unable to parse date string: {date_str}. Expected YYYY-MM-DD, MM-DD-YYYY, or MM/DD/YYYY")
+
+
 class BalanceGraphConstants(Enum):
     """Balance graph configuration constants."""
 
@@ -258,14 +291,16 @@ class BalanceGraph:
 
         for _, txn in transactions_df.iterrows():
             recurrence = txn.get('recurrence', 'once')
-            start_date = datetime.fromisoformat(str(txn['date']))
+            start_date = parse_date_flexible(txn['date'])
             end_date_str = txn.get('end_date')
 
             if recurrence == 'once' or not end_date_str:
-                all_occurrences.append(txn.to_dict())
+                occurrence = txn.to_dict()
+                occurrence['date'] = start_date.strftime('%Y-%m-%d')
+                all_occurrences.append(occurrence)
                 continue
 
-            end_date = datetime.fromisoformat(str(end_date_str))
+            end_date = parse_date_flexible(end_date_str)
             current_date = start_date
             occurrence = txn.to_dict()
             occurrence['date'] = current_date.strftime('%Y-%m-%d')

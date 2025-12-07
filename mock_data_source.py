@@ -1,6 +1,6 @@
 """Data source for testing. Pulls from SQLite database matching Plaid structure."""
 import sqlite3
-from datetime import datetime
+from datetime import datetime, timedelta
 import pandas as pd
 from planned_transaction_repository import PlannedTransactionRepository
 from transaction_repository import TransactionRepository

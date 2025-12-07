@@ -14,7 +14,7 @@ class TransactionRepository:
             db_path: Path to SQLite database file
         """
         self.db_path = db_path
-        self._ensure_user_merchant_table()
+        self._ensure_user_item_table()
 
     def _get_connection(self):
         """Get database connection.
@@ -24,14 +24,14 @@ class TransactionRepository:
         """
         return sqlite3.connect(self.db_path)
 
-    def _ensure_user_merchant_table(self):
-        """Create user_merchant_categories table if it doesn't exist."""
+    def _ensure_user_item_table(self):
+        """Create user_item_categories table if it doesn't exist."""
         conn = self._get_connection()
         cursor = conn.cursor()
 
         cursor.execute("""
-            CREATE TABLE IF NOT EXISTS user_merchant_categories (
-                merchant_name TEXT PRIMARY KEY,
+            CREATE TABLE IF NOT EXISTS user_item_categories (
+                item_name TEXT PRIMARY KEY,
                 category_primary TEXT NOT NULL,
                 type TEXT
             )
@@ -40,35 +40,35 @@ class TransactionRepository:
         conn.commit()
         conn.close()
 
-    def update_category_by_merchant(self, merchant_names: List[str], category_primary: str, category_detailed: Optional[str] = None) -> int:
-        """Update category for all transactions matching merchant names.
+    def update_category_by_item(self, item_names: List[str], category_primary: str, category_detailed: Optional[str] = None) -> int:
+        """Update category for all transactions matching item names.
 
-        Stores category overrides in user_merchant_categories table with original transaction type.
+        Stores category overrides in user_item_categories table with original transaction type.
 
         Args:
-            merchant_names: List of merchant names to update
+            item_names: List of item names to update
             category_primary: New primary category value
             category_detailed: Optional detailed category value (currently not stored)
 
         Returns:
             Number of rows updated
         """
-        if not merchant_names:
+        if not item_names:
             return 0
 
         conn = self._get_connection()
         cursor = conn.cursor()
 
-        # Insert or replace merchant category overrides
+        # Insert or replace item category overrides
         rows_updated = 0
-        for merchant_name in merchant_names:
-            # Get the original transaction type for this merchant
+        for item_name in item_names:
+            # Get the original transaction type for this item
             cursor.execute(f"""
                 SELECT {DBColumnNames.AMOUNT.value}
                 FROM {TableNames.TRANSACTIONS.value}
                 WHERE {DBColumnNames.MERCHANT_NAME.value} = ?
                 LIMIT 1
-            """, (merchant_name,))
+            """, (item_name,))
 
             result = cursor.fetchone()
             if result:
@@ -84,9 +84,9 @@ class TransactionRepository:
                 txn_type = None
 
             cursor.execute("""
-                INSERT OR REPLACE INTO user_merchant_categories (merchant_name, category_primary, type)
+                INSERT OR REPLACE INTO user_item_categories (item_name, category_primary, type)
                 VALUES (?, ?, ?)
-            """, (merchant_name, category_primary, txn_type))
+            """, (item_name, category_primary, txn_type))
             rows_updated += cursor.rowcount
 
         conn.commit()
@@ -95,10 +95,10 @@ class TransactionRepository:
         return rows_updated
 
     def get_unique_merchants(self) -> List[str]:
-        """Get list of unique merchant names from transactions.
+        """Get list of unique item names from transactions.
 
         Returns:
-            List of unique merchant names
+            List of unique item names
         """
         conn = self._get_connection()
         cursor = conn.cursor()
@@ -111,11 +111,11 @@ class TransactionRepository:
         """
 
         cursor.execute(query)
-        merchants = [row[0] for row in cursor.fetchall()]
+        items = [row[0] for row in cursor.fetchall()]
 
         conn.close()
 
-        return merchants
+        return items
 
     def get_unique_categories(self) -> List[str]:
         """Get list of unique primary categories from transactions.

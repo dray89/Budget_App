@@ -62,7 +62,7 @@ class BalanceGraphConstants(Enum):
 
     # Table
     TABLE_TITLE_SIZE = 24
-    TABLE_TITLE_TEXT = "Daily Balance Projection (30 Days)"
+    TABLE_TITLE_TEXT = "Daily Balance Projection (Through End of Month)"
     TABLE_TITLE_MARGIN = 20
     TABLE_HEADER_SIZE = 16
     TABLE_ROW_SIZE = 14
@@ -152,8 +152,17 @@ class BalanceGraph:
         self.daily_balances = self._calculate_daily_balances(transactions, planned_for_table, current_balance)
 
     def _calculate_daily_balances(self, transactions, planned_all, current_balance):
-        """Calculate daily balance for next 30 days."""
+        """Calculate daily balance from today through end of current month."""
         today = datetime.now().replace(hour=0, minute=0, second=0, microsecond=0)
+
+        # Calculate end of month
+        if today.month == 12:
+            end_of_month = today.replace(day=31)
+        else:
+            # Get last day of current month
+            next_month = today.replace(day=28) + timedelta(days=4)
+            end_of_month = next_month - timedelta(days=next_month.day)
+
         daily_data = []
 
         # Prepare planned transactions
@@ -163,8 +172,8 @@ class BalanceGraph:
         else:
             planned_copy = pd.DataFrame()
 
-        for day_offset in range(30):
-            current_day = today + timedelta(days=day_offset)
+        current_day = today
+        while current_day <= end_of_month:
             day_str = current_day.strftime('%Y-%m-%d')
 
             # Get all planned transactions up to and including this day
@@ -175,6 +184,7 @@ class BalanceGraph:
                 day_balance = current_balance
 
             daily_data.append({'date': day_str, 'balance': day_balance})
+            current_day += timedelta(days=1)
 
         return pd.DataFrame(daily_data)
 
@@ -302,11 +312,11 @@ class BalanceGraph:
 
             end_date = parse_date_flexible(end_date_str)
             current_date = start_date
-            occurrence = txn.to_dict()
-            occurrence['date'] = current_date.strftime('%Y-%m-%d')
-            all_occurrences.append(occurrence)
 
             while current_date <= end_date:
+                occurrence = txn.to_dict()
+                occurrence['date'] = current_date.strftime('%Y-%m-%d')
+                all_occurrences.append(occurrence)
 
                 if recurrence == 'daily':
                     current_date += timedelta(days=1)
@@ -332,8 +342,28 @@ class BalanceGraph:
 
 
     def get_content_height(self) -> float:
-        """Calculate total content height."""
-        return self.start_y + 50
+        """Calculate total content height including graph and table."""
+        # Title + margin
+        height = BalanceGraphConstants.TITLE_SIZE.value + BalanceGraphConstants.TITLE_BOTTOM_MARGIN.value
+
+        # Graph + spacing
+        if self.graph_texture:
+            height += self.graph_height + 40
+
+        # Table title + margin
+        height += BalanceGraphConstants.TABLE_TITLE_SIZE.value + BalanceGraphConstants.TABLE_TITLE_MARGIN.value
+
+        # Table header
+        height += BalanceGraphConstants.TABLE_ROW_HEIGHT.value
+
+        # Table rows (dynamic based on number of days in month)
+        num_rows = len(self.daily_balances) if hasattr(self, 'daily_balances') else 0
+        height += num_rows * BalanceGraphConstants.TABLE_ROW_HEIGHT.value
+
+        # Bottom padding
+        height += 50
+
+        return height
 
     def handle_click(self, x: float, y: float) -> str:
         """Handle mouse clicks."""

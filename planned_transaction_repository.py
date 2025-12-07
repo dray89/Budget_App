@@ -4,6 +4,7 @@ from pathlib import Path
 from datetime import datetime, timedelta
 from typing import List, Dict, Optional, Tuple
 from enum import Enum
+from column_names import DBColumnNames
 
 
 class Recurrence(Enum):
@@ -291,7 +292,7 @@ class PlannedTransactionRepository:
         range_end = datetime.fromisoformat(end_date)
 
         for expense in expenses:
-            expense_start = datetime.fromisoformat(expense['start_date'])
+            expense_start = datetime.fromisoformat(expense[DBColumnNames.DATE.value])
             expense_end = None
             if expense['end_date']:
                 expense_end = datetime.fromisoformat(expense['end_date'])
@@ -303,7 +304,7 @@ class PlannedTransactionRepository:
                 if range_start <= expense_start <= range_end:
                     occurrences.append({
                         **expense,
-                        'occurrence_date': expense['start_date']
+                        'occurrence_date': expense[DBColumnNames.DATE.value]
                     })
             else:
                 # Recurring expense

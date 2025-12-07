@@ -132,6 +132,12 @@ class App:
         card_y = int(ViewConstants.CARD_Y.value)
         card_width = int(ViewConstants.CARD_WIDTH.value)
         card_height = int(ViewConstants.CARD_HEIGHT.value)
+        # Get content height from current view if available
+        current_view = self.view_manager.get_current_view()
+        if hasattr(current_view, "get_content_height"):
+            self.content_height = current_view.get_content_height()   # Default to card height
+        else:
+            self.content_height = card_height
 
         # Set scissor box (origin is bottom-left in OpenGL)
         window_height = AppWindowConstants.WINDOW_HEIGHT.value
@@ -254,11 +260,10 @@ class App:
 
         # Get content height from current view if available
         current_view = self.view_manager.get_current_view()
-        if hasattr(current_view, 'start_y'):
-            self.content_height = current_view.start_y
+        if hasattr(current_view, "get_content_height"):
+            self.content_height = current_view.get_content_height()   # Default to card height
         else:
-            self.content_height = card_height  # Default to card height
-
+            self.content_height = card_height
         # Max scroll is how much content extends beyond visible area
         self.max_scroll = max(0, self.content_height - card_height)
 

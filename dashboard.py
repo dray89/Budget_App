@@ -4,7 +4,7 @@ from helpers import draw_rect, resource_path, draw_button_cutout, calculate_text
 from view_constants import ViewConstants
 from cash_flow import CashFlow
 from mock_data_source import MockDataSource
-from datetime import datetime
+from datetime import datetime, timedelta
 import gl_wrapper as gl
 import numpy as np
 import pandas as pd
@@ -94,7 +94,7 @@ class Dashboard:
         self.metrics = self._calculate_metrics()
         self.graph_btn_bounds = None
 
-
+  
     def _calculate_metrics(self) -> dict:
         """Calculate all dashboard metrics using CashFlow.
 

@@ -75,6 +75,27 @@ def calculate_text_width(text: str, font_size: float, font_type: str, letter_spa
     else:
         return float(font.getsize(text)[0])
 
+def calculate_text_size_for_width(text: str, max_width: float, font_type: str, min_size: float = 8, max_size: float = 20, letter_spacing: float = 0) -> float:
+    """Calculate optimal text size to fit within max_width."""
+    if not text:
+        return min_size
+
+    low = min_size
+    high = max_size
+    best_size = min_size
+
+    while low <= high:
+        mid = (low + high) / 2
+        width = calculate_text_width(text, mid, font_type, letter_spacing)
+
+        if width <= max_width:
+            best_size = mid
+            low = mid + 0.5
+        else:
+            high = mid - 0.5
+
+    return best_size
+
 def calculate_column_widths(headers: List[str], data: List[List[str]], font_size: float, padding: float, font_type: str) -> List[float]:
     """Calculate optimal column widths based on content.
 

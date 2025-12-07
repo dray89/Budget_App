@@ -1,6 +1,6 @@
 from enum import Enum
 from render_text import TextRenderer
-from helpers import draw_rect, draw_button_cutout, calculate_text_width
+from helpers import draw_rect, draw_button_cutout, calculate_text_width, calculate_text_size_for_width
 from view_constants import ViewConstants
 from textbox import TextBox
 from dropdown import Dropdown
@@ -27,9 +27,9 @@ class BulkTransactionEntryConstants(Enum):
     TABLE_START_Y_OFFSET = 20
     ROW_HEIGHT = 35
     HEADER_HEIGHT = 40
-    COLUMN_PADDING = 0
+    COLUMN_PADDING = 1
     INPUT_HEIGHT = 30
-    TABLE_WIDTH_PERCENT = 0.95
+    TABLE_WIDTH_PERCENT = 1.0
 
     # Column width percentages (must add up to 1.0)
     COL_DATE_PERCENT = 0.12
@@ -73,7 +73,7 @@ class BulkTransactionEntryConstants(Enum):
     REMOVE_BTN_SHADOW_COLOR = (220, 38, 38, 255)
 
     BOTTOM_PADDING = 50
-
+    PADDING = 5
 
 class BulkTransactionEntry:
     """Spreadsheet-style bulk transaction entry view."""
@@ -85,6 +85,7 @@ class BulkTransactionEntry:
             background: The shared Background instance for text cutout effects
         """
         self.background = background
+        self.base_x = ViewConstants.CARD_X.value + BulkTransactionEntryConstants.START_X_OFFSET.value
         self.text_renderer = TextRenderer()
         self.start_y = BulkTransactionEntryConstants.START_Y.value
 
@@ -101,11 +102,15 @@ class BulkTransactionEntry:
         # Transaction rows data structure
         self.transaction_rows = []
         self.add_empty_row()
-
+        
         # Button bounds
         self.add_row_btn_bounds = None
         self.save_btn_bounds = None
         self.remove_btn_bounds = []
+
+    @property 
+    def table_width(self):
+        return (ViewConstants.CARD_WIDTH.value - self.base_x) * BulkTransactionEntryConstants.TABLE_WIDTH_PERCENT.value
 
     @property
     def repository(self):
@@ -115,10 +120,10 @@ class BulkTransactionEntry:
 
     def add_empty_row(self):
         """Add an empty transaction row."""
-        base_x = ViewConstants.CARD_X.value + BulkTransactionEntryConstants.START_X_OFFSET.value
-        input_height = BulkTransactionEntryConstants.INPUT_HEIGHT.value
 
-        table_width = ViewConstants.CARD_WIDTH.value * BulkTransactionEntryConstants.TABLE_WIDTH_PERCENT.value
+        input_height = BulkTransactionEntryConstants.INPUT_HEIGHT.value
+        base_x = self.base_x
+        table_width = self.table_width
         date_width = table_width * BulkTransactionEntryConstants.COL_DATE_PERCENT.value
         merchant_width = table_width * BulkTransactionEntryConstants.COL_MERCHANT_PERCENT.value
         amount_width = table_width * BulkTransactionEntryConstants.COL_AMOUNT_PERCENT.value
@@ -126,13 +131,20 @@ class BulkTransactionEntry:
         recurrence_width = table_width * BulkTransactionEntryConstants.COL_RECURRENCE_PERCENT.value
         end_date_width = table_width * BulkTransactionEntryConstants.COL_END_DATE_PERCENT.value
 
+        font_type = ViewConstants.FONT_TYPE.value
+        padding = BulkTransactionEntryConstants.PADDING.value
+        date_text_size = calculate_text_size_for_width("YYYY-MM-DD", date_width - padding, font_type)
+        merchant_text_size = calculate_text_size_for_width("Merchant Name", merchant_width - padding, font_type)
+        amount_text_size = calculate_text_size_for_width("0000.00", amount_width - padding, font_type)
+        end_date_text_size = calculate_text_size_for_width("End Date", end_date_width - padding, font_type)
+
         row_data = {
-            'date_textbox': TextBox(base_x, 0, date_width, placeholder="YYYY-MM-DD", height=input_height),
-            'merchant_textbox': TextBox(base_x, 0, merchant_width, placeholder="Merchant", height=input_height),
-            'amount_textbox': TextBox(base_x, 0, amount_width, placeholder="0.00", height=input_height),
+            'date_textbox': TextBox(base_x, 0, date_width, placeholder="YYYY-MM-DD", height=input_height, text_size=date_text_size),
+            'merchant_textbox': TextBox(base_x, 0, merchant_width, placeholder="Merchant", height=input_height, text_size=merchant_text_size),
+            'amount_textbox': TextBox(base_x, 0, amount_width, placeholder="0.00", height=input_height, text_size=amount_text_size),
             'category_dropdown': Dropdown(base_x, 0, category_width, self.categories, 0, height=input_height),
             'recurrence_dropdown': Dropdown(base_x, 0, recurrence_width, self.recurrence_options, 0, height=input_height),
-            'end_date_textbox': TextBox(base_x, 0, end_date_width, placeholder="End Date", height=input_height)
+            'end_date_textbox': TextBox(base_x, 0, end_date_width, placeholder="End Date", height=input_height, text_size=end_date_text_size)
         }
 
         self.transaction_rows.append(row_data)
@@ -145,7 +157,7 @@ class BulkTransactionEntry:
 
     def draw_title(self):
         """Draw the title."""
-        x = ViewConstants.CARD_X.value + BulkTransactionEntryConstants.START_X_OFFSET.value
+        x = self.base_x
         y = self.start_y
 
         self.text_renderer.get_font(ViewConstants.FONT_TYPE.value, BulkTransactionEntryConstants.TITLE_SIZE.value)
@@ -162,10 +174,10 @@ class BulkTransactionEntry:
 
     def draw_table_header(self):
         """Draw the table header row."""
-        base_x = ViewConstants.CARD_X.value + BulkTransactionEntryConstants.START_X_OFFSET.value
+        base_x = self.base_x
         y = self.start_y
 
-        table_width = ViewConstants.CARD_WIDTH.value * BulkTransactionEntryConstants.TABLE_WIDTH_PERCENT.value
+        table_width = self.table_width
 
         headers = [
             ("Date", table_width * BulkTransactionEntryConstants.COL_DATE_PERCENT.value),
@@ -195,11 +207,11 @@ class BulkTransactionEntry:
 
     def draw_table_rows(self):
         """Draw all transaction input rows."""
-        base_x = ViewConstants.CARD_X.value + BulkTransactionEntryConstants.START_X_OFFSET.value
+        base_x = self.base_x
         self.remove_btn_bounds = []
         row_height = BulkTransactionEntryConstants.ROW_HEIGHT.value
 
-        table_width = ViewConstants.CARD_WIDTH.value * BulkTransactionEntryConstants.TABLE_WIDTH_PERCENT.value
+        table_width = self.table_width
         date_width = table_width * BulkTransactionEntryConstants.COL_DATE_PERCENT.value
         merchant_width = table_width * BulkTransactionEntryConstants.COL_MERCHANT_PERCENT.value
         amount_width = table_width * BulkTransactionEntryConstants.COL_AMOUNT_PERCENT.value
@@ -285,7 +297,7 @@ class BulkTransactionEntry:
     def draw_action_buttons(self):
         """Draw Add Row and Save All buttons."""
         self.start_y += BulkTransactionEntryConstants.ADD_ROW_BTN_MARGIN_TOP.value
-        base_x = ViewConstants.CARD_X.value + BulkTransactionEntryConstants.START_X_OFFSET.value
+        base_x = self.base_x
 
         # Add Row button
         add_row_x = base_x

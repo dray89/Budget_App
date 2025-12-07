@@ -25,7 +25,7 @@ class TextBoxConstants(Enum):
 class TextBox:
     """Textbox input component."""
 
-    def __init__(self, x, y, width, placeholder="", initial_value="", height=None):
+    def __init__(self, x, y, width, placeholder="", initial_value="", height=None, text_size=None):
         """Initialize textbox.
 
         Args:
@@ -35,6 +35,7 @@ class TextBox:
             placeholder: Placeholder text when empty
             initial_value: Initial text value
             height: Optional custom height (defaults to TEXTBOX_HEIGHT constant)
+            text_size: Optional custom text size (defaults to TEXT_SIZE constant)
         """
         self.x = x
         self.y = y
@@ -44,6 +45,7 @@ class TextBox:
         self.is_focused = False
         self.text_renderer = TextRenderer()
         self.height = height if height is not None else TextBoxConstants.TEXTBOX_HEIGHT.value
+        self.text_size = text_size if text_size is not None else TextBoxConstants.TEXT_SIZE.value
 
     def draw(self):
         """Draw the textbox."""
@@ -70,7 +72,7 @@ class TextBox:
 
         # Draw text or placeholder
         text_y = self.y + TextBoxConstants.TEXTBOX_PADDING.value
-        self.text_renderer.get_font(ViewConstants.FONT_TYPE.value, TextBoxConstants.TEXT_SIZE.value)
+        self.text_renderer.get_font(ViewConstants.FONT_TYPE.value, self.text_size)
 
         if self.value:
             self.text_renderer.draw_text_over_image(

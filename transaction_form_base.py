@@ -17,6 +17,7 @@ class TransactionFormBaseConstants(Enum):
     CONTENT_WIDTH = 640
 
     # Title
+    TITLE_TEXT = "Planned Transactions"
     TITLE_SIZE = 32
     TITLE_THICKNESS = 1
     TITLE_LETTER_SPACING = 1
@@ -80,6 +81,22 @@ class TransactionFormBase(DataTableView):
         self.delete_btn_bounds = None
         self.edit_btn_bounds = None
         self.add_btn_bounds = None
+
+        
+        # Initialize transaction data dictionary
+        self.transaction_data = {}
+
+        self.load_data()
+        
+        # Transaction type options
+        transaction_types = ["Income", "Expense", "Refund", "Transfer"]
+
+        # Load categories from transactions
+        data_source = MockDataSource()
+        categories = data_source.transactions[DBColumnNames.CATEGORY_PRIMARY.value].unique().tolist()
+        categories = [c.replace("_", " ").title() for c in categories]
+        categories = sorted(categories)
+        categories.append("Other")
 
     def get_content_height(self) -> float:
         """Calculate total content height for scrolling.
@@ -205,6 +222,84 @@ class TransactionFormBase(DataTableView):
 
         self.add_btn_bounds = (btn_x, btn_y, TransactionFormBaseConstants.ADD_BTN_WIDTH.value, TransactionFormBaseConstants.ADD_BTN_HEIGHT.value)
 
+
+
+
+    @property
+    def repository(self):
+        data_source = MockDataSource()
+        return data_source.planned_transaction_repo
+
+    def load_data(self):
+        # Load planned transactions from database
+        planned_transactions = self.repository.get_all(active_only=True)
+        transactions = pd.DataFrame(planned_transactions)
+        self.transaction_list = []
+        self.transaction_data = {}
+
+        if transactions.empty:
+            return
+
+        width = 0 
+        for index, row in transactions.iterrows():
+            #ID
+            transaction_id = row.get('id')
+            #Merchant
+            merchant = row[DBColumnNames.MERCHANT_NAME.value] if pd.notna(row.get(DBColumnNames.MERCHANT_NAME.value)) else 'N/A'
+            #Date
+            date_val = row.get(DBColumnNames.DATE.value)
+            date_str = date_val if date_val else 'N/A'
+            #Amount
+            amount = abs(row[DBColumnNames.AMOUNT.value]) if pd.notna(row.get(DBColumnNames.AMOUNT.value)) else 0
+            #Category
+            category = row[DBColumnNames.CATEGORY_PRIMARY.value] if pd.notna(row.get(DBColumnNames.CATEGORY_PRIMARY.value)) else 'N/A'
+            #Recurrence
+            recurrence = row.get('recurrence', 'N/A')
+
+            # Calculate list index before appending
+            list_index = len(self.transaction_list)
+
+            # Make display string unique by appending hidden list index using null character
+            display_str = f"{merchant} | {date_str} | ${amount:,.2f} | {category} | {recurrence}\x00{list_index}"
+            self.transaction_list.append(display_str)
+
+            font = self.text_renderer.get_font(ViewConstants.FONT_TYPE.value, 14)
+            width_temp = calculate_text_width(display_str, 14, font)
+            width = max(width, width_temp)
+
+            # Store both display string and database ID keyed by list index
+            self.transaction_data[list_index] = {
+                'display': display_str,
+                'db_id': transaction_id
+            }
+
+        self.max_width = width
+        # Get categories and merchants from expense transactions
+        if not transactions.empty:
+            self.get_categories(transactions[DBColumnNames.CATEGORY_PRIMARY.value].unique().tolist())
+            self.get_items(self.transaction_list, sort_alphabetically=False, include_other=False)
+
+    def draw(self):
+        """Draw the planned transaction management view."""
+        self.start_y = TransactionFormBaseConstants.START_Y.value
+
+        font = self.text_renderer.get_font(ViewConstants.FONT_TYPE.value, TransactionFormBaseConstants.TITLE_SIZE.value)
+        title_width = calculate_text_width(TransactionFormBaseConstants.TITLE_TEXT.value, TransactionFormBaseConstants.TITLE_SIZE.value, font)
+
+        title_x = ViewConstants.CARD_X.value/2 + title_width/2
+
+        self.draw_title(
+            TransactionFormBaseConstants.TITLE_TEXT.value,
+            TransactionFormBaseConstants.TITLE_SIZE.value,
+            title_x,
+            TransactionFormBaseConstants.TEXT_PRIMARY.value,
+            TransactionFormBaseConstants.TITLE_BOTTOM_MARGIN.value
+        )
+        self.draw_recategorize_section()
+        self.draw_delete_button()
+        self.draw_edit_button()
+        self.draw_add_button()
+
     def handle_delete(self):
         """Handle delete button click - must be implemented in subclass."""
         # Custom logging logic: Delete button clicked
@@ -219,3 +314,65 @@ class TransactionFormBase(DataTableView):
         """Handle add button click - must be implemented in subclass."""
         # Custom logging logic: Add button clicked
         pass
+
+    def handle_click(self, x: float, y: float) -> str:
+        """Handle mouse clicks."""
+        # First let parent handle CategoryEditor interactions
+        result = super().handle_click(x, y)
+        if result:
+            return result
+
+        # Check delete button
+        if self.delete_btn_bounds:
+            btn_x, btn_y, btn_width, btn_height = self.delete_btn_bounds
+            if (btn_x <= x <= btn_x + btn_width and
+                btn_y <= y <= btn_y + btn_height):
+                self.handle_delete()
+                return None
+
+        # Check edit button
+        if self.edit_btn_bounds:
+            btn_x, btn_y, btn_width, btn_height = self.edit_btn_bounds
+            if (btn_x <= x <= btn_x + btn_width and
+                btn_y <= y <= btn_y + btn_height):
+                self.handle_edit()
+                return None
+
+        # Check add button
+        if self.add_btn_bounds:
+            btn_x, btn_y, btn_width, btn_height = self.add_btn_bounds
+            if (btn_x <= x <= btn_x + btn_width and
+                btn_y <= y <= btn_y + btn_height):
+                return self.handle_add()
+
+
+    def handle_delete(self):
+        """Delete selected planned transactions."""
+        # Custom logging logic: Deleting planned transactions
+        selected_indices = self.item_list.selected_ids
+
+        if not selected_indices:
+            return
+
+        selected_values = self.item_list.get_selected_values()
+
+        for index in selected_indices:
+            if index in self.transaction_data:
+                expected_display = self.transaction_data[index]['display']
+                if expected_display in selected_values:
+                    db_id = self.transaction_data[index]['db_id']
+                    self.repository.delete(db_id)
+
+        self.load_data()
+        self.item_list.selected_values.clear()
+        self.item_list.selected_ids.clear()
+
+    def handle_edit(self):
+        """Edit selected planned transaction."""
+        # Custom logging logic: Editing planned transaction
+        pass
+
+    def handle_add(self):
+        """Navigate to bulk transaction entry view."""
+        # Custom logging logic: Opening bulk transaction entry
+        return "BULK_TRANSACTION_ENTRY"

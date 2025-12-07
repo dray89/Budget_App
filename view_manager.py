@@ -6,7 +6,7 @@ from dashboard import Dashboard
 from income_category_editor import IncomeCategoryEditor
 from expense_category_editor import ExpenseCategoryEditor
 from transfer_category_editor import TransferCategoryEditor
-from add_planned_transaction import AddPlannedTransaction
+from transaction_form_base import TransactionFormBase
 from plaid_view import PlaidView
 from mock_data_source import MockDataSource
 from time_series import TimeSeries
@@ -20,7 +20,7 @@ class Views(Enum):
     TRANSFERS = TransferCategoryEditor
     INCOME_TRANSACTION_EDITOR = IncomeCategoryEditor
     EXPENSES_TRANSACTION_EDITOR = ExpenseCategoryEditor
-    ADD_PLANNED_TRANSACTION = AddPlannedTransaction
+    ADD_PLANNED_TRANSACTION = TransactionFormBase
     PLAID = PlaidView
     EULA = Eula
     TIME_SERIES = TimeSeries

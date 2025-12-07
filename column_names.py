@@ -57,6 +57,10 @@ class DBColumnNames(Enum):
     CATEGORY_DETAILED = "category_detailed"
     CATEGORY_CONFIDENCE_LEVEL = "category_confidence_level"
 
+    # Recurring transactions
+    RECURRENCE = "recurrence"
+    END_DATE = "end_date"
+
     # Additional
     PAYMENT_CHANNEL = "payment_channel"
     TRANSACTION_CODE = "transaction_code"

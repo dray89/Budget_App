@@ -193,12 +193,12 @@ class BulkTransactionEntry:
     def headers(self):
         table_width = self.table_width
         return [
-            ("Date", table_width * BulkTransactionEntryConstants.COL_DATE_PERCENT.value, TextBox),
-            ("Merchant", table_width * BulkTransactionEntryConstants.COL_MERCHANT_PERCENT.value, TextBox),
-            ("Amount", table_width * BulkTransactionEntryConstants.COL_AMOUNT_PERCENT.value, TextBox),
-            ("Category", table_width * BulkTransactionEntryConstants.COL_CATEGORY_PERCENT.value, None, Dropdown),
-            ("Recurrence", table_width * BulkTransactionEntryConstants.COL_RECURRENCE_PERCENT.value, self.recurrence_options, Dropdown),
-            ("End Date", table_width * BulkTransactionEntryConstants.COL_END_DATE_PERCENT.value, TextBox),
+            (DBColumnNames.DATE.value, table_width * BulkTransactionEntryConstants.COL_DATE_PERCENT.value, TextBox),
+            (DBColumnNames.MERCHANT_NAME.value, table_width * BulkTransactionEntryConstants.COL_MERCHANT_PERCENT.value, TextBox),
+            (DBColumnNames.AMOUNT.value, table_width * BulkTransactionEntryConstants.COL_AMOUNT_PERCENT.value, TextBox),
+            (DBColumnNames.CATEGORY_PRIMARY.value, table_width * BulkTransactionEntryConstants.COL_CATEGORY_PERCENT.value, self.categories, Dropdown),
+            (DBColumnNames.RECURRENCE.value, table_width * BulkTransactionEntryConstants.COL_RECURRENCE_PERCENT.value, self.recurrence_options, Dropdown),
+            (DBColumnNames.END_DATE.value, table_width * BulkTransactionEntryConstants.COL_END_DATE_PERCENT.value, TextBox),
             ("", table_width * BulkTransactionEntryConstants.COL_REMOVE_PERCENT.value, self.draw_remove_button)
         ]
 
@@ -392,10 +392,8 @@ class BulkTransactionEntry:
                 if not value:
                     continue
 
-            try:
-                amount = float(amount_str)
 
-                self.repository.create(
+            self.repository.create(
                     merchant_name=merchant,
                     amount=amount,
                     category_primary=category,

@@ -127,12 +127,12 @@ class BulkTransactionEntry:
         end_date_width = table_width * BulkTransactionEntryConstants.COL_END_DATE_PERCENT.value
 
         row_data = {
-            'date_textbox': TextBox(base_x, 0, date_width - 20, placeholder="YYYY-MM-DD", height=input_height),
-            'merchant_textbox': TextBox(base_x, 0, merchant_width - 20, placeholder="Merchant", height=input_height),
-            'amount_textbox': TextBox(base_x, 0, amount_width - 20, placeholder="0.00", height=input_height),
-            'category_dropdown': Dropdown(base_x, 0, category_width - 20, self.categories, 0, height=input_height),
-            'recurrence_dropdown': Dropdown(base_x, 0, recurrence_width - 20, self.recurrence_options, 0, height=input_height),
-            'end_date_textbox': TextBox(base_x, 0, end_date_width - 20, placeholder="End Date", height=input_height)
+            'date_textbox': TextBox(base_x, 0, date_width, placeholder="YYYY-MM-DD", height=input_height),
+            'merchant_textbox': TextBox(base_x, 0, merchant_width, placeholder="Merchant", height=input_height),
+            'amount_textbox': TextBox(base_x, 0, amount_width, placeholder="0.00", height=input_height),
+            'category_dropdown': Dropdown(base_x, 0, category_width, self.categories, 0, height=input_height),
+            'recurrence_dropdown': Dropdown(base_x, 0, recurrence_width, self.recurrence_options, 0, height=input_height),
+            'end_date_textbox': TextBox(base_x, 0, end_date_width, placeholder="End Date", height=input_height)
         }
 
         self.transaction_rows.append(row_data)

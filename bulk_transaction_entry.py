@@ -137,14 +137,15 @@ class BulkTransactionEntry:
         merchant_text_size = calculate_text_size_for_width("Merchant Name", merchant_width - padding, font_type)
         amount_text_size = calculate_text_size_for_width("0000.00", amount_width - padding, font_type)
         end_date_text_size = calculate_text_size_for_width("End Date", end_date_width - padding, font_type)
+        text_size = min([date_text_size, merchant_text_size, amount_text_size, end_date_text_size])
 
         row_data = {
-            'date_textbox': TextBox(base_x, 0, date_width, placeholder="YYYY-MM-DD", height=input_height, text_size=date_text_size),
-            'merchant_textbox': TextBox(base_x, 0, merchant_width, placeholder="Merchant", height=input_height, text_size=merchant_text_size),
-            'amount_textbox': TextBox(base_x, 0, amount_width, placeholder="0.00", height=input_height, text_size=amount_text_size),
-            'category_dropdown': Dropdown(base_x, 0, category_width, self.categories, 0, height=input_height),
-            'recurrence_dropdown': Dropdown(base_x, 0, recurrence_width, self.recurrence_options, 0, height=input_height),
-            'end_date_textbox': TextBox(base_x, 0, end_date_width, placeholder="End Date", height=input_height, text_size=end_date_text_size)
+            'date_textbox': TextBox(base_x, 0, date_width, placeholder="YYYY-MM-DD", height=input_height, text_size=text_size),
+            'merchant_textbox': TextBox(base_x, 0, merchant_width, placeholder="Merchant", height=input_height, text_size=text_size),
+            'amount_textbox': TextBox(base_x, 0, amount_width, placeholder="0.00", height=input_height, text_size=text_size),
+            'category_dropdown': Dropdown(base_x, 0, category_width, self.categories, 0, height=input_height, text_size = text_size),
+            'recurrence_dropdown': Dropdown(base_x, 0, recurrence_width, self.recurrence_options, 0, height=input_height, text_size = text_size),
+            'end_date_textbox': TextBox(base_x, 0, end_date_width, placeholder="End Date", height=input_height, text_size= text_size)
         }
 
         self.transaction_rows.append(row_data)

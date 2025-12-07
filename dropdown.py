@@ -25,7 +25,7 @@ class DropdownConstants(Enum):
 class Dropdown:
     """Dropdown menu component."""
 
-    def __init__(self, x, y, width, options, selected_index=0, height=None):
+    def __init__(self, x, y, width, options, selected_index=0, height=None, text_size=None):
         """Initialize dropdown.
 
         Args:
@@ -35,6 +35,7 @@ class Dropdown:
             options: List of option strings
             selected_index: Initially selected option index
             height: Optional custom height (defaults to DROPDOWN_HEIGHT constant)
+            text_size: Optional custom text size (defaults to TEXT_SIZE constant)
         """
         self.x = x
         self.y = y
@@ -45,6 +46,7 @@ class Dropdown:
         self.hover_index = -1
         self.text_renderer = TextRenderer()
         self.height = height if height is not None else DropdownConstants.DROPDOWN_HEIGHT.value
+        self.text_size = text_size if text_size is not None else DropdownConstants.TEXT_SIZE.value
 
     def draw(self):
         """Draw the dropdown."""
@@ -70,7 +72,7 @@ class Dropdown:
         # Draw selected text
         if self.selected_index < len(self.options):
             selected_text = self.options[self.selected_index]
-            self.text_renderer.get_font(ViewConstants.FONT_TYPE.value, DropdownConstants.TEXT_SIZE.value)
+            self.text_renderer.get_font(ViewConstants.FONT_TYPE.value, self.text_size)
             self.text_renderer.draw_text_over_image(
                 selected_text,
                 self.x + DropdownConstants.DROPDOWN_PADDING.value,
@@ -131,7 +133,7 @@ class Dropdown:
                 )
 
             # Draw option text
-            self.text_renderer.get_font(ViewConstants.FONT_TYPE.value, DropdownConstants.TEXT_SIZE.value)
+            self.text_renderer.get_font(ViewConstants.FONT_TYPE.value, self.text_size)
             self.text_renderer.draw_text_over_image(
                 option,
                 self.x + DropdownConstants.DROPDOWN_PADDING.value,

@@ -35,6 +35,27 @@ class AddPlannedTransactionConstants(Enum):
     SUBMIT_BTN_SHADOW_COLOR = (49, 126, 241, 255)
     SUBMIT_BTN_MARGIN_TOP = 30
 
+    # Edit button
+    EDIT_BTN_WIDTH = 100
+    EDIT_BTN_HEIGHT = 40
+    EDIT_BTN_TEXT = "Edit"
+    EDIT_BTN_TEXT_SIZE = 16
+    EDIT_BTN_TEXT_THICKNESS = 1
+    EDIT_BTN_TEXT_COLOR = (255, 255, 255, 255)
+    EDIT_BTN_SHADOW_COLOR = (251, 146, 60, 255)
+
+    # Add button
+    ADD_BTN_WIDTH = 100
+    ADD_BTN_HEIGHT = 40
+    ADD_BTN_TEXT = "Add"
+    ADD_BTN_TEXT_SIZE = 16
+    ADD_BTN_TEXT_THICKNESS = 1
+    ADD_BTN_TEXT_COLOR = (255, 255, 255, 255)
+    ADD_BTN_SHADOW_COLOR = (34, 197, 94, 255)
+
+    # Button spacing
+    BTN_GAP = 15
+
 
 class AddPlannedTransaction(TransactionFormBase):
     """Add Planned Transaction view for adding income, expenses, transfers, and refunds."""
@@ -69,7 +90,7 @@ class AddPlannedTransaction(TransactionFormBase):
         recurrence_options = [r.value.title() for r in Recurrence]
 
         # Form fields
-        field_x = ViewConstants.CARD_X.value + TransactionFormBaseConstants.START_X_OFFSET.value
+        field_x = ViewConstants.CARD_X.value + TransactionFormBaseConstants.START_X_OFFSET.value 
         self.type_dropdown = Dropdown(field_x, 0, AddPlannedTransactionConstants.FIELD_WIDTH.value, transaction_types, 0)
         self.merchant_textbox = TextBox(field_x, 0, AddPlannedTransactionConstants.FIELD_WIDTH.value, placeholder="Merchant/Description")
         self.amount_textbox = TextBox(field_x, 0, AddPlannedTransactionConstants.FIELD_WIDTH.value, placeholder="0.00")
@@ -85,8 +106,12 @@ class AddPlannedTransaction(TransactionFormBase):
         # Submit button bounds
         self.submit_btn_bounds = None
 
+        # Edit and Add button bounds
+        self.edit_btn_bounds = None
+        self.add_btn_bounds = None
+
         # Database repository
-        
+
         self.show_merchants = False
         self.title = "Planned Transactions"
         
@@ -148,9 +173,67 @@ class AddPlannedTransaction(TransactionFormBase):
 
 
 
+    def draw_edit_button(self):
+        """Draw edit button next to delete."""
+        btn_x = ViewConstants.CARD_X.value + TransactionFormBaseConstants.START_X_OFFSET.value + TransactionFormBaseConstants.DELETE_BTN_WIDTH.value + AddPlannedTransactionConstants.BTN_GAP.value
+        btn_y = self.start_y
+
+        font = self.text_renderer.get_font(ViewConstants.FONT_TYPE.value, AddPlannedTransactionConstants.EDIT_BTN_TEXT_SIZE.value)
+        text_width = calculate_text_width(AddPlannedTransactionConstants.EDIT_BTN_TEXT.value, AddPlannedTransactionConstants.EDIT_BTN_TEXT_SIZE.value, font)
+        text_x = AddPlannedTransactionConstants.EDIT_BTN_WIDTH.value / 2 - text_width / 2
+
+        draw_button_cutout(
+            self.text_renderer,
+            self.background.texture_id,
+            btn_x,
+            btn_y,
+            AddPlannedTransactionConstants.EDIT_BTN_WIDTH.value,
+            AddPlannedTransactionConstants.EDIT_BTN_HEIGHT.value,
+            AddPlannedTransactionConstants.EDIT_BTN_TEXT.value,
+            text_width,
+            font,
+            text_x,
+            (AddPlannedTransactionConstants.EDIT_BTN_HEIGHT.value - AddPlannedTransactionConstants.EDIT_BTN_TEXT_SIZE.value) // 2,
+            AddPlannedTransactionConstants.EDIT_BTN_TEXT_SIZE.value,
+            AddPlannedTransactionConstants.EDIT_BTN_TEXT_THICKNESS.value,
+            AddPlannedTransactionConstants.EDIT_BTN_TEXT_COLOR.value,
+            AddPlannedTransactionConstants.EDIT_BTN_SHADOW_COLOR.value
+        )
+
+        self.edit_btn_bounds = (btn_x, btn_y, AddPlannedTransactionConstants.EDIT_BTN_WIDTH.value, AddPlannedTransactionConstants.EDIT_BTN_HEIGHT.value)
+
+    def draw_add_button(self):
+        """Draw add button next to edit."""
+        btn_x = ViewConstants.CARD_X.value + TransactionFormBaseConstants.START_X_OFFSET.value + TransactionFormBaseConstants.DELETE_BTN_WIDTH.value + AddPlannedTransactionConstants.BTN_GAP.value + AddPlannedTransactionConstants.EDIT_BTN_WIDTH.value + AddPlannedTransactionConstants.BTN_GAP.value
+        btn_y = self.start_y
+
+        font = self.text_renderer.get_font(ViewConstants.FONT_TYPE.value, AddPlannedTransactionConstants.ADD_BTN_TEXT_SIZE.value)
+        text_width = calculate_text_width(AddPlannedTransactionConstants.ADD_BTN_TEXT.value, AddPlannedTransactionConstants.ADD_BTN_TEXT_SIZE.value, font)
+        text_x = AddPlannedTransactionConstants.ADD_BTN_WIDTH.value / 2 - text_width / 2
+
+        draw_button_cutout(
+            self.text_renderer,
+            self.background.texture_id,
+            btn_x,
+            btn_y,
+            AddPlannedTransactionConstants.ADD_BTN_WIDTH.value,
+            AddPlannedTransactionConstants.ADD_BTN_HEIGHT.value,
+            AddPlannedTransactionConstants.ADD_BTN_TEXT.value,
+            text_width,
+            font,
+            text_x,
+            (AddPlannedTransactionConstants.ADD_BTN_HEIGHT.value - AddPlannedTransactionConstants.ADD_BTN_TEXT_SIZE.value) // 2,
+            AddPlannedTransactionConstants.ADD_BTN_TEXT_SIZE.value,
+            AddPlannedTransactionConstants.ADD_BTN_TEXT_THICKNESS.value,
+            AddPlannedTransactionConstants.ADD_BTN_TEXT_COLOR.value,
+            AddPlannedTransactionConstants.ADD_BTN_SHADOW_COLOR.value
+        )
+
+        self.add_btn_bounds = (btn_x, btn_y, AddPlannedTransactionConstants.ADD_BTN_WIDTH.value, AddPlannedTransactionConstants.ADD_BTN_HEIGHT.value)
+
     def draw_form_section(self):
         """Draw form section for adding planned transaction."""
-        x = TransactionFormBaseConstants.START_X_OFFSET.value + self.max_width*1.6
+        x = self.dropdown_x + self.max_width + 25
         self.draw_section_header(
             AddPlannedTransactionConstants.FORM_SECTION_TEXT.value,
             TransactionFormBaseConstants.SECTION_HEADER_SIZE.value,
@@ -270,6 +353,8 @@ class AddPlannedTransaction(TransactionFormBase):
         )
         self.draw_recategorize_section()
         self.draw_delete_button()
+        self.draw_edit_button()
+        self.draw_add_button()
         self.draw_form_section()
 
     def handle_click(self, x: float, y: float) -> str:
@@ -285,6 +370,22 @@ class AddPlannedTransaction(TransactionFormBase):
             if (btn_x <= x <= btn_x + btn_width and
                 btn_y <= y <= btn_y + btn_height):
                 self.handle_delete()
+                return None
+
+        # Check edit button
+        if self.edit_btn_bounds:
+            btn_x, btn_y, btn_width, btn_height = self.edit_btn_bounds
+            if (btn_x <= x <= btn_x + btn_width and
+                btn_y <= y <= btn_y + btn_height):
+                self.handle_edit()
+                return None
+
+        # Check add button
+        if self.add_btn_bounds:
+            btn_x, btn_y, btn_width, btn_height = self.add_btn_bounds
+            if (btn_x <= x <= btn_x + btn_width and
+                btn_y <= y <= btn_y + btn_height):
+                self.handle_add()
                 return None
 
         # Check form submit button
@@ -438,3 +539,13 @@ class AddPlannedTransaction(TransactionFormBase):
         self.load_data()
         self.item_list.selected_values.clear()
         self.item_list.selected_ids.clear()
+
+    def handle_edit(self):
+        """Edit selected planned transaction."""
+        # Custom logging logic: Editing planned transaction
+        pass
+
+    def handle_add(self):
+        """Clear form to add new transaction."""
+        # Custom logging logic: Adding new transaction
+        self._clear_form()

@@ -25,18 +25,10 @@ class BulkTransactionEntryConstants(Enum):
 
     # Table
     TABLE_START_Y_OFFSET = 20
-    ROW_HEIGHT = 45
+    ROW_HEIGHT = 35
     HEADER_HEIGHT = 40
-    COLUMN_PADDING = 10
-
-    # Column widths
-    COL_DATE_WIDTH = 120
-    COL_MERCHANT_WIDTH = 180
-    COL_AMOUNT_WIDTH = 100
-    COL_CATEGORY_WIDTH = 150
-    COL_RECURRENCE_WIDTH = 120
-    COL_END_DATE_WIDTH = 120
-    COL_REMOVE_WIDTH = 50
+    COLUMN_PADDING = 0
+    INPUT_HEIGHT = 30
 
     # Colors
     TEXT_PRIMARY = (45, 55, 72, 255)
@@ -114,14 +106,15 @@ class BulkTransactionEntry:
     def add_empty_row(self):
         """Add an empty transaction row."""
         base_x = ViewConstants.CARD_X.value + BulkTransactionEntryConstants.START_X_OFFSET.value
+        input_height = BulkTransactionEntryConstants.INPUT_HEIGHT.value
 
         row_data = {
-            'date_textbox': TextBox(base_x, 0, BulkTransactionEntryConstants.COL_DATE_WIDTH.value - 20, placeholder="YYYY-MM-DD"),
-            'merchant_textbox': TextBox(base_x, 0, BulkTransactionEntryConstants.COL_MERCHANT_WIDTH.value - 20, placeholder="Merchant"),
-            'amount_textbox': TextBox(base_x, 0, BulkTransactionEntryConstants.COL_AMOUNT_WIDTH.value - 20, placeholder="0.00"),
-            'category_dropdown': Dropdown(base_x, 0, BulkTransactionEntryConstants.COL_CATEGORY_WIDTH.value - 20, self.categories, 0),
-            'recurrence_dropdown': Dropdown(base_x, 0, BulkTransactionEntryConstants.COL_RECURRENCE_WIDTH.value - 20, self.recurrence_options, 0),
-            'end_date_textbox': TextBox(base_x, 0, BulkTransactionEntryConstants.COL_END_DATE_WIDTH.value - 20, placeholder="End Date")
+            'date_textbox': TextBox(base_x, 0, BulkTransactionEntryConstants.COL_DATE_WIDTH.value - 20, placeholder="YYYY-MM-DD", height=input_height),
+            'merchant_textbox': TextBox(base_x, 0, BulkTransactionEntryConstants.COL_MERCHANT_WIDTH.value - 20, placeholder="Merchant", height=input_height),
+            'amount_textbox': TextBox(base_x, 0, BulkTransactionEntryConstants.COL_AMOUNT_WIDTH.value - 20, placeholder="0.00", height=input_height),
+            'category_dropdown': Dropdown(base_x, 0, BulkTransactionEntryConstants.COL_CATEGORY_WIDTH.value - 20, self.categories, 0, height=input_height),
+            'recurrence_dropdown': Dropdown(base_x, 0, BulkTransactionEntryConstants.COL_RECURRENCE_WIDTH.value - 20, self.recurrence_options, 0, height=input_height),
+            'end_date_textbox': TextBox(base_x, 0, BulkTransactionEntryConstants.COL_END_DATE_WIDTH.value - 20, placeholder="End Date", height=input_height)
         }
 
         self.transaction_rows.append(row_data)
@@ -184,9 +177,10 @@ class BulkTransactionEntry:
         """Draw all transaction input rows."""
         base_x = ViewConstants.CARD_X.value + BulkTransactionEntryConstants.START_X_OFFSET.value
         self.remove_btn_bounds = []
+        row_height = BulkTransactionEntryConstants.ROW_HEIGHT.value
 
         for i, row in enumerate(self.transaction_rows):
-            y = self.start_y + (i * BulkTransactionEntryConstants.ROW_HEIGHT.value)
+            y = self.start_y + (i * row_height)
             current_x = base_x
 
             # Date

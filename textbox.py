@@ -25,7 +25,7 @@ class TextBoxConstants(Enum):
 class TextBox:
     """Textbox input component."""
 
-    def __init__(self, x, y, width, placeholder="", initial_value=""):
+    def __init__(self, x, y, width, placeholder="", initial_value="", height=None):
         """Initialize textbox.
 
         Args:
@@ -34,6 +34,7 @@ class TextBox:
             width: Width of textbox
             placeholder: Placeholder text when empty
             initial_value: Initial text value
+            height: Optional custom height (defaults to TEXTBOX_HEIGHT constant)
         """
         self.x = x
         self.y = y
@@ -42,7 +43,7 @@ class TextBox:
         self.value = initial_value
         self.is_focused = False
         self.text_renderer = TextRenderer()
-        self.height = TextBoxConstants.TEXTBOX_HEIGHT.value
+        self.height = height if height is not None else TextBoxConstants.TEXTBOX_HEIGHT.value
 
     def draw(self):
         """Draw the textbox."""
@@ -52,7 +53,7 @@ class TextBox:
             self.x,
             self.y,
             self.width,
-            TextBoxConstants.TEXTBOX_HEIGHT.value,
+            self.height,
             TextBoxConstants.TEXTBOX_BG.value
         )
 
@@ -62,7 +63,7 @@ class TextBox:
             self.x,
             self.y,
             self.width,
-            TextBoxConstants.TEXTBOX_HEIGHT.value,
+            self.height,
             border_color,
             TextBoxConstants.BORDER_WIDTH.value
         )
@@ -102,7 +103,7 @@ class TextBox:
         """
         # Custom logging logic: Handling click on textbox
         if (self.x <= x <= self.x + self.width and
-            self.y <= y <= self.y + TextBoxConstants.TEXTBOX_HEIGHT.value):
+            self.y <= y <= self.y + self.height):
             self.is_focused = True
             return True
         else:

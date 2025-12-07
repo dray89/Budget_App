@@ -25,7 +25,7 @@ class DropdownConstants(Enum):
 class Dropdown:
     """Dropdown menu component."""
 
-    def __init__(self, x, y, width, options, selected_index=0):
+    def __init__(self, x, y, width, options, selected_index=0, height=None):
         """Initialize dropdown.
 
         Args:
@@ -34,6 +34,7 @@ class Dropdown:
             width: Width of dropdown
             options: List of option strings
             selected_index: Initially selected option index
+            height: Optional custom height (defaults to DROPDOWN_HEIGHT constant)
         """
         self.x = x
         self.y = y
@@ -43,7 +44,7 @@ class Dropdown:
         self.is_open = False
         self.hover_index = -1
         self.text_renderer = TextRenderer()
-        self.height = DropdownConstants.DROPDOWN_HEIGHT.value
+        self.height = height if height is not None else DropdownConstants.DROPDOWN_HEIGHT.value
 
     def draw(self):
         """Draw the dropdown."""
@@ -52,7 +53,7 @@ class Dropdown:
             self.x,
             self.y,
             self.width,
-            DropdownConstants.DROPDOWN_HEIGHT.value,
+            self.height,
             DropdownConstants.DROPDOWN_BG.value
         )
 
@@ -61,7 +62,7 @@ class Dropdown:
             self.x,
             self.y,
             self.width,
-            DropdownConstants.DROPDOWN_HEIGHT.value,
+            self.height,
             DropdownConstants.DROPDOWN_BORDER.value,
             DropdownConstants.BORDER_WIDTH.value
         )
@@ -97,7 +98,7 @@ class Dropdown:
 
     def _draw_dropdown_list(self):
         """Draw the expanded dropdown list."""
-        list_y = self.y + DropdownConstants.DROPDOWN_HEIGHT.value
+        list_y = self.y + self.height
 
         # Calculate visible items
         visible_items = min(len(self.options), DropdownConstants.DROPDOWN_MAX_VISIBLE_ITEMS.value)
@@ -152,13 +153,13 @@ class Dropdown:
         """
         # Check if clicking main dropdown box
         if (self.x <= x <= self.x + self.width and
-            self.y <= y <= self.y + DropdownConstants.DROPDOWN_HEIGHT.value):
+            self.y <= y <= self.y + self.height):
             self.is_open = not self.is_open
             return False
 
         # Check if clicking dropdown list items
         if self.is_open:
-            list_y = self.y + DropdownConstants.DROPDOWN_HEIGHT.value
+            list_y = self.y + self.height
             visible_items = min(len(self.options), DropdownConstants.DROPDOWN_MAX_VISIBLE_ITEMS.value)
             list_height = visible_items * DropdownConstants.DROPDOWN_ITEM_HEIGHT.value
 

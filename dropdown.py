@@ -215,3 +215,11 @@ class Dropdown:
         if 0 <= self.selected_index < len(self.options):
             return self.options[self.selected_index]
         return None
+
+    def get_value(self):
+        """Get the currently selected option value.
+
+        Returns:
+            Selected option string
+        """
+        return self.get_selected_value()

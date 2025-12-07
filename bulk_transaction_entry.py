@@ -73,7 +73,7 @@ class BulkTransactionEntryConstants(Enum):
     REMOVE_BTN_SHADOW_COLOR = (220, 38, 38, 255)
 
     BOTTOM_PADDING = 50
-    PADDING = 5
+    PADDING = 10
 
 class BulkTransactionEntry:
     """Spreadsheet-style bulk transaction entry view."""
@@ -100,13 +100,21 @@ class BulkTransactionEntry:
         self.recurrence_options = [r.value.title() for r in Recurrence]
 
         # Transaction rows data structure
-        self.transaction_rows = []
+        self.num_rows = 1
         self.add_empty_row()
         
         # Button bounds
         self.add_row_btn_bounds = None
         self.save_btn_bounds = None
         self.remove_btn_bounds = []
+
+    
+    @property
+    def transaction_rows(self):
+        transaction_rows = []
+        for each in range(0, self.num_rows):
+            transaction_rows.append(self.row)
+        return transaction_rows
 
     @property 
     def table_width(self):
@@ -120,35 +128,43 @@ class BulkTransactionEntry:
 
     def add_empty_row(self):
         """Add an empty transaction row."""
+        self.num_rows += 1
+        
+    @property
+    def text_size(self):
+        sizes = []
+        for header in self.headers:
+            sizes.append(calculate_text_size_for_width(header[0], header[1], ViewConstants.FONT_TYPE.value))
+        return min(sizes)
 
+    @property
+    def column_widths(self):
+        widths = {}
+        for each in self.headers:
+            widths[each[0]] = each[1]
+        return widths
+
+    @property
+    def row(self):
         input_height = BulkTransactionEntryConstants.INPUT_HEIGHT.value
-        base_x = self.base_x
-        table_width = self.table_width
-        date_width = table_width * BulkTransactionEntryConstants.COL_DATE_PERCENT.value
-        merchant_width = table_width * BulkTransactionEntryConstants.COL_MERCHANT_PERCENT.value
-        amount_width = table_width * BulkTransactionEntryConstants.COL_AMOUNT_PERCENT.value
-        category_width = table_width * BulkTransactionEntryConstants.COL_CATEGORY_PERCENT.value
-        recurrence_width = table_width * BulkTransactionEntryConstants.COL_RECURRENCE_PERCENT.value
-        end_date_width = table_width * BulkTransactionEntryConstants.COL_END_DATE_PERCENT.value
+        textbox = {}
+        y = self.start_y
+        current_x = self.base_x
+        
+        for header in self.headers:
+            if header[-1] == Dropdown:
+                textbox[header[0]] = Dropdown(current_x, 0, header[1], header[2], 0, height=input_height, text_size=self.text_size)
+            elif header[-1] == TextBox:
+                textbox[header[0]] = header[-1](current_x, 0, header[1], placeholder=header[0], height=input_height, text_size=self.text_size)
+            else:
+                textbox[header[0]] = header[-1](current_x, y)
 
-        font_type = ViewConstants.FONT_TYPE.value
-        padding = BulkTransactionEntryConstants.PADDING.value
-        date_text_size = calculate_text_size_for_width("YYYY-MM-DD", date_width - padding, font_type)
-        merchant_text_size = calculate_text_size_for_width("Merchant Name", merchant_width - padding, font_type)
-        amount_text_size = calculate_text_size_for_width("0000.00", amount_width - padding, font_type)
-        end_date_text_size = calculate_text_size_for_width("End Date", end_date_width - padding, font_type)
-        text_size = min([date_text_size, merchant_text_size, amount_text_size, end_date_text_size])
+            current_x += BulkTransactionEntryConstants.COLUMN_PADDING.value + header[1]
 
-        row_data = {
-            'date_textbox': TextBox(base_x, 0, date_width, placeholder="YYYY-MM-DD", height=input_height, text_size=text_size),
-            'merchant_textbox': TextBox(base_x, 0, merchant_width, placeholder="Merchant", height=input_height, text_size=text_size),
-            'amount_textbox': TextBox(base_x, 0, amount_width, placeholder="0.00", height=input_height, text_size=text_size),
-            'category_dropdown': Dropdown(base_x, 0, category_width, self.categories, 0, height=input_height, text_size = text_size),
-            'recurrence_dropdown': Dropdown(base_x, 0, recurrence_width, self.recurrence_options, 0, height=input_height, text_size = text_size),
-            'end_date_textbox': TextBox(base_x, 0, end_date_width, placeholder="End Date", height=input_height, text_size= text_size)
-        }
+            textbox[header[0]].y = y + 5
 
-        self.transaction_rows.append(row_data)
+
+        return textbox
 
     def remove_row(self, index):
         """Remove a transaction row by index."""
@@ -173,27 +189,32 @@ class BulkTransactionEntry:
 
         self.start_y += BulkTransactionEntryConstants.TITLE_SIZE.value + BulkTransactionEntryConstants.TITLE_BOTTOM_MARGIN.value
 
+    @property
+    def headers(self):
+        table_width = self.table_width
+        return [
+            ("Date", table_width * BulkTransactionEntryConstants.COL_DATE_PERCENT.value, TextBox),
+            ("Merchant", table_width * BulkTransactionEntryConstants.COL_MERCHANT_PERCENT.value, TextBox),
+            ("Amount", table_width * BulkTransactionEntryConstants.COL_AMOUNT_PERCENT.value, TextBox),
+            ("Category", table_width * BulkTransactionEntryConstants.COL_CATEGORY_PERCENT.value, None, Dropdown),
+            ("Recurrence", table_width * BulkTransactionEntryConstants.COL_RECURRENCE_PERCENT.value, self.recurrence_options, Dropdown),
+            ("End Date", table_width * BulkTransactionEntryConstants.COL_END_DATE_PERCENT.value, TextBox),
+            ("", table_width * BulkTransactionEntryConstants.COL_REMOVE_PERCENT.value, self.draw_remove_button)
+        ]
+
     def draw_table_header(self):
         """Draw the table header row."""
         base_x = self.base_x
         y = self.start_y
 
         table_width = self.table_width
-
-        headers = [
-            ("Date", table_width * BulkTransactionEntryConstants.COL_DATE_PERCENT.value),
-            ("Merchant", table_width * BulkTransactionEntryConstants.COL_MERCHANT_PERCENT.value),
-            ("Amount", table_width * BulkTransactionEntryConstants.COL_AMOUNT_PERCENT.value),
-            ("Category", table_width * BulkTransactionEntryConstants.COL_CATEGORY_PERCENT.value),
-            ("Recurrence", table_width * BulkTransactionEntryConstants.COL_RECURRENCE_PERCENT.value),
-            ("End Date", table_width * BulkTransactionEntryConstants.COL_END_DATE_PERCENT.value),
-            ("", table_width * BulkTransactionEntryConstants.COL_REMOVE_PERCENT.value)
-        ]
-
-        current_x = base_x
+        headers = self.headers
+        current_x = self.base_x
         self.text_renderer.get_font(ViewConstants.FONT_TYPE.value, 14)
 
-        for header_text, width in headers:
+        for header in headers:
+            header_text = header[0]
+            width = header[1]
             self.text_renderer.draw_text_over_image(
                 header_text,
                 current_x + BulkTransactionEntryConstants.COLUMN_PADDING.value,
@@ -202,9 +223,42 @@ class BulkTransactionEntry:
                 ViewConstants.WINDOW_HEIGHT.value,
                 BulkTransactionEntryConstants.TEXT_PRIMARY.value
             )
-            current_x += width
+            self.base_x += width
 
         self.start_y += BulkTransactionEntryConstants.HEADER_HEIGHT.value
+
+
+    def draw_remove_button(self, x , y):
+        # Remove button
+
+        remove_x = x + BulkTransactionEntryConstants.COLUMN_PADDING.value
+        remove_y = y + 7
+
+        font = self.text_renderer.get_font(ViewConstants.FONT_TYPE.value, BulkTransactionEntryConstants.REMOVE_BTN_TEXT_SIZE.value)
+        text_width = calculate_text_width(BulkTransactionEntryConstants.REMOVE_BTN_TEXT.value, BulkTransactionEntryConstants.REMOVE_BTN_TEXT_SIZE.value, font)
+        text_x = BulkTransactionEntryConstants.REMOVE_BTN_WIDTH.value / 2 - text_width / 2
+
+        draw_button_cutout(
+            self.text_renderer,
+            self.background.texture_id,
+            remove_x,
+            remove_y,
+            BulkTransactionEntryConstants.REMOVE_BTN_WIDTH.value,
+            BulkTransactionEntryConstants.REMOVE_BTN_HEIGHT.value,
+            BulkTransactionEntryConstants.REMOVE_BTN_TEXT.value,
+            text_width,
+            font,
+            text_x,
+            (BulkTransactionEntryConstants.REMOVE_BTN_HEIGHT.value - BulkTransactionEntryConstants.REMOVE_BTN_TEXT_SIZE.value) // 2,
+            BulkTransactionEntryConstants.REMOVE_BTN_TEXT_SIZE.value,
+            1,
+            BulkTransactionEntryConstants.REMOVE_BTN_TEXT_COLOR.value,
+            BulkTransactionEntryConstants.REMOVE_BTN_SHADOW_COLOR.value
+        )
+
+        self.remove_btn_bounds.append((remove_x, remove_y, BulkTransactionEntryConstants.REMOVE_BTN_WIDTH.value, BulkTransactionEntryConstants.REMOVE_BTN_HEIGHT.value))
+
+        self.start_y += len(self.transaction_rows) * BulkTransactionEntryConstants.ROW_HEIGHT.value
 
     def draw_table_rows(self):
         """Draw all transaction input rows."""
@@ -213,89 +267,18 @@ class BulkTransactionEntry:
         row_height = BulkTransactionEntryConstants.ROW_HEIGHT.value
 
         table_width = self.table_width
-        date_width = table_width * BulkTransactionEntryConstants.COL_DATE_PERCENT.value
-        merchant_width = table_width * BulkTransactionEntryConstants.COL_MERCHANT_PERCENT.value
-        amount_width = table_width * BulkTransactionEntryConstants.COL_AMOUNT_PERCENT.value
-        category_width = table_width * BulkTransactionEntryConstants.COL_CATEGORY_PERCENT.value
-        recurrence_width = table_width * BulkTransactionEntryConstants.COL_RECURRENCE_PERCENT.value
-        end_date_width = table_width * BulkTransactionEntryConstants.COL_END_DATE_PERCENT.value
-
-        for i, row in enumerate(self.transaction_rows):
-            y = self.start_y + (i * row_height)
-            current_x = base_x
-
-            # Date
-            row['date_textbox'].x = current_x + BulkTransactionEntryConstants.COLUMN_PADDING.value
-            row['date_textbox'].y = y + 5
-            row['date_textbox'].draw()
-            current_x += date_width
-
-            # Merchant
-            row['merchant_textbox'].x = current_x + BulkTransactionEntryConstants.COLUMN_PADDING.value
-            row['merchant_textbox'].y = y + 5
-            row['merchant_textbox'].draw()
-            current_x += merchant_width
-
-            # Amount
-            row['amount_textbox'].x = current_x + BulkTransactionEntryConstants.COLUMN_PADDING.value
-            row['amount_textbox'].y = y + 5
-            row['amount_textbox'].draw()
-            current_x += amount_width
-
-            # Category dropdown
-            row['category_dropdown'].x = current_x + BulkTransactionEntryConstants.COLUMN_PADDING.value
-            row['category_dropdown'].y = y + 5
-            row['category_dropdown'].draw()
-            current_x += category_width
-
-            # Recurrence dropdown
-            row['recurrence_dropdown'].x = current_x + BulkTransactionEntryConstants.COLUMN_PADDING.value
-            row['recurrence_dropdown'].y = y + 5
-            row['recurrence_dropdown'].draw()
-            current_x += recurrence_width
-
-            # End Date
-            row['end_date_textbox'].x = current_x + BulkTransactionEntryConstants.COLUMN_PADDING.value
-            row['end_date_textbox'].y = y + 5
-            row['end_date_textbox'].draw()
-            current_x += end_date_width
-
-            # Remove button
-            remove_x = current_x + BulkTransactionEntryConstants.COLUMN_PADDING.value
-            remove_y = y + 7
-
-            font = self.text_renderer.get_font(ViewConstants.FONT_TYPE.value, BulkTransactionEntryConstants.REMOVE_BTN_TEXT_SIZE.value)
-            text_width = calculate_text_width(BulkTransactionEntryConstants.REMOVE_BTN_TEXT.value, BulkTransactionEntryConstants.REMOVE_BTN_TEXT_SIZE.value, font)
-            text_x = BulkTransactionEntryConstants.REMOVE_BTN_WIDTH.value / 2 - text_width / 2
-
-            draw_button_cutout(
-                self.text_renderer,
-                self.background.texture_id,
-                remove_x,
-                remove_y,
-                BulkTransactionEntryConstants.REMOVE_BTN_WIDTH.value,
-                BulkTransactionEntryConstants.REMOVE_BTN_HEIGHT.value,
-                BulkTransactionEntryConstants.REMOVE_BTN_TEXT.value,
-                text_width,
-                font,
-                text_x,
-                (BulkTransactionEntryConstants.REMOVE_BTN_HEIGHT.value - BulkTransactionEntryConstants.REMOVE_BTN_TEXT_SIZE.value) // 2,
-                BulkTransactionEntryConstants.REMOVE_BTN_TEXT_SIZE.value,
-                1,
-                BulkTransactionEntryConstants.REMOVE_BTN_TEXT_COLOR.value,
-                BulkTransactionEntryConstants.REMOVE_BTN_SHADOW_COLOR.value
-            )
-
-            self.remove_btn_bounds.append((remove_x, remove_y, BulkTransactionEntryConstants.REMOVE_BTN_WIDTH.value, BulkTransactionEntryConstants.REMOVE_BTN_HEIGHT.value))
-
-        self.start_y += len(self.transaction_rows) * BulkTransactionEntryConstants.ROW_HEIGHT.value
+        widths = self.column_widths
 
         # Draw dropdown lists on top
-        for row in self.transaction_rows:
-            row['category_dropdown'].draw_list()
-            row['recurrence_dropdown'].draw_list()
+        for each in self.headers:
+            if each[-1] == Dropdown:
+                self.transaction_rows[each[0]].draw_list()
 
     def draw_action_buttons(self):
+        self.draw_row_button()
+        self.draw_save_button()
+
+    def draw_row_button(self):
         """Draw Add Row and Save All buttons."""
         self.start_y += BulkTransactionEntryConstants.ADD_ROW_BTN_MARGIN_TOP.value
         base_x = self.base_x
@@ -328,6 +311,7 @@ class BulkTransactionEntry:
 
         self.add_row_btn_bounds = (add_row_x, add_row_y, BulkTransactionEntryConstants.ADD_ROW_BTN_WIDTH.value, BulkTransactionEntryConstants.ADD_ROW_BTN_HEIGHT.value)
 
+    def draw_save_button(self):
         # Save All button
         save_x = add_row_x + BulkTransactionEntryConstants.ADD_ROW_BTN_WIDTH.value + BulkTransactionEntryConstants.SAVE_BTN_MARGIN_LEFT.value
         save_y = self.start_y
@@ -388,13 +372,9 @@ class BulkTransactionEntry:
                 return None
 
         # Handle textbox and dropdown clicks
-        for row in self.transaction_rows:
-            row['date_textbox'].handle_click(x, y)
-            row['merchant_textbox'].handle_click(x, y)
-            row['amount_textbox'].handle_click(x, y)
-            row['category_dropdown'].handle_click(x, y)
-            row['recurrence_dropdown'].handle_click(x, y)
-            row['end_date_textbox'].handle_click(x, y)
+        for header in self.headers:
+            row = self.transaction_rows[header[0]]
+            row.handle_click(x, y)
 
         return None
 
@@ -402,17 +382,15 @@ class BulkTransactionEntry:
         """Save all transaction rows to database."""
         # Custom logging logic: Saving bulk transactions
 
-        for row in self.transaction_rows:
-            date = row['date_textbox'].get_value()
-            merchant = row['merchant_textbox'].get_value()
-            amount_str = row['amount_textbox'].get_value()
-            category = row['category_dropdown'].get_selected_value()
-            recurrence = row['recurrence_dropdown'].get_selected_value().lower()
-            end_date = row['end_date_textbox'].get_value()
-
-            # Skip empty rows
-            if not merchant or not amount_str or not date:
-                continue
+        for header in self.headers:
+            row = self.transaction_rows[header[0]]
+            values = []
+            for box in row:
+                
+                value = row.get_value()
+ 
+                if not value:
+                    continue
 
             try:
                 amount = float(amount_str)

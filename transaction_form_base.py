@@ -40,6 +40,27 @@ class TransactionFormBaseConstants(Enum):
     DELETE_BTN_SHADOW_COLOR = (220, 38, 38, 255)
     DELETE_BTN_MARGIN_TOP = 20
 
+    # Edit button
+    EDIT_BTN_WIDTH = 100
+    EDIT_BTN_HEIGHT = 40
+    EDIT_BTN_TEXT = "Edit"
+    EDIT_BTN_TEXT_SIZE = 16
+    EDIT_BTN_TEXT_THICKNESS = 1
+    EDIT_BTN_TEXT_COLOR = (255, 255, 255, 255)
+    EDIT_BTN_SHADOW_COLOR = (251, 146, 60, 255)
+
+    # Add button
+    ADD_BTN_WIDTH = 100
+    ADD_BTN_HEIGHT = 40
+    ADD_BTN_TEXT = "Add"
+    ADD_BTN_TEXT_SIZE = 16
+    ADD_BTN_TEXT_THICKNESS = 1
+    ADD_BTN_TEXT_COLOR = (255, 255, 255, 255)
+    ADD_BTN_SHADOW_COLOR = (34, 197, 94, 255)
+
+    # Button spacing
+    BTN_GAP = 15
+
     BOTTOM_PADDING = 50
     START_Y = 40
 
@@ -57,6 +78,8 @@ class TransactionFormBase(DataTableView):
         self.today = datetime.now()
         self.start_y = TransactionFormBaseConstants.START_Y.value
         self.delete_btn_bounds = None
+        self.edit_btn_bounds = None
+        self.add_btn_bounds = None
 
     def get_content_height(self) -> float:
         """Calculate total content height for scrolling.
@@ -124,7 +147,75 @@ class TransactionFormBase(DataTableView):
         self.delete_btn_bounds = (btn_x, btn_y, TransactionFormBaseConstants.DELETE_BTN_WIDTH.value, TransactionFormBaseConstants.DELETE_BTN_HEIGHT.value)
         self.start_y += TransactionFormBaseConstants.DELETE_BTN_HEIGHT.value
 
+    def draw_edit_button(self):
+        """Draw edit button next to delete."""
+        btn_x = ViewConstants.CARD_X.value + TransactionFormBaseConstants.START_X_OFFSET.value + TransactionFormBaseConstants.DELETE_BTN_WIDTH.value + TransactionFormBaseConstants.BTN_GAP.value
+        btn_y = self.start_y - TransactionFormBaseConstants.DELETE_BTN_HEIGHT.value
+
+        font = self.text_renderer.get_font(ViewConstants.FONT_TYPE.value, TransactionFormBaseConstants.EDIT_BTN_TEXT_SIZE.value)
+        text_width = calculate_text_width(TransactionFormBaseConstants.EDIT_BTN_TEXT.value, TransactionFormBaseConstants.EDIT_BTN_TEXT_SIZE.value, font)
+        text_x = TransactionFormBaseConstants.EDIT_BTN_WIDTH.value / 2 - text_width / 2
+
+        draw_button_cutout(
+            self.text_renderer,
+            self.background.texture_id,
+            btn_x,
+            btn_y,
+            TransactionFormBaseConstants.EDIT_BTN_WIDTH.value,
+            TransactionFormBaseConstants.EDIT_BTN_HEIGHT.value,
+            TransactionFormBaseConstants.EDIT_BTN_TEXT.value,
+            text_width,
+            font,
+            text_x,
+            (TransactionFormBaseConstants.EDIT_BTN_HEIGHT.value - TransactionFormBaseConstants.EDIT_BTN_TEXT_SIZE.value) // 2,
+            TransactionFormBaseConstants.EDIT_BTN_TEXT_SIZE.value,
+            TransactionFormBaseConstants.EDIT_BTN_TEXT_THICKNESS.value,
+            TransactionFormBaseConstants.EDIT_BTN_TEXT_COLOR.value,
+            TransactionFormBaseConstants.EDIT_BTN_SHADOW_COLOR.value
+        )
+
+        self.edit_btn_bounds = (btn_x, btn_y, TransactionFormBaseConstants.EDIT_BTN_WIDTH.value, TransactionFormBaseConstants.EDIT_BTN_HEIGHT.value)
+
+    def draw_add_button(self):
+        """Draw add button next to edit."""
+        btn_x = ViewConstants.CARD_X.value + TransactionFormBaseConstants.START_X_OFFSET.value + TransactionFormBaseConstants.DELETE_BTN_WIDTH.value + TransactionFormBaseConstants.BTN_GAP.value + TransactionFormBaseConstants.EDIT_BTN_WIDTH.value + TransactionFormBaseConstants.BTN_GAP.value
+        btn_y = self.start_y - TransactionFormBaseConstants.DELETE_BTN_HEIGHT.value
+
+        font = self.text_renderer.get_font(ViewConstants.FONT_TYPE.value, TransactionFormBaseConstants.ADD_BTN_TEXT_SIZE.value)
+        text_width = calculate_text_width(TransactionFormBaseConstants.ADD_BTN_TEXT.value, TransactionFormBaseConstants.ADD_BTN_TEXT_SIZE.value, font)
+        text_x = TransactionFormBaseConstants.ADD_BTN_WIDTH.value / 2 - text_width / 2
+
+        draw_button_cutout(
+            self.text_renderer,
+            self.background.texture_id,
+            btn_x,
+            btn_y,
+            TransactionFormBaseConstants.ADD_BTN_WIDTH.value,
+            TransactionFormBaseConstants.ADD_BTN_HEIGHT.value,
+            TransactionFormBaseConstants.ADD_BTN_TEXT.value,
+            text_width,
+            font,
+            text_x,
+            (TransactionFormBaseConstants.ADD_BTN_HEIGHT.value - TransactionFormBaseConstants.ADD_BTN_TEXT_SIZE.value) // 2,
+            TransactionFormBaseConstants.ADD_BTN_TEXT_SIZE.value,
+            TransactionFormBaseConstants.ADD_BTN_TEXT_THICKNESS.value,
+            TransactionFormBaseConstants.ADD_BTN_TEXT_COLOR.value,
+            TransactionFormBaseConstants.ADD_BTN_SHADOW_COLOR.value
+        )
+
+        self.add_btn_bounds = (btn_x, btn_y, TransactionFormBaseConstants.ADD_BTN_WIDTH.value, TransactionFormBaseConstants.ADD_BTN_HEIGHT.value)
+
     def handle_delete(self):
         """Handle delete button click - must be implemented in subclass."""
         # Custom logging logic: Delete button clicked
+        pass
+
+    def handle_edit(self):
+        """Handle edit button click - must be implemented in subclass."""
+        # Custom logging logic: Edit button clicked
+        pass
+
+    def handle_add(self):
+        """Handle add button click - must be implemented in subclass."""
+        # Custom logging logic: Add button clicked
         pass

@@ -35,27 +35,6 @@ class AddPlannedTransactionConstants(Enum):
     SUBMIT_BTN_SHADOW_COLOR = (49, 126, 241, 255)
     SUBMIT_BTN_MARGIN_TOP = 30
 
-    # Edit button
-    EDIT_BTN_WIDTH = 100
-    EDIT_BTN_HEIGHT = 40
-    EDIT_BTN_TEXT = "Edit"
-    EDIT_BTN_TEXT_SIZE = 16
-    EDIT_BTN_TEXT_THICKNESS = 1
-    EDIT_BTN_TEXT_COLOR = (255, 255, 255, 255)
-    EDIT_BTN_SHADOW_COLOR = (251, 146, 60, 255)
-
-    # Add button
-    ADD_BTN_WIDTH = 100
-    ADD_BTN_HEIGHT = 40
-    ADD_BTN_TEXT = "Add"
-    ADD_BTN_TEXT_SIZE = 16
-    ADD_BTN_TEXT_THICKNESS = 1
-    ADD_BTN_TEXT_COLOR = (255, 255, 255, 255)
-    ADD_BTN_SHADOW_COLOR = (34, 197, 94, 255)
-
-    # Button spacing
-    BTN_GAP = 15
-
 
 class AddPlannedTransaction(TransactionFormBase):
     """Add Planned Transaction view for adding income, expenses, transfers, and refunds."""
@@ -105,10 +84,6 @@ class AddPlannedTransaction(TransactionFormBase):
 
         # Submit button bounds
         self.submit_btn_bounds = None
-
-        # Edit and Add button bounds
-        self.edit_btn_bounds = None
-        self.add_btn_bounds = None
 
         # Database repository
 
@@ -172,64 +147,6 @@ class AddPlannedTransaction(TransactionFormBase):
             self.get_items(self.transaction_list, sort_alphabetically=False, include_other=False)
 
 
-
-    def draw_edit_button(self):
-        """Draw edit button next to delete."""
-        btn_x = ViewConstants.CARD_X.value + TransactionFormBaseConstants.START_X_OFFSET.value + TransactionFormBaseConstants.DELETE_BTN_WIDTH.value + AddPlannedTransactionConstants.BTN_GAP.value
-        btn_y = self.start_y
-
-        font = self.text_renderer.get_font(ViewConstants.FONT_TYPE.value, AddPlannedTransactionConstants.EDIT_BTN_TEXT_SIZE.value)
-        text_width = calculate_text_width(AddPlannedTransactionConstants.EDIT_BTN_TEXT.value, AddPlannedTransactionConstants.EDIT_BTN_TEXT_SIZE.value, font)
-        text_x = AddPlannedTransactionConstants.EDIT_BTN_WIDTH.value / 2 - text_width / 2
-
-        draw_button_cutout(
-            self.text_renderer,
-            self.background.texture_id,
-            btn_x,
-            btn_y,
-            AddPlannedTransactionConstants.EDIT_BTN_WIDTH.value,
-            AddPlannedTransactionConstants.EDIT_BTN_HEIGHT.value,
-            AddPlannedTransactionConstants.EDIT_BTN_TEXT.value,
-            text_width,
-            font,
-            text_x,
-            (AddPlannedTransactionConstants.EDIT_BTN_HEIGHT.value - AddPlannedTransactionConstants.EDIT_BTN_TEXT_SIZE.value) // 2,
-            AddPlannedTransactionConstants.EDIT_BTN_TEXT_SIZE.value,
-            AddPlannedTransactionConstants.EDIT_BTN_TEXT_THICKNESS.value,
-            AddPlannedTransactionConstants.EDIT_BTN_TEXT_COLOR.value,
-            AddPlannedTransactionConstants.EDIT_BTN_SHADOW_COLOR.value
-        )
-
-        self.edit_btn_bounds = (btn_x, btn_y, AddPlannedTransactionConstants.EDIT_BTN_WIDTH.value, AddPlannedTransactionConstants.EDIT_BTN_HEIGHT.value)
-
-    def draw_add_button(self):
-        """Draw add button next to edit."""
-        btn_x = ViewConstants.CARD_X.value + TransactionFormBaseConstants.START_X_OFFSET.value + TransactionFormBaseConstants.DELETE_BTN_WIDTH.value + AddPlannedTransactionConstants.BTN_GAP.value + AddPlannedTransactionConstants.EDIT_BTN_WIDTH.value + AddPlannedTransactionConstants.BTN_GAP.value
-        btn_y = self.start_y
-
-        font = self.text_renderer.get_font(ViewConstants.FONT_TYPE.value, AddPlannedTransactionConstants.ADD_BTN_TEXT_SIZE.value)
-        text_width = calculate_text_width(AddPlannedTransactionConstants.ADD_BTN_TEXT.value, AddPlannedTransactionConstants.ADD_BTN_TEXT_SIZE.value, font)
-        text_x = AddPlannedTransactionConstants.ADD_BTN_WIDTH.value / 2 - text_width / 2
-
-        draw_button_cutout(
-            self.text_renderer,
-            self.background.texture_id,
-            btn_x,
-            btn_y,
-            AddPlannedTransactionConstants.ADD_BTN_WIDTH.value,
-            AddPlannedTransactionConstants.ADD_BTN_HEIGHT.value,
-            AddPlannedTransactionConstants.ADD_BTN_TEXT.value,
-            text_width,
-            font,
-            text_x,
-            (AddPlannedTransactionConstants.ADD_BTN_HEIGHT.value - AddPlannedTransactionConstants.ADD_BTN_TEXT_SIZE.value) // 2,
-            AddPlannedTransactionConstants.ADD_BTN_TEXT_SIZE.value,
-            AddPlannedTransactionConstants.ADD_BTN_TEXT_THICKNESS.value,
-            AddPlannedTransactionConstants.ADD_BTN_TEXT_COLOR.value,
-            AddPlannedTransactionConstants.ADD_BTN_SHADOW_COLOR.value
-        )
-
-        self.add_btn_bounds = (btn_x, btn_y, AddPlannedTransactionConstants.ADD_BTN_WIDTH.value, AddPlannedTransactionConstants.ADD_BTN_HEIGHT.value)
 
     def draw_form_section(self):
         """Draw form section for adding planned transaction."""
@@ -504,38 +421,20 @@ class AddPlannedTransaction(TransactionFormBase):
     def handle_delete(self):
         """Delete selected planned transactions."""
         # Custom logging logic: Deleting planned transactions
-        print(f"Delete button clicked")
-
-        # Get selected indices from list
         selected_indices = self.item_list.selected_ids
-        print(f"Selected indices: {selected_indices}")
-        print(f"Transaction data keys: {list(self.transaction_data.keys())}")
 
         if not selected_indices:
-            print("No items selected")
             return
 
-        # Get selected display strings for verification
         selected_values = self.item_list.get_selected_values()
-        print(f"Selected values: {selected_values}")
 
-        # Delete each selected transaction using the index to look up database ID
         for index in selected_indices:
-            print(f"Checking index: {index}")
             if index in self.transaction_data:
-                # Verify the display string matches what we expect at this index
                 expected_display = self.transaction_data[index]['display']
-                print(f"Expected display: {expected_display}")
                 if expected_display in selected_values:
                     db_id = self.transaction_data[index]['db_id']
-                    print(f"Deleting transaction with db_id: {db_id}")
                     self.repository.delete(db_id)
-                else:
-                    print(f"Display string mismatch")
-            else:
-                print(f"Index {index} not in transaction_data")
 
-        # Reload data and clear selections
         self.load_data()
         self.item_list.selected_values.clear()
         self.item_list.selected_ids.clear()

@@ -86,10 +86,6 @@ class BulkTransactionEntry:
         self.text_renderer = TextRenderer()
         self.start_y = BulkTransactionEntryConstants.START_Y.value
 
-        # Transaction rows data structure
-        self.transaction_rows = []
-        self.add_empty_row()
-
         # Load categories and recurrence options
         data_source = MockDataSource()
         categories = data_source.transactions[DBColumnNames.CATEGORY_PRIMARY.value].unique().tolist()
@@ -99,6 +95,10 @@ class BulkTransactionEntry:
         self.categories = categories
 
         self.recurrence_options = [r.value.title() for r in Recurrence]
+
+        # Transaction rows data structure
+        self.transaction_rows = []
+        self.add_empty_row()
 
         # Button bounds
         self.add_row_btn_bounds = None

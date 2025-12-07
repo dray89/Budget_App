@@ -29,6 +29,16 @@ class BulkTransactionEntryConstants(Enum):
     HEADER_HEIGHT = 40
     COLUMN_PADDING = 0
     INPUT_HEIGHT = 30
+    TABLE_WIDTH_PERCENT = 0.95
+
+    # Column width percentages (must add up to 1.0)
+    COL_DATE_PERCENT = 0.12
+    COL_MERCHANT_PERCENT = 0.25
+    COL_AMOUNT_PERCENT = 0.12
+    COL_CATEGORY_PERCENT = 0.20
+    COL_RECURRENCE_PERCENT = 0.15
+    COL_END_DATE_PERCENT = 0.12
+    COL_REMOVE_PERCENT = 0.04
 
     # Colors
     TEXT_PRIMARY = (45, 55, 72, 255)
@@ -108,13 +118,21 @@ class BulkTransactionEntry:
         base_x = ViewConstants.CARD_X.value + BulkTransactionEntryConstants.START_X_OFFSET.value
         input_height = BulkTransactionEntryConstants.INPUT_HEIGHT.value
 
+        table_width = ViewConstants.CARD_WIDTH.value * BulkTransactionEntryConstants.TABLE_WIDTH_PERCENT.value
+        date_width = table_width * BulkTransactionEntryConstants.COL_DATE_PERCENT.value
+        merchant_width = table_width * BulkTransactionEntryConstants.COL_MERCHANT_PERCENT.value
+        amount_width = table_width * BulkTransactionEntryConstants.COL_AMOUNT_PERCENT.value
+        category_width = table_width * BulkTransactionEntryConstants.COL_CATEGORY_PERCENT.value
+        recurrence_width = table_width * BulkTransactionEntryConstants.COL_RECURRENCE_PERCENT.value
+        end_date_width = table_width * BulkTransactionEntryConstants.COL_END_DATE_PERCENT.value
+
         row_data = {
-            'date_textbox': TextBox(base_x, 0, BulkTransactionEntryConstants.COL_DATE_WIDTH.value - 20, placeholder="YYYY-MM-DD", height=input_height),
-            'merchant_textbox': TextBox(base_x, 0, BulkTransactionEntryConstants.COL_MERCHANT_WIDTH.value - 20, placeholder="Merchant", height=input_height),
-            'amount_textbox': TextBox(base_x, 0, BulkTransactionEntryConstants.COL_AMOUNT_WIDTH.value - 20, placeholder="0.00", height=input_height),
-            'category_dropdown': Dropdown(base_x, 0, BulkTransactionEntryConstants.COL_CATEGORY_WIDTH.value - 20, self.categories, 0, height=input_height),
-            'recurrence_dropdown': Dropdown(base_x, 0, BulkTransactionEntryConstants.COL_RECURRENCE_WIDTH.value - 20, self.recurrence_options, 0, height=input_height),
-            'end_date_textbox': TextBox(base_x, 0, BulkTransactionEntryConstants.COL_END_DATE_WIDTH.value - 20, placeholder="End Date", height=input_height)
+            'date_textbox': TextBox(base_x, 0, date_width - 20, placeholder="YYYY-MM-DD", height=input_height),
+            'merchant_textbox': TextBox(base_x, 0, merchant_width - 20, placeholder="Merchant", height=input_height),
+            'amount_textbox': TextBox(base_x, 0, amount_width - 20, placeholder="0.00", height=input_height),
+            'category_dropdown': Dropdown(base_x, 0, category_width - 20, self.categories, 0, height=input_height),
+            'recurrence_dropdown': Dropdown(base_x, 0, recurrence_width - 20, self.recurrence_options, 0, height=input_height),
+            'end_date_textbox': TextBox(base_x, 0, end_date_width - 20, placeholder="End Date", height=input_height)
         }
 
         self.transaction_rows.append(row_data)
@@ -147,14 +165,16 @@ class BulkTransactionEntry:
         base_x = ViewConstants.CARD_X.value + BulkTransactionEntryConstants.START_X_OFFSET.value
         y = self.start_y
 
+        table_width = ViewConstants.CARD_WIDTH.value * BulkTransactionEntryConstants.TABLE_WIDTH_PERCENT.value
+
         headers = [
-            ("Date", BulkTransactionEntryConstants.COL_DATE_WIDTH.value),
-            ("Merchant", BulkTransactionEntryConstants.COL_MERCHANT_WIDTH.value),
-            ("Amount", BulkTransactionEntryConstants.COL_AMOUNT_WIDTH.value),
-            ("Category", BulkTransactionEntryConstants.COL_CATEGORY_WIDTH.value),
-            ("Recurrence", BulkTransactionEntryConstants.COL_RECURRENCE_WIDTH.value),
-            ("End Date", BulkTransactionEntryConstants.COL_END_DATE_WIDTH.value),
-            ("", BulkTransactionEntryConstants.COL_REMOVE_WIDTH.value)
+            ("Date", table_width * BulkTransactionEntryConstants.COL_DATE_PERCENT.value),
+            ("Merchant", table_width * BulkTransactionEntryConstants.COL_MERCHANT_PERCENT.value),
+            ("Amount", table_width * BulkTransactionEntryConstants.COL_AMOUNT_PERCENT.value),
+            ("Category", table_width * BulkTransactionEntryConstants.COL_CATEGORY_PERCENT.value),
+            ("Recurrence", table_width * BulkTransactionEntryConstants.COL_RECURRENCE_PERCENT.value),
+            ("End Date", table_width * BulkTransactionEntryConstants.COL_END_DATE_PERCENT.value),
+            ("", table_width * BulkTransactionEntryConstants.COL_REMOVE_PERCENT.value)
         ]
 
         current_x = base_x
@@ -179,6 +199,14 @@ class BulkTransactionEntry:
         self.remove_btn_bounds = []
         row_height = BulkTransactionEntryConstants.ROW_HEIGHT.value
 
+        table_width = ViewConstants.CARD_WIDTH.value * BulkTransactionEntryConstants.TABLE_WIDTH_PERCENT.value
+        date_width = table_width * BulkTransactionEntryConstants.COL_DATE_PERCENT.value
+        merchant_width = table_width * BulkTransactionEntryConstants.COL_MERCHANT_PERCENT.value
+        amount_width = table_width * BulkTransactionEntryConstants.COL_AMOUNT_PERCENT.value
+        category_width = table_width * BulkTransactionEntryConstants.COL_CATEGORY_PERCENT.value
+        recurrence_width = table_width * BulkTransactionEntryConstants.COL_RECURRENCE_PERCENT.value
+        end_date_width = table_width * BulkTransactionEntryConstants.COL_END_DATE_PERCENT.value
+
         for i, row in enumerate(self.transaction_rows):
             y = self.start_y + (i * row_height)
             current_x = base_x
@@ -187,37 +215,37 @@ class BulkTransactionEntry:
             row['date_textbox'].x = current_x + BulkTransactionEntryConstants.COLUMN_PADDING.value
             row['date_textbox'].y = y + 5
             row['date_textbox'].draw()
-            current_x += BulkTransactionEntryConstants.COL_DATE_WIDTH.value
+            current_x += date_width
 
             # Merchant
             row['merchant_textbox'].x = current_x + BulkTransactionEntryConstants.COLUMN_PADDING.value
             row['merchant_textbox'].y = y + 5
             row['merchant_textbox'].draw()
-            current_x += BulkTransactionEntryConstants.COL_MERCHANT_WIDTH.value
+            current_x += merchant_width
 
             # Amount
             row['amount_textbox'].x = current_x + BulkTransactionEntryConstants.COLUMN_PADDING.value
             row['amount_textbox'].y = y + 5
             row['amount_textbox'].draw()
-            current_x += BulkTransactionEntryConstants.COL_AMOUNT_WIDTH.value
+            current_x += amount_width
 
             # Category dropdown
             row['category_dropdown'].x = current_x + BulkTransactionEntryConstants.COLUMN_PADDING.value
             row['category_dropdown'].y = y + 5
             row['category_dropdown'].draw()
-            current_x += BulkTransactionEntryConstants.COL_CATEGORY_WIDTH.value
+            current_x += category_width
 
             # Recurrence dropdown
             row['recurrence_dropdown'].x = current_x + BulkTransactionEntryConstants.COLUMN_PADDING.value
             row['recurrence_dropdown'].y = y + 5
             row['recurrence_dropdown'].draw()
-            current_x += BulkTransactionEntryConstants.COL_RECURRENCE_WIDTH.value
+            current_x += recurrence_width
 
             # End Date
             row['end_date_textbox'].x = current_x + BulkTransactionEntryConstants.COLUMN_PADDING.value
             row['end_date_textbox'].y = y + 5
             row['end_date_textbox'].draw()
-            current_x += BulkTransactionEntryConstants.COL_END_DATE_WIDTH.value
+            current_x += end_date_width
 
             # Remove button
             remove_x = current_x + BulkTransactionEntryConstants.COLUMN_PADDING.value

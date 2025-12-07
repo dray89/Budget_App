@@ -302,8 +302,7 @@ class AddPlannedTransaction(TransactionFormBase):
             btn_x, btn_y, btn_width, btn_height = self.add_btn_bounds
             if (btn_x <= x <= btn_x + btn_width and
                 btn_y <= y <= btn_y + btn_height):
-                self.handle_add()
-                return None
+                return self.handle_add()
 
         # Check form submit button
         if self.submit_btn_bounds:
@@ -445,6 +444,6 @@ class AddPlannedTransaction(TransactionFormBase):
         pass
 
     def handle_add(self):
-        """Clear form to add new transaction."""
-        # Custom logging logic: Adding new transaction
-        self._clear_form()
+        """Navigate to bulk transaction entry view."""
+        # Custom logging logic: Opening bulk transaction entry
+        return "BULK_TRANSACTION_ENTRY"

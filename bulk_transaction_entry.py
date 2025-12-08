@@ -108,13 +108,6 @@ class BulkTransactionEntry:
         self.save_btn_bounds = None
         self.remove_btn_bounds = []
 
-    
-    @property
-    def transaction_rows(self):
-        transaction_rows = []
-        for each in range(0, self.num_rows):
-            transaction_rows.append(self.row)
-        return transaction_rows
 
     @property 
     def table_width(self):
@@ -144,32 +137,37 @@ class BulkTransactionEntry:
             widths[each[0]] = each[1]
         return widths
 
-    @property
     def row(self):
         input_height = BulkTransactionEntryConstants.INPUT_HEIGHT.value
-        textbox = {}
         y = self.start_y
         current_x = self.base_x
         
-        for header in self.headers:
-            if header[-1] == Dropdown:
-                textbox[header[0]] = Dropdown(current_x, 0, header[1], header[2], 0, height=input_height, text_size=self.text_size)
-            elif header[-1] == TextBox:
-                textbox[header[0]] = header[-1](current_x, 0, header[1], placeholder=header[0], height=input_height, text_size=self.text_size)
-            else:
-                textbox[header[0]] = header[-1](current_x, y)
+        for key, value in self.headers.items():
+            if len(value["data"]) < self.num_rows:
+                if value["func"] == Dropdown:
+                    artifact = Dropdown(current_x, 0, value["width"], value["param"], 0, height=input_height, text_size=self.text_size)
+     
+                elif value["func"] == TextBox:
+                    artifact = header[-1](current_x, 0, header["width"], placeholder=key, height=input_height, text_size=self.text_size)
 
-            current_x += BulkTransactionEntryConstants.COLUMN_PADDING.value + header[1]
+                else:
+                    artifact = header[-1](current_x, y)
 
-            textbox[header[0]].y = y + 5
+                artifact.y = y + 5
+                value["data"].append(artifact)
+
+            current_x += BulkTransactionEntryConstants.COLUMN_PADDING.value + header["width"]
 
 
         return textbox
 
     def remove_row(self, index):
         """Remove a transaction row by index."""
-        if len(self.transaction_rows) > 1:
-            self.transaction_rows.pop(index)
+        if self.num_rows > 1:
+            for key, value in self.headers.items():
+                if index < len(value["data"]):
+                    value["data"].pop(index)
+            self.num_rows -= 1
             self.remove_btn_bounds.pop(index)
 
     def draw_title(self):
@@ -192,15 +190,35 @@ class BulkTransactionEntry:
     @property
     def headers(self):
         table_width = self.table_width
-        return [
-            (DBColumnNames.DATE.value, table_width * BulkTransactionEntryConstants.COL_DATE_PERCENT.value, TextBox),
-            (DBColumnNames.MERCHANT_NAME.value, table_width * BulkTransactionEntryConstants.COL_MERCHANT_PERCENT.value, TextBox),
-            (DBColumnNames.AMOUNT.value, table_width * BulkTransactionEntryConstants.COL_AMOUNT_PERCENT.value, TextBox),
-            (DBColumnNames.CATEGORY_PRIMARY.value, table_width * BulkTransactionEntryConstants.COL_CATEGORY_PERCENT.value, self.categories, Dropdown),
-            (DBColumnNames.RECURRENCE.value, table_width * BulkTransactionEntryConstants.COL_RECURRENCE_PERCENT.value, self.recurrence_options, Dropdown),
-            (DBColumnNames.END_DATE.value, table_width * BulkTransactionEntryConstants.COL_END_DATE_PERCENT.value, TextBox),
-            ("", table_width * BulkTransactionEntryConstants.COL_REMOVE_PERCENT.value, self.draw_remove_button)
-        ]
+        return {DBColumnNames.DATE.value: {"width": table_width * BulkTransactionEntryConstants.COL_DATE_PERCENT.value,
+                                           "func": TextBox,
+                                           "param": None,
+                                           "data": []},
+                DBColumnNames.MERCHANT_NAME.value: {"width": table_width * BulkTransactionEntryConstants.COL_MERCHANT_PERCENT.value,
+                                                   "func": TextBox,
+                                                   "data": []},
+                DBColumnNames.AMOUNT.value: {"width": table_width * BulkTransactionEntryConstants.COL_AMOUNT_PERCENT.value,
+                                             "func": TextBox,
+                                             "param": None,
+                                             "data": []},
+                DBColumnNames.CATEGORY_PRIMARY.value: {"width": table_width * BulkTransactionEntryConstants.COL_CATEGORY_PERCENT.value,
+                                                       "func": Dropdown,
+                                                       "param": self.categories,
+                                                       "data": []},
+                DBColumnNames.RECURRENCE.value: {"width":table_width * BulkTransactionEntryConstants.COL_RECURRENCE_PERCENT.value,
+                                                 "func": Dropdown,
+                                                 "param": self.recurrence_options, 
+                                                 "data": []},
+
+                DBColumnNames.END_DATE.value: {"width":table_width * BulkTransactionEntryConstants.COL_END_DATE_PERCENT.value, 
+                                               "func": TextBox,
+                                               "param": None,
+                                               "data": []},
+                "remove_btn": {"width": table_width * BulkTransactionEntryConstants.COL_REMOVE_PERCENT.value,
+                               "func": self.draw_remove_button,
+                               "param":None, 
+                               "data": []}
+    
 
     def draw_table_header(self):
         """Draw the table header row."""
@@ -258,7 +276,7 @@ class BulkTransactionEntry:
 
         self.remove_btn_bounds.append((remove_x, remove_y, BulkTransactionEntryConstants.REMOVE_BTN_WIDTH.value, BulkTransactionEntryConstants.REMOVE_BTN_HEIGHT.value))
 
-        self.start_y += len(self.transaction_rows) * BulkTransactionEntryConstants.ROW_HEIGHT.value
+        self.start_y += self.num_rows * BulkTransactionEntryConstants.ROW_HEIGHT.value
 
     def draw_table_rows(self):
         """Draw all transaction input rows."""
@@ -270,9 +288,10 @@ class BulkTransactionEntry:
         widths = self.column_widths
 
         # Draw dropdown lists on top
-        for each in self.headers:
-            if each[-1] == Dropdown:
-                self.transaction_rows[each[0]].draw_list()
+        for key, value in self.headers.items():
+            if value["func"] == Dropdown:
+                for artifact in value["data"]:
+                    artifact.draw_list()
 
     def draw_action_buttons(self):
         self.draw_row_button()
@@ -372,51 +391,38 @@ class BulkTransactionEntry:
                 return None
 
         # Handle textbox and dropdown clicks
-        for header in self.headers:
-            row = self.transaction_rows[header[0]]
-            row.handle_click(x, y)
+        for key, value in self.headers.items():
+            for artifact in value["data"]:
+                artifact.handle_click(x, y)
 
         return None
 
     def save_all_transactions(self):
         """Save all transaction rows to database."""
-        # Custom logging logic: Saving bulk transactions
+        for row_index in range(self.num_rows):
+            values = {}
+            for key, value in self.headers.items():
+                if key != "remove_btn" and row_index < len(value["data"]):
+                    artifact = value["data"][row_index]
+                    val = artifact.get_value()
+                    values[key] = val if val else None
 
-        for header in self.headers:
-            row = self.transaction_rows[header[0]]
-            values = []
-            for box in row:
-                
-                value = row.get_value()
- 
-                if not value:
-                    continue
-
-
-            self.repository.create(
-                    merchant_name=merchant,
-                    amount=amount,
-                    category_primary=category,
-                    recurrence=recurrence,
-                    date=date,
-                    end_date=end_date if end_date else None
-                )
-            except ValueError:
-                # Custom logging logic: Invalid amount format
-                continue
-            except Exception as e:
-                # Custom logging logic: Error saving transaction
-                continue
+            if values:
+                self.repository.create(**values)
 
         # Clear all rows after successful save
-        self.transaction_rows.clear()
+        for key, value in self.headers.items():
+            value["data"].clear()
+        self.num_rows = 0
         self.add_empty_row()
 
     def handle_mouse_move(self, x: float, y: float):
         """Handle mouse movement."""
-        for row in self.transaction_rows:
-            row['category_dropdown'].handle_mouse_move(x, y)
-            row['recurrence_dropdown'].handle_mouse_move(x, y)
+        for key, value in self.headers.items():
+            if value["func"] == Dropdown:
+                for artifact in value["data"]:
+                    artifact.handle_mouse_move(x, y)
+
 
     def handle_scroll(self, yoffset: float):
         """Handle scroll events."""
@@ -424,11 +430,10 @@ class BulkTransactionEntry:
 
     def handle_key(self, key, scancode, action, mods, window=None):
         """Handle keyboard input."""
-        for row in self.transaction_rows:
-            row['date_textbox'].handle_key(key, action)
-            row['merchant_textbox'].handle_key(key, action)
-            row['amount_textbox'].handle_key(key, action)
-            row['end_date_textbox'].handle_key(key, action)
+        for col_key, value in self.headers.items():
+            if value["func"] == TextBox:
+                for artifact in value["data"]:
+                    artifact.handle_key(key, action)
 
     def get_content_height(self) -> float:
         """Calculate total content height for scrolling."""

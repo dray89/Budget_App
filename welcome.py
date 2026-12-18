@@ -47,33 +47,25 @@ class WelcomeConstants(Enum):
 
     # Content
     SUBTITLE_SCALE = 1.3
-    EULA_Y_OFFSET = 600  # Position near bottom of card
+    EULA_Y_OFFSET = 650  # Position near bottom of card
     EULA_IMG_SCALE = 2  # Smaller text size
 
-    FEATURE_ICON_SCALE = 14
+    FEATURE_ICON_SCALE = 5
     # Feature cards data (emoji, title, description)
 
     # Text image assets
     TITLE_IMAGE = "Assets/app_name.png"
     SUBTITLE_IMAGE = "Assets/welcome_subtitle.png"
     EULA_PART1_IMAGE = "Assets/EULA_WELCOME_TEXT.png"
-    EULA_PART2_IMAGE = "Assets/EULA_LINK_WELCOME.png"
+    #EULA_PART2_IMAGE = "Assets/EULA_LINK_WELCOME.png"
 
 class FeatureTextConstants(Enum):
-    FEATURE_PHOTOS_IMAGE = "Assets/photos_welcome_feature_card_text.png"
-    FEATURE_PDF_IMAGE = "Assets/pdf_files_feature_card_text.png"
-    FEATURE_WORD_IMAGE = "Assets/word_processing_welcome_feature_card_text.png"
     FEATURE_SPREADSHEETS_IMAGE = "Assets/spreadsheets_welcome_feature_card_text.png"
-    FEATURE_AUDIO_IMAGE = "Assets/audio_files_welcome_text.png"
-    FEATURE_VIDEOS_IMAGE = "Assets/videos_welcome_feature_card_text.png"
+
 
 class FeatureImageConstants(Enum):
-    FEATURE_PHOTOS_IMAGE = 'Assets/folder_images.png'
-    FEATURE_WORD_IMAGE = 'Assets/folder_documents_2.png'
-    FEATURE_AUDIO_IMAGE = 'Assets/folder_audio_2.png'
-    FEATURE_VIDEOS_IMAGE = 'Assets/folder_video.png'
     FEATURE_SPREADSHEETS_IMAGE = 'Assets/folder_spreadsheet.png'
-    FEATURE_PDF_IMAGE = 'Assets/pdf_icon.png'
+
 
 class GettingStarted:
     """The first page people see when they open the app."""
@@ -105,7 +97,7 @@ class GettingStarted:
         self.title = gl.load_texture(resource_path(WelcomeConstants.TITLE_IMAGE.value), transpose = True)
         self.subtitle = gl.load_texture(resource_path(WelcomeConstants.SUBTITLE_IMAGE.value), transpose = True)
         self.eula_1 = gl.load_texture(resource_path(WelcomeConstants.EULA_PART1_IMAGE.value), transpose = True)
-        self.eula_2 = gl.load_texture(resource_path(WelcomeConstants.EULA_PART2_IMAGE.value), transpose = True)
+        #self.eula_2 = gl.load_texture(resource_path(WelcomeConstants.EULA_PART2_IMAGE.value), transpose = True)
 
         for const in FeatureImageConstants:
             self.icon_textures[const.name] = gl.load_texture(resource_path(const.value), transpose = True)
@@ -167,13 +159,13 @@ class GettingStarted:
 
         # Calculate widths
         before_width = self.eula_1[1].width/WelcomeConstants.EULA_IMG_SCALE.value
-        link_width = self.eula_2[1].width/WelcomeConstants.EULA_IMG_SCALE.value
+        link_width = self.eula_1[1].width/WelcomeConstants.EULA_IMG_SCALE.value
         full_width = before_width + link_width
 
 
         # Center the entire text
-        start_x = ViewConstants.CARD_X.value + (ViewConstants.CARD_WIDTH.value - full_width) // 2
-        eula_y = ViewConstants.CARD_Y.value + WelcomeConstants.EULA_Y_OFFSET.value
+        start_x = ViewConstants.CARD_X.value + (ViewConstants.CARD_WIDTH.value - full_width) // 2 - 50
+        eula_y = ViewConstants.CARD_Y.value + WelcomeConstants.EULA_Y_OFFSET.value 
 
         # Draw "By using Spend-aholic, you agree to the " as texture
         draw_texture(
@@ -184,21 +176,24 @@ class GettingStarted:
             self.eula_1[1].height/WelcomeConstants.EULA_IMG_SCALE.value
         )
 
-        # Draw "end user license agreement." as texture
         link_x = start_x + before_width
+        
+        '''
+        # Draw "end user license agreement." as texture
+        
         draw_texture(
-            self.eula_2[0],
+            self.eula_1[0],
             link_x,
             eula_y,
             link_width,
-            self.eula_2[1].height/WelcomeConstants.EULA_IMG_SCALE.value
+            self.eula_1[1].height/WelcomeConstants.EULA_IMG_SCALE.value
         )
-
+        '''
         # Store EULA link bounds for click detection (only the link text is clickable)
         self.eula_x = link_x
         self.eula_y = eula_y
         self.eula_width = link_width
-        self.eula_height = self.eula_2[1].height
+        self.eula_height = self.eula_1[1].height
 
     def draw(self):
         """Show the welcome screen with modern premium design."""
@@ -255,25 +250,13 @@ class GettingStarted:
 
             icon_width = texture[1].width // WelcomeConstants.FEATURE_ICON_SCALE.value
             icon_height = texture[1].height // WelcomeConstants.FEATURE_ICON_SCALE.value
-            icon_y = y + 10
+            icon_y = y + 20
             # Calculate icon dimensions and position first (used for title centering)
-            if title in (FeatureImageConstants.FEATURE_VIDEOS_IMAGE.name):
-                icon_width = icon_width * 1.2
-                icon_height = icon_height * 1.2
 
-            elif title in (FeatureImageConstants.FEATURE_PDF_IMAGE.name):
-                icon_width = icon_width * 1.3
-                icon_height = icon_height * 1.3
-
-            elif title in (FeatureImageConstants.FEATURE_WORD_IMAGE.name):
-                icon_width = icon_width * 1.2
-                icon_height = icon_height * 1.2
-                icon_y = y + 8 
-
-            elif title in (FeatureImageConstants.FEATURE_SPREADSHEETS_IMAGE.name):
+            if title in (FeatureImageConstants.FEATURE_SPREADSHEETS_IMAGE.name):
                 icon_y = y + 12
 
-            icon_x = x + (card_width // 2) - (icon_width // 2)
+            icon_x = x + (card_width // 2) + (icon_width // 2) - 10
 
             draw_texture(
                 self.icon_textures[title][0],
@@ -283,7 +266,7 @@ class GettingStarted:
                 icon_height
             )
 
-            self.draw_feature_titles(title, icon_x, y, idx, icon_y - 5, icon_width, icon_height)
+            #self.draw_feature_titles(title, icon_x, y, idx, icon_y - 5, icon_width, icon_height)
 
     def draw_feature_titles(self, title, icon_x, y, idx, icon_y, icon_width, icon_height):
             # Feature title as texture (centered over icon)
@@ -294,14 +277,6 @@ class GettingStarted:
 
             title_width = texture[1].width/WelcomeConstants.FEATURE_TITLE_IMG_SCALE.value * .9
             title_height = texture[1].height/WelcomeConstants.FEATURE_TITLE_IMG_SCALE.value *.9
-            '''
-            if title in (FeatureImageConstants.FEATURE_WORD_IMAGE.name):
-                title_width = title_width * 0.9
-                title_height = title_height * 0.9
-            if title in (FeatureImageConstants.FEATURE_SPREADSHEETS_IMAGE.name):
-                title_width = title_width * 0.9
-                title_height = title_height * 0.9
-            '''
 
             text_center_width = (title_width // 2)
 

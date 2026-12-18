@@ -56,14 +56,12 @@ def calculate_text_width(text: str, font_size: float, font_type: str, letter_spa
     if letter_spacing != 0:
         char_advances = []
         get_length = getattr(font, "getlength", None)
-
         for char in text:
             if get_length is not None:
                 advance = get_length(char)
             else:
                 advance = font.getsize(char)[0]
             char_advances.append(advance)
-
         total_advance = sum(char_advances)
         total_spacing = letter_spacing * max(0, len(text) - 1)
         return float(total_advance + total_spacing)
@@ -77,23 +75,22 @@ def calculate_text_width(text: str, font_size: float, font_type: str, letter_spa
 
 def calculate_text_size_for_width(text: str, max_width: float, font_type: str, min_size: float = 8, max_size: float = 20, letter_spacing: float = 0) -> float:
     """Calculate optimal text size to fit within max_width."""
-    if not text:
-        return min_size
+    if hasattr(font_type, 'path'):
+        font_type = str(font_type.path)
 
-    low = min_size
-    high = max_size
-    best_size = min_size
+    width = 0
+    font_size = min_size
+    sizes = []
 
-    while low <= high:
-        mid = (low + high) / 2
-        width = calculate_text_width(text, mid, font_type, letter_spacing)
-
-        if width <= max_width:
-            best_size = mid
-            low = mid + 0.5
+    while width < max_width:
+        width = calculate_text_width(text, font_size, font_type, letter_spacing)
+        if width >= max_width:
+            break
         else:
-            high = mid - 0.5
+            sizes.append(font_size)
+            font_size += 1
 
+    best_size = max(sizes)
     return best_size
 
 def calculate_column_widths(headers: List[str], data: List[List[str]], font_size: float, padding: float, font_type: str) -> List[float]:

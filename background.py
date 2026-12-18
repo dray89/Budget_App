@@ -4,7 +4,7 @@ from helpers import draw_texture, draw_card_with_shadow, resource_path
 from menu import MenuConstants
 from gui import AppWindowConstants
 from PIL import Image
-
+#Change background in app.py
 class BackgroundConstants(Enum):
     """Background configuration constants."""
     # Layout
@@ -29,7 +29,7 @@ class BackgroundConstants(Enum):
 class Background:
     """Manages the textured background and white card that appears behind all views."""
 
-    def __init__(self, background_image: str = 'background_8.png'):
+    def __init__(self, background_image: str = 'background_5.png'):
         """Initialize background with specified texture.
 
         Parameters

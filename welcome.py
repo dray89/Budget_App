@@ -26,11 +26,8 @@ class WelcomeConstants(Enum):
     FEATURE_TITLE_IMG_SCALE = 1.2
 
     # Hero section
-    HERO_ICON_SIZE = 120  # Icon size
+    HERO_ICON_SIZE = 180  # Icon size
     HERO_ICON_Y_OFFSET = 40  # From top of card (moved up from 60)
-    PALM_TREE_SIZE = 200  # Palm tree background size (larger than icon for natural leaf peek)
-    PALM_TREE_OFFSET_X = -40  # Horizontal offset from icon center
-    PALM_TREE_OFFSET_Y = -40  # Vertical offset from icon center
     TITLE_Y_OFFSET = 220  # Title position from card top
     SUBTITLE_Y_OFFSET = 270  # Subtitle position from card top
 
@@ -104,8 +101,7 @@ class GettingStarted:
 
     def load_resources(self):
         self.hero_icon = gl.load_texture(resource_path(IconConstants.ICON_PATH.value), transpose = True)
-        self.palm_tree_texture = gl.load_texture(resource_path('Assets/bohemian_palm_2.png'), transpose = True)
-
+  
         self.title = gl.load_texture(resource_path(WelcomeConstants.TITLE_IMAGE.value), transpose = True)
         self.subtitle = gl.load_texture(resource_path(WelcomeConstants.SUBTITLE_IMAGE.value), transpose = True)
         self.eula_1 = gl.load_texture(resource_path(WelcomeConstants.EULA_PART1_IMAGE.value), transpose = True)
@@ -125,17 +121,6 @@ class GettingStarted:
         # Draw hero icon (truly centered horizontally)
         icon_x = ViewConstants.CARD_X.value + (ViewConstants.CARD_WIDTH.value // 2) - (WelcomeConstants.HERO_ICON_SIZE.value // 2)
         icon_y = ViewConstants.CARD_Y.value + WelcomeConstants.HERO_ICON_Y_OFFSET.value + float_offset
-
-        # Draw palm tree background (behind hero icon, larger to show leaves around edges)
-        palm_x = icon_x + WelcomeConstants.PALM_TREE_OFFSET_X.value
-        palm_y = icon_y + WelcomeConstants.PALM_TREE_OFFSET_Y.value
-        draw_texture(
-            self.palm_tree_texture[0],
-            palm_x,
-            palm_y,
-            WelcomeConstants.PALM_TREE_SIZE.value,
-            WelcomeConstants.PALM_TREE_SIZE.value
-        )
 
         # Icon emoji (centered, drawn on top of palm tree)
         draw_texture(

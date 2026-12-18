@@ -25,10 +25,9 @@ class BulkTransactionEntryConstants(Enum):
 
     # Table
     TABLE_START_Y_OFFSET = 20
-    ROW_HEIGHT = 35
+    ROW_HEIGHT = 30
     HEADER_HEIGHT = 40
     COLUMN_PADDING = 1
-    INPUT_HEIGHT = 30
     TABLE_WIDTH_PERCENT = 1.0
 
     # Column width percentages (must add up to 1.0)
@@ -75,6 +74,12 @@ class BulkTransactionEntryConstants(Enum):
     BOTTOM_PADDING = 50
     PADDING = 10
 
+    # Placeholder text
+    PLACEHOLDER_DATE = "MM/DD/YYYY"
+    PLACEHOLDER_MERCHANT = "Merchant name"
+    PLACEHOLDER_AMOUNT = "0.00"
+    PLACEHOLDER_END_DATE = "MM/DD/YYYY"
+
 class BulkTransactionEntry:
     """Spreadsheet-style bulk transaction entry view."""
 
@@ -90,28 +95,35 @@ class BulkTransactionEntry:
         self.start_y = BulkTransactionEntryConstants.START_Y.value
 
         # Load categories and recurrence options
-        data_source = MockDataSource()
-        categories = data_source.transactions[DBColumnNames.CATEGORY_PRIMARY.value].unique().tolist()
-        categories = [c.replace("_", " ").title() for c in categories]
-        categories = sorted(categories)
-        categories.append("Other")
-        self.categories = categories
+
+        self.categories = self.load_categories()
 
         self.recurrence_options = [r.value.title() for r in Recurrence]
 
         # Transaction rows data structure
+        self.headers = self.get_headers()
         self.num_rows = 1
         self.add_empty_row()
-        
+
         # Button bounds
         self.add_row_btn_bounds = None
         self.save_btn_bounds = None
         self.remove_btn_bounds = []
 
+        # Cache placeholder text size
+        self._cached_placeholder_text_size = None
+
+    def load_categories(self):
+        data_source = MockDataSource()
+        categories = data_source.transactions[DBColumnNames.CATEGORY_PRIMARY.value].unique().tolist()
+        categories = [c.replace("_", " ").title() for c in categories]
+        categories = sorted(categories)
+        categories.append("Other")
+        return categories 
 
     @property 
     def table_width(self):
-        return (ViewConstants.CARD_WIDTH.value - self.base_x) * BulkTransactionEntryConstants.TABLE_WIDTH_PERCENT.value
+        return (ViewConstants.CARD_WIDTH.value - self.base_x/2) * BulkTransactionEntryConstants.TABLE_WIDTH_PERCENT.value
 
     @property
     def repository(self):
@@ -123,44 +135,51 @@ class BulkTransactionEntry:
         """Add an empty transaction row."""
         self.num_rows += 1
         
+
     @property
-    def text_size(self):
-        sizes = []
-        for header in self.headers:
-            sizes.append(calculate_text_size_for_width(header[0], header[1], ViewConstants.FONT_TYPE.value))
-        return min(sizes)
+    def placeholder_text_size(self):
+        if self._cached_placeholder_text_size is None:
+            sizes = []
+            font = self.text_renderer.get_font(ViewConstants.FONT_TYPE.value, BulkTransactionEntryConstants.TITLE_SIZE.value)
+            for header, info in self.headers.items():
+                if header not in ("remove_btn") and info["placeholder_text"] is not None:
+                    placeholder_size = calculate_text_size_for_width(info["placeholder_text"], info["width"], font)
+                    sizes.append(placeholder_size)
+            self._cached_placeholder_text_size = min(sizes) - 2
+        return self._cached_placeholder_text_size
 
     @property
     def column_widths(self):
         widths = {}
-        for each in self.headers:
-            widths[each[0]] = each[1]
+        for key, value in self.headers.items():
+            widths[key] = value["width"]
         return widths
 
     def row(self):
-        input_height = BulkTransactionEntryConstants.INPUT_HEIGHT.value
-        y = self.start_y
+        input_height = BulkTransactionEntryConstants.ROW_HEIGHT.value
+
         current_x = self.base_x
-        
+        self.headers = self.get_headers()
+
         for key, value in self.headers.items():
-            if len(value["data"]) < self.num_rows:
+            y = self.start_y
+            while len(self.headers[key]["data"]) < self.num_rows:
                 if value["func"] == Dropdown:
-                    artifact = Dropdown(current_x, 0, value["width"], value["param"], 0, height=input_height, text_size=self.text_size)
-     
+                    artifact = value["func"](current_x, 0, value["width"], value["param"], 0, height=input_height, text_size=self.placeholder_text_size)
+
                 elif value["func"] == TextBox:
-                    artifact = header[-1](current_x, 0, header["width"], placeholder=key, height=input_height, text_size=self.text_size)
+                    artifact = value["func"](current_x, 0, value["width"], placeholder=value["placeholder_text"], height=input_height, text_size=self.placeholder_text_size)
 
                 else:
-                    artifact = header[-1](current_x, y)
+                    break
 
-                artifact.y = y + 5
-                value["data"].append(artifact)
+                artifact.y = y 
+                y = artifact.y + BulkTransactionEntryConstants.ROW_HEIGHT.value
 
-            current_x += BulkTransactionEntryConstants.COLUMN_PADDING.value + header["width"]
+                self.headers[key]["data"].append(artifact)
 
-
-        return textbox
-
+            current_x += BulkTransactionEntryConstants.COLUMN_PADDING.value + value["width"]
+        
     def remove_row(self, index):
         """Remove a transaction row by index."""
         if self.num_rows > 1:
@@ -175,7 +194,7 @@ class BulkTransactionEntry:
         x = self.base_x
         y = self.start_y
 
-        self.text_renderer.get_font(ViewConstants.FONT_TYPE.value, BulkTransactionEntryConstants.TITLE_SIZE.value)
+        font = self.text_renderer.get_font(ViewConstants.FONT_TYPE.value, BulkTransactionEntryConstants.TITLE_SIZE.value)
         self.text_renderer.draw_text_over_image(
             BulkTransactionEntryConstants.TITLE_TEXT.value,
             x,
@@ -187,64 +206,58 @@ class BulkTransactionEntry:
 
         self.start_y += BulkTransactionEntryConstants.TITLE_SIZE.value + BulkTransactionEntryConstants.TITLE_BOTTOM_MARGIN.value
 
-    @property
-    def headers(self):
+
+    def get_headers(self):
         table_width = self.table_width
         return {DBColumnNames.DATE.value: {"width": table_width * BulkTransactionEntryConstants.COL_DATE_PERCENT.value,
                                            "func": TextBox,
                                            "param": None,
+                                           "placeholder_text": BulkTransactionEntryConstants.PLACEHOLDER_DATE.value,
                                            "data": []},
                 DBColumnNames.MERCHANT_NAME.value: {"width": table_width * BulkTransactionEntryConstants.COL_MERCHANT_PERCENT.value,
                                                    "func": TextBox,
+                                                   "param": None,
+                                                   "placeholder_text": BulkTransactionEntryConstants.PLACEHOLDER_MERCHANT.value,
                                                    "data": []},
                 DBColumnNames.AMOUNT.value: {"width": table_width * BulkTransactionEntryConstants.COL_AMOUNT_PERCENT.value,
                                              "func": TextBox,
                                              "param": None,
+                                             "placeholder_text": BulkTransactionEntryConstants.PLACEHOLDER_AMOUNT.value,
                                              "data": []},
                 DBColumnNames.CATEGORY_PRIMARY.value: {"width": table_width * BulkTransactionEntryConstants.COL_CATEGORY_PERCENT.value,
                                                        "func": Dropdown,
                                                        "param": self.categories,
+                                                       "placeholder_text": None,
                                                        "data": []},
                 DBColumnNames.RECURRENCE.value: {"width":table_width * BulkTransactionEntryConstants.COL_RECURRENCE_PERCENT.value,
                                                  "func": Dropdown,
-                                                 "param": self.recurrence_options, 
+                                                 "param": self.recurrence_options,
+                                                 "placeholder_text": None,
                                                  "data": []},
 
-                DBColumnNames.END_DATE.value: {"width":table_width * BulkTransactionEntryConstants.COL_END_DATE_PERCENT.value, 
+                DBColumnNames.END_DATE.value: {"width":table_width * BulkTransactionEntryConstants.COL_END_DATE_PERCENT.value,
                                                "func": TextBox,
                                                "param": None,
+                                               "placeholder_text": BulkTransactionEntryConstants.PLACEHOLDER_END_DATE.value,
                                                "data": []},
                 "remove_btn": {"width": table_width * BulkTransactionEntryConstants.COL_REMOVE_PERCENT.value,
                                "func": self.draw_remove_button,
-                               "param":None, 
+                               "param":None,
+                               "placeholder_text": None,
                                "data": []}
+        }
     
+    def calculate_text_size(self, key, value):
+        print(f"  Processing header: {key}")
+        header_text = value["header"]
+        width = value["width"]
+        print(f"    Width: {width}")
+        font = self.text_renderer.get_font(ViewConstants.FONT_TYPE.value, BulkTransactionEntryConstants.TITLE_SIZE.value)
+        print(f"    Calling calculate_text_size_for_width...")
+        header_text_size = calculate_text_size_for_width(header_text, width, font)
+        print(f"    Calculated size: {header_text_size}")
 
-    def draw_table_header(self):
-        """Draw the table header row."""
-        base_x = self.base_x
-        y = self.start_y
-
-        table_width = self.table_width
-        headers = self.headers
-        current_x = self.base_x
-        self.text_renderer.get_font(ViewConstants.FONT_TYPE.value, 14)
-
-        for header in headers:
-            header_text = header[0]
-            width = header[1]
-            self.text_renderer.draw_text_over_image(
-                header_text,
-                current_x + BulkTransactionEntryConstants.COLUMN_PADDING.value,
-                y + 10,
-                ViewConstants.WINDOW_WIDTH.value,
-                ViewConstants.WINDOW_HEIGHT.value,
-                BulkTransactionEntryConstants.TEXT_PRIMARY.value
-            )
-            self.base_x += width
-
-        self.start_y += BulkTransactionEntryConstants.HEADER_HEIGHT.value
-
+        return header_text_size 
 
     def draw_remove_button(self, x , y):
         # Remove button
@@ -280,6 +293,8 @@ class BulkTransactionEntry:
 
     def draw_table_rows(self):
         """Draw all transaction input rows."""
+        self.headers = self.get_headers()
+
         base_x = self.base_x
         self.remove_btn_bounds = []
         row_height = BulkTransactionEntryConstants.ROW_HEIGHT.value
@@ -287,11 +302,23 @@ class BulkTransactionEntry:
         table_width = self.table_width
         widths = self.column_widths
 
+        # Create rows if needed
+        self.row()
+
+        # Draw all components
+        for key, value in self.headers.items():
+            if value["func"] in [TextBox, Dropdown]:
+                for artifact in value["data"]:
+                    artifact.draw()
+
+
         # Draw dropdown lists on top
         for key, value in self.headers.items():
             if value["func"] == Dropdown:
                 for artifact in value["data"]:
                     artifact.draw_list()
+
+        self.start_y += self.num_rows * BulkTransactionEntryConstants.ROW_HEIGHT.value
 
     def draw_action_buttons(self):
         self.draw_row_button()
@@ -332,9 +359,11 @@ class BulkTransactionEntry:
 
     def draw_save_button(self):
         # Save All button
+        add_row_x = self.base_x
         save_x = add_row_x + BulkTransactionEntryConstants.ADD_ROW_BTN_WIDTH.value + BulkTransactionEntryConstants.SAVE_BTN_MARGIN_LEFT.value
         save_y = self.start_y
 
+        font = self.text_renderer.get_font(ViewConstants.FONT_TYPE.value, BulkTransactionEntryConstants.SAVE_BTN_TEXT_SIZE.value)
         text_width = calculate_text_width(BulkTransactionEntryConstants.SAVE_BTN_TEXT.value, BulkTransactionEntryConstants.SAVE_BTN_TEXT_SIZE.value, font)
         text_x = BulkTransactionEntryConstants.SAVE_BTN_WIDTH.value / 2 - text_width / 2
 
@@ -362,18 +391,24 @@ class BulkTransactionEntry:
 
     def draw(self):
         """Draw the bulk transaction entry view."""
+        print("BulkTransactionEntry.draw() called")
         self.start_y = BulkTransactionEntryConstants.START_Y.value
         self.draw_title()
-        self.draw_table_header()
+        print(f"After draw_title, start_y: {self.start_y}")
         self.draw_table_rows()
+        print(f"After draw_table_rows, start_y: {self.start_y}")
         self.draw_action_buttons()
+        print(f"After draw_action_buttons, start_y: {self.start_y}")
 
     def handle_click(self, x: float, y: float) -> str:
         """Handle mouse clicks."""
+        print(f"handle_click called at ({x}, {y})")
         # Add Row button
         if self.add_row_btn_bounds:
             btn_x, btn_y, btn_width, btn_height = self.add_row_btn_bounds
+            print(f"Add row button bounds: ({btn_x}, {btn_y}, {btn_width}, {btn_height})")
             if (btn_x <= x <= btn_x + btn_width and btn_y <= y <= btn_y + btn_height):
+                print("Add row button clicked!")
                 self.add_empty_row()
                 return None
 
@@ -399,6 +434,7 @@ class BulkTransactionEntry:
 
     def save_all_transactions(self):
         """Save all transaction rows to database."""
+        self.headers = self.get_headers()
         for row_index in range(self.num_rows):
             values = {}
             for key, value in self.headers.items():
@@ -418,6 +454,7 @@ class BulkTransactionEntry:
 
     def handle_mouse_move(self, x: float, y: float):
         """Handle mouse movement."""
+
         for key, value in self.headers.items():
             if value["func"] == Dropdown:
                 for artifact in value["data"]:

@@ -30,7 +30,7 @@ class TransactionRepository:
         cursor = conn.cursor()
 
         cursor.execute("""
-            CREATE TABLE IF NOT EXISTS user_item_categories (
+            CREATE TABLE IF NOT EXISTS user_merchant_categories (
                 item_name TEXT PRIMARY KEY,
                 category_primary TEXT NOT NULL,
                 type TEXT
@@ -84,7 +84,7 @@ class TransactionRepository:
                 txn_type = None
 
             cursor.execute("""
-                INSERT OR REPLACE INTO user_item_categories (item_name, category_primary, type)
+                INSERT OR REPLACE INTO user_merchant_categories (merchant_name, category_primary, type)
                 VALUES (?, ?, ?)
             """, (item_name, category_primary, txn_type))
             rows_updated += cursor.rowcount

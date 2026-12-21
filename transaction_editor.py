@@ -121,7 +121,11 @@ class CategoryEditor:
         self.search_text = ""
         self.all_items = []
         self.search_bar_focused = False
-        self.transaction_repository = TransactionRepository()
+        #self.transaction_repository = TransactionRepository()
+
+        data_source = MockDataSource()
+        self.transaction_repository = data_source.transaction_repository
+
         self.submit_btn_bounds = None
         self.more_btn_bounds = None
         self.toggle_mode_btn_bounds = None
@@ -590,19 +594,20 @@ class CategoryEditor:
 
         # Get selected items
         selected_items = self.item_list.get_selected_values()
-
-        if not selected_items or not selected_category:
+        merchant_names = [item.split(" | ")[0].strip() for item in selected_items]
+        if not merchant_names or not selected_category:
             return
 
         # Update category in database
         rows_updated = self.transaction_repository.update_category_by_item(
-            selected_items,
+            merchant_names,
             selected_category
         )
-
         # Clear selections after submit
         self.item_list.selected_values.clear()
         self.search_text = ""
+        self.load_data()
+
 
     def handle_toggle_mode(self):
         """Handle toggle mode button click - must be implemented in subclass."""

@@ -86,6 +86,7 @@ class PlaidView:
             planned_expenses: Planned expenses data as DataFrame
             background: The shared Background instance for text cutout effects
         """
+        data = None
         self.background = background
         self.text_renderer = TextRenderer()
         self.income = income if income is not None else pd.DataFrame()

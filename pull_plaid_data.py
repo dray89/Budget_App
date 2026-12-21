@@ -13,10 +13,10 @@ from plaid.configuration import Configuration
 def pull_sandbox_transactions():
     """Pull dummy transactions from Plaid Sandbox to see structure."""
     client_id = os.environ.get('PLAID_CLIENT_ID')
-    secret = os.environ.get('PLAID_SECRET')
+    secret = os.environ.get('PLAID_CODE')
 
     if not client_id or not secret:
-        print("Error: PLAID_CLIENT_ID and PLAID_SECRET environment variables must be set")
+        print("Error: PLAID_CLIENT_ID and PLAID_CODE environment variables must be set")
         return
 
     access_token = os.environ.get('PLAID_SANDBOX_ACCESS_TOKEN')

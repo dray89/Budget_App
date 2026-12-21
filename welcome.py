@@ -190,7 +190,7 @@ class GettingStarted:
         )
         '''
         # Store EULA link bounds for click detection (only the link text is clickable)
-        self.eula_x = link_x
+        self.eula_x = start_x
         self.eula_y = eula_y
         self.eula_width = link_width
         self.eula_height = self.eula_1[1].height
@@ -311,7 +311,7 @@ class GettingStarted:
         if hasattr(self, 'eula_x'):
             if (self.eula_x <= x <= self.eula_x + self.eula_width and
                 self.eula_y <= y <= self.eula_y + self.eula_height):
-                return "Eula"
+                return "EULA"
         return None
 
     def handle_mouse_move(self, x: float, y: float):

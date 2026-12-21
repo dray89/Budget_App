@@ -32,7 +32,7 @@ class EulaConstants(Enum):
     BACK_BTN_WIDTH = 80
     BACK_BTN_HEIGHT = 75
     BACK_BTN_ICON = "Assets/arrow_right.png"
-    BACK_BTN_DEST = "Welcome"
+    BACK_BTN_DEST = "WELCOME"
 
     # Colors
     TEXT_PRIMARY = (45, 55, 72, 255)  # Dark slate

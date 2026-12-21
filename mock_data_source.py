@@ -169,9 +169,9 @@ class MockDataSource:
 
         # Add transaction type column based on amount
         df[UserDataColumnNames.TYPE.value] = df[DBColumnNames.AMOUNT.value].apply(
-            lambda x: TransactionType.INCOME.value if x > 0 else TransactionType.BANK_FEES.value
+            lambda x: TransactionType.INCOME.value if x > 0 else (TransactionType.BANK_FEES.value if x < 0 else 'transfer')
         )
-        merchant_columns = self.merchant_categories
+        merchant_columns = list(self.merchant_categories.columns)
         # Merge on merchant name and type
         df = df.merge(
             self.merchant_categories,
@@ -181,16 +181,15 @@ class MockDataSource:
         )
 
         # Replace category where override exists
-        merchant_columns = [x + suffix for x in merchant_columns]
         override_col = DBColumnNames.CATEGORY_PRIMARY.value + suffix
         mask = df[override_col].notna()
         df.loc[mask, DBColumnNames.CATEGORY_PRIMARY.value] = df.loc[mask, override_col]
 
-  
-        # Drop temporary columns
+        merchant_columns = [x + suffix for x in merchant_columns]
         df = df.drop(columns=[merchant_columns], errors='ignore')
 
         return df 
+
 
     def _filter_income(self, transactions):
         """Filter transactions to get actual income only (no transfers, including refunds).

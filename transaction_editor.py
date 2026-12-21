@@ -67,8 +67,8 @@ class CategoryEditorConstants(Enum):
     SUBMIT_BTN_TEXT = "Submit"
     SUBMIT_BTN_WIDTH = 120
     SUBMIT_BTN_HEIGHT = 40
-    SUBMIT_BTN_TEXT_SIZE = 16
-    SUBMIT_BTN_TEXT_THICKNESS = 1
+    SUBMIT_BTN_TEXT_SIZE = 18
+    SUBMIT_BTN_TEXT_THICKNESS = 5
     SUBMIT_BTN_TEXT_COLOR = (255, 255, 255, 255)
     SUBMIT_BTN_SHADOW_COLOR = (49, 126, 241, 255)
     SUBMIT_BTN_MARGIN_TOP = 30
@@ -77,7 +77,7 @@ class CategoryEditorConstants(Enum):
     TOGGLE_BTN_WIDTH = 180
     TOGGLE_BTN_HEIGHT = 40
     TOGGLE_BTN_TEXT_SIZE = 16
-    TOGGLE_BTN_TEXT_THICKNESS = 1
+  
     TOGGLE_BTN_TEXT_COLOR = (255, 255, 255, 255)
     TOGGLE_BTN_SHADOW_COLOR = (49, 126, 241, 255)
     TOGGLE_BTN_SPACING = 20 
@@ -85,7 +85,7 @@ class CategoryEditorConstants(Enum):
     # More button
     MORE_BTN_HEIGHT = 30
     MORE_BTN_TEXT = "More"
-    MORE_BTN_TEXT_SIZE = 13
+    MORE_BTN_TEXT_SIZE = 20
     MORE_BTN_TEXT_COLOR = (21, 101, 192, 255)
     MORE_BTN_WIDTH = 100
 
@@ -337,7 +337,7 @@ class CategoryEditor:
         btn_y = self.start_y
         btn_text = "Edit by Merchant" if not self.show_merchants else "Edit by Transaction"
 
-        font = self.text_renderer.get_font(ViewConstants.FONT_TYPE.value, CategoryEditorConstants.TOGGLE_BTN_TEXT_SIZE.value)
+        font = self.text_renderer.get_font(ViewConstants.FONT_TYPE.value, CategoryEditorConstants.SUBMIT_BTN_TEXT_SIZE.value)
 
         draw_button_cutout(
             self.text_renderer,
@@ -351,8 +351,8 @@ class CategoryEditor:
             font,
             0,
             0,
-            CategoryEditorConstants.TOGGLE_BTN_TEXT_SIZE.value,
-            CategoryEditorConstants.TOGGLE_BTN_TEXT_THICKNESS.value,
+            CategoryEditorConstants.SUBMIT_BTN_TEXT_SIZE.value,
+            CategoryEditorConstants.SUBMIT_BTN_TEXT_THICKNESS.value, 
             CategoryEditorConstants.TOGGLE_BTN_TEXT_COLOR.value,
             CategoryEditorConstants.TOGGLE_BTN_SHADOW_COLOR.value
         )
@@ -645,7 +645,10 @@ class CategoryEditor:
                 elif key == GLFWConstants.KEY_ENTER:
                     self.search_bar_focused = False
                 elif 32 <= key <= 126:
-                    self.search_text += chr(key)
+                    char = chr(key)
+                    if char.isalpha() and not (mods & glfw.MOD_SHIFT):
+                        char = char.lower()
+                    self.custom_category_text += char
                 return
 
             # Handle custom category input if input box is visible
@@ -655,7 +658,11 @@ class CategoryEditor:
                 elif key == GLFWConstants.KEY_ENTER:
                     pass
                 elif 32 <= key <= 126:
-                    self.custom_category_text += chr(key)
+                    char = chr(key)
+                    if char.isalpha() and not (mods & glfw.MOD_SHIFT):
+                        char = char.lower()
+                    self.custom_category_text += char
+
 
     def draw_more_btn(self, list_height):
         width = CategoryEditorConstants.MORE_BTN_WIDTH.value

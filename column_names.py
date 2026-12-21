@@ -75,7 +75,7 @@ class TransactionType(Enum):
     """Transaction type classifications (Plaid primary categories)."""
     INCOME = "income"
     REFUND = "refund"
-    BANK_FEES = "BANK_FEES"
+    BANK_FEES = "expense"
     FOOD_AND_DRINK = "FOOD_AND_DRINK"
     GENERAL_MERCHANDISE = "GENERAL_MERCHANDISE"
     GENERAL_SERVICES = "GENERAL_SERVICES"

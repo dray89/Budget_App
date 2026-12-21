@@ -127,6 +127,8 @@ class CategoryEditor:
         self.toggle_mode_btn_bounds = None
         self.category_dropdown = None
         self.item_list = None
+        self.row_height = SelectableListConstants.ITEM_HEIGHT.value
+        self.num_rows = 0 
 
     @property
     def dropdown_x(self):
@@ -259,7 +261,10 @@ class CategoryEditor:
         # Recalculate height based on filtered options
         sorted_options = self.item_list.get_sorted_options()
         visible_items = min(len(sorted_options), self.item_list.items_to_show)
+        self.num_rows = visible_items
+
         self.item_list.height = visible_items * SelectableListConstants.ITEM_HEIGHT.value
+        self.row_height = self.item_list.height
 
         self.item_list.draw()
 
@@ -688,7 +693,7 @@ class CategoryEditor:
             self.start_y += CategoryEditorConstants.DROPDOWN_PADDING.value
 
 
-    def get_content_height(self, num_rows, row_height):
+    def get_content_height(self):
         """Calculate total content height for scrolling.
 
         Args:
@@ -698,7 +703,7 @@ class CategoryEditor:
         Returns:
             Total height of content
         """
-        return num_rows * row_height
+        return self.num_rows * self.row_height
 
     def format_transaction_rows(self, data_df):
         """Format transaction dataframe rows for SelectableList display.

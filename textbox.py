@@ -2,7 +2,7 @@ from enum import Enum
 from helpers import draw_rect, draw_border
 from render_text import TextRenderer
 from view_constants import ViewConstants
-from glfw_wrapper import GLFWConstants
+from glfw_wrapper import GLFWConstants, MOD_SHIFT, MOD_CAPS_LOCK
 
 
 class TextBoxConstants(Enum):
@@ -112,20 +112,19 @@ class TextBox:
             self.is_focused = False
             return False
 
-    def handle_key(self, key, action):
+    def handle_key(self, key, action, mods=0):
         """Handle keyboard input for textbox.
 
         Args:
             key: Key code
             action: Key action (press, release, etc.)
+            mods: Modifier bitmask (Shift, Caps Lock, etc.)
 
         Returns:
             True if key was handled, False otherwise
         """
         if not self.is_focused:
             return False
-
-        # Custom logging logic: Handling keyboard input
 
         # Only process key press and repeat events
         if action not in [GLFWConstants.PRESS, GLFWConstants.REPEAT]:
@@ -149,17 +148,38 @@ class TextBox:
             GLFWConstants.KEY_KP_7: '7',
             GLFWConstants.KEY_KP_8: '8',
             GLFWConstants.KEY_KP_9: '9',
-            GLFWConstants.KEY_KP_DECIMAL: '.'
+            GLFWConstants.KEY_KP_DECIMAL: '.',
+            GLFWConstants.KEY_KP_DIVIDE: '/',
+            GLFWConstants.KEY_KP_SUBTRACT: '-',
+            GLFWConstants.KEY_KP_ADD: '+'
         }
 
         if key in numpad_map:
             self.value += numpad_map[key]
             return True
 
-        # Handle printable characters
+        # Handle printable characters with proper Shift / Caps Lock case
+        shift_pressed = bool(mods & MOD_SHIFT)
+        caps_on = bool(mods & MOD_CAPS_LOCK)
+
+        if 65 <= key <= 90:  # A-Z
+            is_upper = shift_pressed ^ caps_on
+            self.value += chr(key) if is_upper else chr(key).lower()
+            return True
+
+        if shift_pressed:
+            shift_map = {
+                '1': '!', '2': '@', '3': '#', '4': '$', '5': '%',
+                '6': '^', '7': '&', '8': '*', '9': '(', '0': ')',
+                '-': '_', '=': '+', '[': '{', ']': '}', '\\': '|',
+                ';': ':', "'": '"', ',': '<', '.': '>', '/': '?', '`': '~'
+            }
+            if 32 <= key <= 126:
+                self.value += shift_map.get(chr(key), chr(key))
+                return True
+
         if 32 <= key <= 126:  # Printable ASCII range
-            char = chr(key)
-            self.value += char
+            self.value += chr(key)
             return True
 
         return False

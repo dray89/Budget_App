@@ -96,7 +96,7 @@ class TransactionFormBase(DataTableView):
         # Load categories from transactions
         data_source = MockDataSource()
         categories = data_source.transactions[DBColumnNames.CATEGORY_PRIMARY.value].unique().tolist()
-        categories = [c.replace("_", " ").title() for c in categories]
+        categories = [c.replace("_", " ").title() for c in categories if isinstance(c, str) and c.strip()]
         categories = sorted(categories)
         categories.append("Other")
 
@@ -337,8 +337,7 @@ class TransactionFormBase(DataTableView):
             btn_x, btn_y, btn_width, btn_height = self.edit_btn_bounds
             if (btn_x <= x <= btn_x + btn_width and
                 btn_y <= y <= btn_y + btn_height):
-                self.handle_edit()
-                return None
+                return self.handle_edit()
 
         # Check add button
         if self.add_btn_bounds:
@@ -370,9 +369,25 @@ class TransactionFormBase(DataTableView):
         self.item_list.selected_ids.clear()
 
     def handle_edit(self):
-        """Edit selected planned transaction."""
-        # Custom logging logic: Editing planned transaction
-        pass
+        """Open selected planned transaction(s) in the editable form."""
+        selected_indices = self.item_list.selected_ids
+        if not selected_indices:
+            return None
+
+        selected_values = self.item_list.get_selected_values()
+        selected_ids = []
+        for index in selected_indices:
+            if index in self.transaction_data:
+                expected_display = self.transaction_data[index]['display']
+                if expected_display in selected_values:
+                    selected_ids.append(self.transaction_data[index]['db_id'])
+
+        if not selected_ids:
+            return None
+
+        from bulk_transaction_entry import BulkTransactionEntry
+        BulkTransactionEntry.pending_edit_ids = selected_ids
+        return "BULK_TRANSACTION_ENTRY"
 
     def handle_add(self):
         """Navigate to bulk transaction entry view."""

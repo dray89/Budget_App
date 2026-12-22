@@ -141,7 +141,7 @@ class CategoryEditor:
     def get_categories(self, transactions):
         # Get unique categories for dropdown
 
-        categories = [x.replace("_", " ") for x in transactions]
+        categories = [x.replace("_", " ") for x in transactions if isinstance(x, str) and x.strip()]
         categories = [x.title() for x in categories]
         self.categories = sorted(categories)
 

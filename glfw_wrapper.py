@@ -41,11 +41,15 @@ class GLFWConstants:
     KEY_KP_8 = glfw.KEY_KP_8  # Numpad 8
     KEY_KP_9 = glfw.KEY_KP_9  # Numpad 9
     KEY_KP_DECIMAL = glfw.KEY_KP_DECIMAL  # Numpad decimal point
+    KEY_KP_DIVIDE = glfw.KEY_KP_DIVIDE  # Numpad divide / slash
+    KEY_KP_SUBTRACT = glfw.KEY_KP_SUBTRACT  # Numpad minus / hyphen
+    KEY_KP_ADD = glfw.KEY_KP_ADD  # Numpad plus
 
 
 # Modifier key constants
 MOD_SHIFT = glfw.MOD_SHIFT  # Shift modifier key
 MOD_CONTROL = glfw.MOD_CONTROL  # Control modifier key
+MOD_CAPS_LOCK = glfw.MOD_CAPS_LOCK  # Caps Lock modifier key
 
 
 def init() -> bool:

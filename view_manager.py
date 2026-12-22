@@ -11,6 +11,7 @@ from plaid_view import PlaidView
 from mock_data_source import MockDataSource
 from time_series import TimeSeries
 from bulk_transaction_entry import BulkTransactionEntry
+from upload_view import UploadView
 
 class Views(Enum):
     WELCOME = GettingStarted
@@ -25,6 +26,7 @@ class Views(Enum):
     EULA = Eula
     TIME_SERIES = TimeSeries
     BULK_TRANSACTION_ENTRY = BulkTransactionEntry
+    UPLOAD = UploadView
 
 class ViewManager:
     """Manages switching between different views (screens) in the app."""

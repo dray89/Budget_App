@@ -11,7 +11,7 @@ class PlaidConstants(Enum):
     """Plaid connection screen configuration constants."""
 
     # Layout positioning
-    START_X_OFFSET = 60
+    START_X_OFFSET = 80
     CONTENT_WIDTH = 640
 
     # Title
@@ -67,7 +67,7 @@ class PlaidConstants(Enum):
     BACK_BTN_WIDTH = 80
     BACK_BTN_HEIGHT = 75
     BACK_BTN_ICON = "Assets/arrow_right.png"
-    BACK_BTN_DEST = "Welcome"
+    BACK_BTN_DEST = "WELCOME"
 
     # Status messages
     STATUS_MESSAGE_Y = 550

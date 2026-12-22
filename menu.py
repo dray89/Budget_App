@@ -48,6 +48,7 @@ class Assets(Enum):
     DASHBOARD = "Assets/dashboard_sidebar_text.png"
     ADD_PLANNED_TRANSACTION = "Assets/add_planned_sidebar_text.png"
     PLAID = "Assets/plaid_sidebar_text.png"
+    UPLOAD = "Assets/upload_sidebar_text.png"
     CONTACT = "Assets/contact_sidebar_text.png"
   
 class Sidebar:

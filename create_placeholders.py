@@ -69,6 +69,7 @@ def main():
     create_placeholder_text_image("Dashboard", "dashboard_sidebar_text.png")
     create_placeholder_text_image("Transactions", "transactions_sidebar_text.png")
     create_placeholder_text_image("Plaid", "plaid_sidebar_text.png")
+    create_placeholder_text_image("Upload", "upload_sidebar_text.png")
 
     # App branding placeholders
     create_placeholder_text_image("Spend-aholic", "app_name_placeholder.png", width=300, height=50)

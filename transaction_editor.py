@@ -82,6 +82,18 @@ class CategoryEditorConstants(Enum):
     TOGGLE_BTN_SHADOW_COLOR = (49, 126, 241, 255)
     TOGGLE_BTN_SPACING = 20 
 
+    # Delete button
+    DELETE_BTN_TEXT = "Delete"
+    DELETE_BTN_CONFIRM_TEXT = "Confirm?"
+    DELETE_BTN_WIDTH = 120
+    DELETE_BTN_HEIGHT = 40
+    DELETE_BTN_TEXT_SIZE = 18
+    DELETE_BTN_TEXT_THICKNESS = 5
+    DELETE_BTN_TEXT_COLOR = (255, 255, 255, 255)
+    DELETE_BTN_SHADOW_COLOR = (130, 50, 30, 255)  # Reddish-orange / terracotta
+    DELETE_BTN_CONFIRM_SHADOW_COLOR = (105, 24, 0, 255)  # Deeper reddish-orange
+    DELETE_BTN_SPACING = 20
+
     # More button
     MORE_BTN_HEIGHT = 30
     MORE_BTN_TEXT = "More"
@@ -129,6 +141,9 @@ class CategoryEditor:
         self.submit_btn_bounds = None
         self.more_btn_bounds = None
         self.toggle_mode_btn_bounds = None
+        self.delete_btn_bounds = None
+        self.delete_confirm_pending = False
+        self.item_id_map = {}  # Maps display row string -> transaction_id
         self.category_dropdown = None
         self.item_list = None
         self.row_height = SelectableListConstants.ITEM_HEIGHT.value
@@ -169,7 +184,7 @@ class CategoryEditor:
             items = self.sort_alphabetically(items)
 
         # Store all items for filtering
-        self.all_items.append(items)
+        self.all_items = [items]
 
 
         for item in self.all_items:
@@ -294,6 +309,8 @@ class CategoryEditor:
 
         self.draw_toggle_mode_button()
 
+        self.draw_delete_button()
+
         self.start_y += CategoryEditorConstants.SUBMIT_BTN_HEIGHT.value
 
         self.category_dropdown.draw_list()
@@ -364,6 +381,64 @@ class CategoryEditor:
             btn_x + CategoryEditorConstants.TOGGLE_BTN_WIDTH.value,
             btn_y + CategoryEditorConstants.TOGGLE_BTN_HEIGHT.value
         )
+
+
+    def draw_delete_button(self):
+        # Only show Delete button in Transaction mode (not Merchant mode)
+        if self.show_merchants:
+            self.delete_btn_bounds = None
+            return
+
+        btn_x = (
+            CategoryEditorConstants.START_X.value
+            + CategoryEditorConstants.SUBMIT_BTN_WIDTH.value
+            + CategoryEditorConstants.TOGGLE_BTN_SPACING.value
+            + CategoryEditorConstants.TOGGLE_BTN_WIDTH.value
+            + CategoryEditorConstants.DELETE_BTN_SPACING.value
+        )
+
+        btn_y = self.start_y
+        btn_text = (
+            CategoryEditorConstants.DELETE_BTN_CONFIRM_TEXT.value
+            if self.delete_confirm_pending
+            else CategoryEditorConstants.DELETE_BTN_TEXT.value
+        )
+        shadow_color = (
+            CategoryEditorConstants.DELETE_BTN_CONFIRM_SHADOW_COLOR.value
+            if self.delete_confirm_pending
+            else CategoryEditorConstants.DELETE_BTN_SHADOW_COLOR.value
+        )
+
+        font = self.text_renderer.get_font(
+            ViewConstants.FONT_TYPE.value,
+            CategoryEditorConstants.DELETE_BTN_TEXT_SIZE.value,
+        )
+
+        draw_button_cutout(
+            self.text_renderer,
+            self.background.texture_id,
+            btn_x,
+            btn_y,
+            CategoryEditorConstants.DELETE_BTN_WIDTH.value,
+            CategoryEditorConstants.DELETE_BTN_HEIGHT.value,
+            btn_text,
+            ViewConstants.WINDOW_WIDTH.value,
+            font,
+            0,
+            0,
+            CategoryEditorConstants.DELETE_BTN_TEXT_SIZE.value,
+            CategoryEditorConstants.DELETE_BTN_TEXT_THICKNESS.value,
+            CategoryEditorConstants.DELETE_BTN_TEXT_COLOR.value,
+            shadow_color,
+        )
+
+        self.delete_btn_bounds = (
+            btn_x,
+            btn_y,
+            btn_x + CategoryEditorConstants.DELETE_BTN_WIDTH.value,
+            btn_y + CategoryEditorConstants.DELETE_BTN_HEIGHT.value,
+        )
+
 
     def draw_dropdown_subtitle(self, text= "Assign a new category"):
 
@@ -531,7 +606,35 @@ class CategoryEditor:
             CategoryEditorConstants.LOAD_MORE_BTN_MARGIN_BOTTOM.value
         )
 
-       
+    def handle_delete(self):
+        """Handle delete button click with a two-click confirmation."""
+        if self.show_merchants or not self.item_list:
+            self.delete_confirm_pending = False
+            return
+
+        selected_items = self.item_list.get_selected_values()
+        transaction_ids = [
+            self.item_id_map[item]
+            for item in selected_items
+            if item in self.item_id_map
+        ]
+
+        if not transaction_ids:
+            self.delete_confirm_pending = False
+            return
+
+        # First click asks for confirmation; second click deletes
+        if not self.delete_confirm_pending:
+            self.delete_confirm_pending = True
+            return
+
+        self.transaction_repository.delete_transactions_by_ids(transaction_ids)
+
+        # Reset state and refresh view from SQLite
+        self.delete_confirm_pending = False
+        self.item_list.selected_values.clear()
+        self.search_text = ""
+        self.load_data()
 
     def handle_click(self, x: float, y: float) -> str:
         """Handle mouse clicks.

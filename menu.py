@@ -40,8 +40,10 @@ class MenuConstants(Enum):
 
     # Colors
     BG_COLOR = (1, 1, 1, 1)  # White sidebar background
-    ACTIVE_BG = (0.98, 0.93, 0.90, 1.0)  # Subtle warm cream/peach highlight (RGBA 0-1)
-    ACTIVE_INDICATOR_COLOR = (130 / 255, 50 / 255, 30 / 255, 1.0)  # Reddish-orange accent bar (RGBA 0-1)
+    # Peach background fill for the currently selected menu row (R, G, B, A normalized to 0.0-1.0 for OpenGL)
+    ACTIVE_BG = (0.98, 0.93, 0.90, 1.0)
+    # Reddish-orange vertical bar along the left edge of the selected row (RGB 130,50,30 normalized to 0.0-1.0, opaque alpha)
+    ACTIVE_INDICATOR_COLOR = (130 / 255, 50 / 255, 30 / 255, 1.0)
     ACTIVE_TEXT = (105, 24, 0, 255)  # Deep reddish-orange text (RGBA 0-255)
     INACTIVE_TEXT = (130, 50, 30, 255)  # Warm reddish-orange / terracotta text (RGBA 0-255)
     BORDER_COLOR = (1, 1, 1, 1)
@@ -155,14 +157,17 @@ class Sidebar:
         for item in MenuItems:
             is_active = (item.name == self.active)
 
+            # Only draw the highlight background and accent bar for the currently selected menu item
             if is_active:
+                # Fill the entire button row (starting at left edge x=0, current row top y) with the peach highlight color
                 draw_rect(0, y, btn_w, btn_h, MenuConstants.ACTIVE_BG.value)
+                # Draw a narrow vertical accent bar on top of the peach highlight along the left edge
                 draw_rect(
-                    0,
-                    y,
-                    MenuConstants.ACTIVE_INDICATOR_WIDTH.value,
-                    btn_h,
-                    MenuConstants.ACTIVE_INDICATOR_COLOR.value,
+                    0,  # Start at the very left edge of the sidebar
+                    y,  # Align the top of the bar with the top of the button row
+                    MenuConstants.ACTIVE_INDICATOR_WIDTH.value,  # Set the bar width (4 pixels)
+                    btn_h,  # Match the full height of the button row (36 pixels)
+                    MenuConstants.ACTIVE_INDICATOR_COLOR.value,  # Fill the bar with the reddish-orange color
                 )
 
             state = "active" if is_active else "inactive"

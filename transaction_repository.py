@@ -139,3 +139,35 @@ class TransactionRepository:
         conn.close()
 
         return categories
+
+    
+    def delete_transactions_by_ids(self, transaction_ids: List[str]) -> int:
+        """Delete transactions matching the given transaction IDs.
+
+        Args:
+            transaction_ids: List of transaction_id values to delete
+
+        Returns:
+            Number of rows deleted
+        """
+        if not transaction_ids:
+            return 0
+
+        conn = self._get_connection()
+        cursor = conn.cursor()
+
+        # (?,?,?) placeholders for parameterized query. looks for the values in the transaction_ids list
+        placeholders = ", ".join(["?"] * len(transaction_ids))
+        cursor.execute(
+            f"""
+            DELETE FROM {TableNames.TRANSACTIONS.value}
+            WHERE {DBColumnNames.TRANSACTION_ID.value} IN ({placeholders})
+            """,
+            transaction_ids,
+        )
+        rows_deleted = cursor.rowcount
+
+        conn.commit()
+        conn.close()
+
+        return rows_deleted

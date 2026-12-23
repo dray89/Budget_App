@@ -32,12 +32,13 @@ class BulkTransactionEntryConstants(Enum):
     COLUMN_PADDING = 4
 
     # Column width percentages (must add up to 1.0)
-    COL_DATE_PERCENT = 0.13
-    COL_MERCHANT_PERCENT = 0.24
-    COL_AMOUNT_PERCENT = 0.11
-    COL_CATEGORY_PERCENT = 0.20
-    COL_RECURRENCE_PERCENT = 0.14
-    COL_END_DATE_PERCENT = 0.13
+    COL_DATE_PERCENT = 0.12
+    COL_TYPE_PERCENT = 0.12
+    COL_MERCHANT_PERCENT = 0.19
+    COL_AMOUNT_PERCENT = 0.10
+    COL_CATEGORY_PERCENT = 0.18
+    COL_RECURRENCE_PERCENT = 0.12
+    COL_END_DATE_PERCENT = 0.12
     COL_REMOVE_PERCENT = 0.05
 
     # Colors
@@ -89,6 +90,7 @@ class BulkTransactionEntryConstants(Enum):
 
 COLUMN_LABELS = {
     DBColumnNames.DATE.value: "Date",
+    "txn_type": "Type",
     DBColumnNames.MERCHANT_NAME.value: "Merchant",
     DBColumnNames.AMOUNT.value: "Amount",
     DBColumnNames.CATEGORY_PRIMARY.value: "Category",
@@ -180,9 +182,11 @@ class BulkTransactionEntry:
         BulkTransactionEntry.pending_edit_ids = []
         self.is_edit_mode = bool(edit_ids)
         self.editing_ids = []
+        self.custom_category_inputs = []
 
-        # Load categories and recurrence options
+        # Load categories, transaction types, and recurrence options
         self.categories = self.load_categories()
+        self.type_options = ["Income", "Expenses", "Transfers"]
         self.recurrence_options = [r.value.title() for r in Recurrence]
 
         # Status feedback
@@ -259,13 +263,20 @@ class BulkTransactionEntry:
         """Return column configuration dictionary (called once at init)."""
         w = self.table_width
         pad = BulkTransactionEntryConstants.COLUMN_PADDING.value
-        usable = w - (pad * 6)
+        usable = w - (pad * 7)
         return {
             DBColumnNames.DATE.value: {
                 "width": usable * BulkTransactionEntryConstants.COL_DATE_PERCENT.value,
                 "func": TextBox,
                 "param": None,
                 "placeholder_text": BulkTransactionEntryConstants.PLACEHOLDER_DATE.value,
+                "data": [],
+            },
+            "txn_type": {
+                "width": usable * BulkTransactionEntryConstants.COL_TYPE_PERCENT.value,
+                "func": Dropdown,
+                "param": self.type_options,
+                "placeholder_text": None,
                 "data": [],
             },
             DBColumnNames.MERCHANT_NAME.value: {
@@ -323,15 +334,25 @@ class BulkTransactionEntry:
                 options = list(value["param"])
                 selected_idx = 0
                 if record is not None:
-                    raw_val = record.get(key)
-                    if raw_val:
-                        val_str = str(raw_val).strip()
-                        lower_opts = [o.lower() for o in options]
-                        if val_str.lower() in lower_opts:
-                            selected_idx = lower_opts.index(val_str.lower())
+                    if key == "txn_type":
+                        rec_cat = str(record.get(DBColumnNames.CATEGORY_PRIMARY.value) or "").lower()
+                        rec_amt = float(record.get(DBColumnNames.AMOUNT.value) or 0)
+                        if "transfer" in rec_cat:
+                            selected_idx = options.index("Transfers")
+                        elif rec_amt < 0:
+                            selected_idx = options.index("Expenses")
                         else:
-                            options.append(val_str)
-                            selected_idx = len(options) - 1
+                            selected_idx = options.index("Income")
+                    else:
+                        raw_val = record.get(key)
+                        if raw_val:
+                            val_str = str(raw_val).strip()
+                            lower_opts = [o.lower() for o in options]
+                            if val_str.lower() in lower_opts:
+                                selected_idx = lower_opts.index(val_str.lower())
+                            else:
+                                options.append(val_str)
+                                selected_idx = len(options) - 1
                 widget = Dropdown(
                     current_x,
                     0,
@@ -361,8 +382,27 @@ class BulkTransactionEntry:
 
             current_x += value["width"] + BulkTransactionEntryConstants.COLUMN_PADDING.value
 
+        cat_width = self.headers[DBColumnNames.CATEGORY_PRIMARY.value]["width"]
+        self.custom_category_inputs.append(
+            TextBox(
+                0,
+                0,
+                cat_width,
+                placeholder="New category...",
+                initial_value="",
+                height=input_height,
+                text_size=text_size,
+            )
+        )
         self.editing_ids.append(record.get("id") if record else None)
         self.num_rows += 1
+
+    def _is_custom_category(self, row_idx: int) -> bool:
+        """Return True when row_idx has 'Other' selected in the Category dropdown."""
+        cat_widgets = self.headers[DBColumnNames.CATEGORY_PRIMARY.value]["data"]
+        if row_idx < len(cat_widgets):
+            return (cat_widgets[row_idx].get_selected_value() or "").strip().lower() == "other"
+        return False
 
     def remove_row(self, index):
         """Remove a transaction row by index (keeping at least 1 row)."""
@@ -371,6 +411,8 @@ class BulkTransactionEntry:
         for key, value in self.headers.items():
             if index < len(value["data"]):
                 value["data"].pop(index)
+        if index < len(self.custom_category_inputs):
+            self.custom_category_inputs.pop(index)
         if index < len(self.editing_ids):
             self.editing_ids.pop(index)
         self.num_rows -= 1
@@ -453,15 +495,18 @@ class BulkTransactionEntry:
     def draw_table_rows(self):
         """Update row positions and draw all TextBox, Dropdown, and Remove controls."""
         row_h = BulkTransactionEntryConstants.ROW_HEIGHT.value
-        row_step = row_h + BulkTransactionEntryConstants.ROW_SPACING.value
+        row_spacing = BulkTransactionEntryConstants.ROW_SPACING.value
         self.remove_btn_bounds = []
+        row_y = self.start_y
 
         # Position & draw base widgets row by row
         for row_idx in range(self.num_rows):
-            row_y = self.start_y + row_idx * row_step
             current_x = self.base_x
+            category_x = None
 
             for key, value in self.headers.items():
+                if key == DBColumnNames.CATEGORY_PRIMARY.value:
+                    category_x = current_x
                 if key == "remove_btn":
                     self.draw_remove_button(current_x, row_y, value["width"], row_h)
                 elif row_idx < len(value["data"]):
@@ -471,7 +516,16 @@ class BulkTransactionEntry:
                     widget.draw()
                 current_x += value["width"] + BulkTransactionEntryConstants.COLUMN_PADDING.value
 
-        self.start_y += self.num_rows * row_step
+            if self._is_custom_category(row_idx) and row_idx < len(self.custom_category_inputs):
+                custom_box = self.custom_category_inputs[row_idx]
+                custom_box.x = category_x
+                custom_box.y = row_y + row_h + 6
+                custom_box.draw()
+                row_y += row_h + 6 + row_h + row_spacing
+            else:
+                row_y += row_h + row_spacing
+
+        self.start_y = row_y
 
     def draw_open_dropdown_lists(self):
         """Draw expanded dropdown lists last so they render above buttons and rows."""
@@ -669,6 +723,13 @@ class BulkTransactionEntry:
             for widget in value["data"]:
                 widget.handle_click(x, y)
 
+        # Custom category write-in boxes (only active when 'Other' is selected)
+        for row_idx, custom_box in enumerate(self.custom_category_inputs):
+            if self._is_custom_category(row_idx):
+                custom_box.handle_click(x, y)
+            else:
+                custom_box.is_focused = False
+
         return None
 
     def _insert_into_transactions(
@@ -765,6 +826,20 @@ class BulkTransactionEntry:
                 amount_val = float(amt_str)
 
                 category_val = raw.get(DBColumnNames.CATEGORY_PRIMARY.value) or "Other"
+                if category_val.lower() == "other" and row_idx < len(self.custom_category_inputs):
+                    custom_cat = (self.custom_category_inputs[row_idx].get_value() or "").strip()
+                    if custom_cat:
+                        category_val = custom_cat
+
+                txn_type = (raw.get("txn_type") or "Income").strip()
+                if txn_type == "Expenses":
+                    amount_val = -abs(amount_val)
+                elif txn_type == "Income":
+                    amount_val = abs(amount_val)
+                elif txn_type == "Transfers":
+                    if "transfer" not in category_val.lower():
+                        category_val = "TRANSFER_OUT" if amount_val < 0 else "TRANSFER_IN"
+
                 recurrence_val = (raw.get(DBColumnNames.RECURRENCE.value) or "once").lower()
                 end_date_raw = raw.get(DBColumnNames.END_DATE.value, "")
                 end_date_val = _parse_date(end_date_raw) if end_date_raw else None
@@ -834,6 +909,7 @@ class BulkTransactionEntry:
         # Reset table back to 1 empty row after successful add
         for key, value in self.headers.items():
             value["data"].clear()
+        self.custom_category_inputs.clear()
         self.editing_ids.clear()
         self.num_rows = 0
         self.add_empty_row()
@@ -856,16 +932,24 @@ class BulkTransactionEntry:
             if value["func"] == TextBox:
                 for widget in value["data"]:
                     widget.handle_key(key, action, mods)
+        for row_idx, custom_box in enumerate(self.custom_category_inputs):
+            if self._is_custom_category(row_idx):
+                custom_box.handle_key(key, action, mods)
 
     def get_content_height(self) -> float:
         """Calculate total content height for scrolling."""
-        row_step = BulkTransactionEntryConstants.ROW_HEIGHT.value + BulkTransactionEntryConstants.ROW_SPACING.value
+        row_h = BulkTransactionEntryConstants.ROW_HEIGHT.value
+        row_step = row_h + BulkTransactionEntryConstants.ROW_SPACING.value
+        extra_height = sum(
+            row_h + 6 for row_idx in range(self.num_rows) if self._is_custom_category(row_idx)
+        )
         return (
             BulkTransactionEntryConstants.START_Y.value
             + BulkTransactionEntryConstants.TITLE_SIZE.value
             + BulkTransactionEntryConstants.TITLE_BOTTOM_MARGIN.value
             + BulkTransactionEntryConstants.HEADER_HEIGHT.value
             + (self.num_rows * row_step)
+            + extra_height
             + BulkTransactionEntryConstants.ADD_ROW_BTN_MARGIN_TOP.value
             + BulkTransactionEntryConstants.SAVE_BTN_HEIGHT.value
             + BulkTransactionEntryConstants.BOTTOM_PADDING.value

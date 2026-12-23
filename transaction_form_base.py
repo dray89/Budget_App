@@ -240,6 +240,8 @@ class TransactionFormBase(DataTableView):
         self.transaction_data = {}
 
         if transactions.empty:
+            self.get_categories([])
+            self.get_items([], sort_alphabetically=False, include_other=False)
             return
 
         width = 0 
@@ -350,18 +352,16 @@ class TransactionFormBase(DataTableView):
     def handle_delete(self):
         """Delete selected planned transactions."""
         # Custom logging logic: Deleting planned transactions
-        selected_indices = self.item_list.selected_ids
-
-        if not selected_indices:
-            return
-
         selected_values = self.item_list.get_selected_values()
 
-        for index in selected_indices:
-            if index in self.transaction_data:
-                expected_display = self.transaction_data[index]['display']
-                if expected_display in selected_values:
-                    db_id = self.transaction_data[index]['db_id']
+        if not selected_values:
+            return
+
+        for value in selected_values:
+            if '\x00' in value:
+                list_index = int(value.split('\x00')[-1])
+                if list_index in self.transaction_data:
+                    db_id = self.transaction_data[list_index]['db_id']
                     self.repository.delete(db_id)
 
         self.load_data()

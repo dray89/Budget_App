@@ -250,8 +250,8 @@ class Dashboard:
         metrics = [
             ("YTD Income", f"${self.metrics['ytd_income']:,.2f}", DashboardConstants.TEXT_POSITIVE.value),
             ("YTD Expenses", f"${self.metrics['ytd_expenses']:,.2f}", DashboardConstants.TEXT_NEGATIVE.value),
-            ("Income (30 days)", f"${self.metrics['income_30_days']:,.2f}", DashboardConstants.TEXT_POSITIVE.value),
-            ("Expenses (30 days)", f"${self.metrics['expenses_30_days']:,.2f}", DashboardConstants.TEXT_NEGATIVE.value),
+            ("Income (Next 30 days)", f"${self.metrics['income_30_days']:,.2f}", DashboardConstants.TEXT_POSITIVE.value),
+            ("Expenses (Next 30 days)", f"${self.metrics['expenses_30_days']:,.2f}", DashboardConstants.TEXT_NEGATIVE.value),
             ("Avg Daily Income", f"${self.metrics['avg_daily_income']:,.2f}", DashboardConstants.TEXT_POSITIVE.value),
             ("Avg Daily Expense", f"${self.metrics['avg_daily_expense']:,.2f}", DashboardConstants.TEXT_NEGATIVE.value),
         ]

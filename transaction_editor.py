@@ -661,6 +661,16 @@ class CategoryEditor:
                 self.handle_toggle_mode()
                 return None
 
+        # Check delete button click
+        if self.delete_btn_bounds:
+            x1, y1, x2, y2 = self.delete_btn_bounds
+            if x1 <= x <= x2 and y1 <= y <= y2:
+                self.handle_delete()
+                return None
+
+        # Clicking anywhere else cancels a pending delete confirmation
+        self.delete_confirm_pending = False
+
         # Check search bar click
         if hasattr(self, 'search_bar_bounds'):
             x1, y1, x2, y2 = self.search_bar_bounds

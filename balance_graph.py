@@ -93,14 +93,16 @@ class BalanceGraph:
         """Generate balance graph as OpenGL texture."""
         # Custom logging logic: Generating balance graph
 
-        # Get all actual transactions
+        # Get only transactions on or before today (exclude future planned rows synced into transactions)
+        today_ts = pd.Timestamp(datetime.now()).normalize()
         transactions = self.data_source.transactions_corrected.copy()
-        transactions = transactions.sort_values('date')
+        transactions['date'] = pd.to_datetime(transactions['date'])
+        transactions = transactions[transactions['date'] <= today_ts].sort_values('date')
 
-        # Calculate running balance for actual transactions
+        # Calculate running balance for past/current transactions
         transactions['balance'] = transactions['amount'].cumsum()
 
-        # Get current balance (last actual transaction balance)
+        # Get current balance (last transaction on or before today)
         current_balance = transactions['balance'].iloc[-1] if not transactions.empty else 0
 
         # Get planned transactions
@@ -121,23 +123,37 @@ class BalanceGraph:
         today = datetime.now()
         three_months_out = today + timedelta(days=90)
 
-        # Calculate future balance starting from current balance
+        # Build a daily balance series so the line only drops on actual transaction dates
+        # (instead of drawing a steep diagonal ramp across empty days leading up to rent)
+        dates = []
+        balances = []
+        if not transactions.empty:
+            actual_daily = transactions.groupby(transactions['date'].dt.normalize())['amount'].sum().cumsum()
+            dates.extend(actual_daily.index.tolist())
+            balances.extend(actual_daily.tolist())
+
+        planned_filtered = pd.DataFrame()
         if not planned_all_expanded.empty:
-            # Convert date column to datetime and filter
-            planned_all_expanded['date'] = pd.to_datetime(planned_all_expanded['date'])
-            planned_all_expanded = planned_all_expanded[planned_all_expanded['date'] <= three_months_out]
-            planned_all_expanded = planned_all_expanded.sort_values('date')
-            planned_all_expanded['balance'] = current_balance + planned_all_expanded['amount'].cumsum()
-            # Combine actual and planned for plotting
-            all_transactions = pd.concat([transactions, planned_all_expanded], ignore_index=True)
-        else:
-            all_transactions = transactions
+            planned_all_expanded['date'] = pd.to_datetime(planned_all_expanded['date']).dt.normalize()
+            planned_filtered = planned_all_expanded[
+                (planned_all_expanded['date'] >= today_ts) & (planned_all_expanded['date'] <= three_months_out)
+            ].sort_values('date')
+
+        daily_changes = (
+            planned_filtered.groupby('date')['amount'].sum().to_dict()
+            if not planned_filtered.empty else {}
+        )
+        running_balance = current_balance
+        end_ts = pd.Timestamp(three_months_out).normalize()
+        day_cursor = today_ts
+        while day_cursor <= end_ts:
+            running_balance += daily_changes.get(day_cursor, 0.0)
+            dates.append(day_cursor)
+            balances.append(running_balance)
+            day_cursor += timedelta(days=1)
 
         # Create graph using Graph utility
         line_color = tuple(c/255 for c in BalanceGraphConstants.LINE_COLOR.value)
-        dates = all_transactions['date'].tolist()
-        balances = all_transactions['balance'].tolist()
-
         self.graph_texture = self.graph.create_line_graph(
             x_data=dates,
             y_data=balances,
@@ -304,13 +320,17 @@ class BalanceGraph:
             start_date = parse_date_flexible(txn['date'])
             end_date_str = txn.get('end_date')
 
-            if recurrence == 'once' or not end_date_str:
+            if recurrence == 'once':
                 occurrence = txn.to_dict()
                 occurrence['date'] = start_date.strftime('%Y-%m-%d')
                 all_occurrences.append(occurrence)
                 continue
 
-            end_date = parse_date_flexible(end_date_str)
+            end_date = (
+                parse_date_flexible(end_date_str)
+                if end_date_str
+                else datetime.now() + timedelta(days=90)
+            )
             current_date = start_date
 
             while current_date <= end_date:

@@ -117,6 +117,7 @@ class MockDataSource:
 
         query = f"""
             SELECT
+                t.{DBColumnNames.TRANSACTION_ID.value},
                 t.{DBColumnNames.DATE.value},
                 t.{DBColumnNames.AMOUNT.value},
                 t.{DBColumnNames.MERCHANT_NAME.value},
@@ -200,9 +201,9 @@ class MockDataSource:
         Returns:
             DataFrame with income data
         """
-        # Filter to positive amounts and INCOME category
+        # Filter to positive amounts, excluding transfers
         df = transactions[transactions[DBColumnNames.AMOUNT.value] > 0].copy()
-        df = df[df[DBColumnNames.CATEGORY_PRIMARY.value].str.upper() == TransactionType.INCOME.value.upper()]
+        df = df[~df[DBColumnNames.CATEGORY_PRIMARY.value].str.upper().str.contains('TRANSFER', na=False)]
 
         return df
 

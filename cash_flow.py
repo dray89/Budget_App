@@ -77,7 +77,7 @@ class CashFlow:
         if income_df.empty:
             return income_df
 
-        return income_df[income_df[category_primary_col].str.upper() == TransactionType.INCOME.value.upper()]
+        return income_df[~income_df[category_primary_col].str.upper().str.contains('TRANSFER', na=False)]
 
     def calculate_balance(self, transactions) -> float:
         """Calculate current balance from transactions.
@@ -221,18 +221,20 @@ class CashFlow:
         return float(ytd_df[DBColumnNames.AMOUNT.value].sum())
 
     def calculate_ytd_expenses(self, expenses_df: pd.DataFrame) -> float:
-        """Calculate year-to-date expenses.
+        """Calculate year-to-date expenses (Jan 1 of current year through today).
 
         Args:
             expenses_df: DataFrame with expense transactions
 
         Returns:
-            YTD expenses
+            YTD expenses through the current date
         """
         if expenses_df.empty:
             return 0.0
 
         ytd_df = self.filter_by_year(expenses_df)
+        today = pd.Timestamp(self.date).normalize()
+        ytd_df = ytd_df[ytd_df[DBColumnNames.DATE.value] <= today]
         return float(ytd_df[DBColumnNames.AMOUNT.value].sum())
 
 
@@ -281,42 +283,44 @@ class CashFlow:
         return self.calculate_ytd_transactions(transactions)
 
     def calculate_last_n_days_income(self, income_df: pd.DataFrame, days: int = 30) -> float:
-        """Calculate income for last N days.
+        """Calculate income for the next N days (today through today + days).
 
         Args:
             income_df: DataFrame with income transactions
-            days: Number of days to look back
+            days: Number of days to look ahead
 
         Returns:
-            Income for last N days
+            Income for the next N days
         """
         if income_df.empty:
             return 0.0
 
         df = income_df.copy()
         df[DBColumnNames.DATE.value] = pd.to_datetime(df[DBColumnNames.DATE.value], errors='coerce')
-        cutoff_date = self.date - pd.Timedelta(days=days)
-        recent_df = df[df[DBColumnNames.DATE.value] >= cutoff_date]
-        return float(recent_df[DBColumnNames.AMOUNT.value].sum())
+        today = pd.Timestamp(self.date).normalize()
+        end_date = today + pd.Timedelta(days=days)
+        upcoming_df = df[(df[DBColumnNames.DATE.value] >= today) & (df[DBColumnNames.DATE.value] <= end_date)]
+        return float(upcoming_df[DBColumnNames.AMOUNT.value].sum())
 
     def calculate_last_n_days_expenses(self, expenses_df: pd.DataFrame, days: int = 30) -> float:
-        """Calculate expenses for last N days.
+        """Calculate expenses for the next N days (today through today + days).
 
         Args:
             expenses_df: DataFrame with expense transactions
-            days: Number of days to look back
+            days: Number of days to look ahead
 
         Returns:
-            Expenses for last N days
+            Expenses for the next N days
         """
         if expenses_df.empty:
             return 0.0
 
         df = expenses_df.copy()
         df[DBColumnNames.DATE.value] = pd.to_datetime(df[DBColumnNames.DATE.value], errors='coerce')
-        cutoff_date = self.date - pd.Timedelta(days=days)
-        recent_df = df[df[DBColumnNames.DATE.value] >= cutoff_date]
-        return float(recent_df[DBColumnNames.AMOUNT.value].sum())
+        today = pd.Timestamp(self.date).normalize()
+        end_date = today + pd.Timedelta(days=days)
+        upcoming_df = df[(df[DBColumnNames.DATE.value] >= today) & (df[DBColumnNames.DATE.value] <= end_date)]
+        return float(upcoming_df[DBColumnNames.AMOUNT.value].sum())
 
     def calculate_avg_daily_income(self, income_df: pd.DataFrame, days: int = 30) -> float:
         """Calculate average daily income.

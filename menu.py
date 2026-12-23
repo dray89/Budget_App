@@ -1,10 +1,26 @@
 from enum import Enum
 from typing import Optional
+from PIL import Image, ImageDraw, ImageFont
+from OpenGL.GL import (
+    glGenTextures,
+    glBindTexture,
+    glTexImage2D,
+    glTexParameteri,
+    GL_TEXTURE_2D,
+    GL_RGBA,
+    GL_UNSIGNED_BYTE,
+    GL_LINEAR,
+    GL_CLAMP_TO_EDGE,
+    GL_TEXTURE_MIN_FILTER,
+    GL_TEXTURE_MAG_FILTER,
+    GL_TEXTURE_WRAP_S,
+    GL_TEXTURE_WRAP_T,
+)
 from helpers import draw_rect, draw_texture, resource_path
 from view_constants import ViewConstants
-import gl_wrapper as gl
 import webbrowser
 import urllib.parse
+
 
 class MenuConstants(Enum):
     """Menu sidebar configuration constants."""
@@ -16,16 +32,18 @@ class MenuConstants(Enum):
     # Button layout
     PADDING_LEFT = 10
     PADDING_TOP = 20
-    BUTTON_IMAGE_SCALE = 1.2
-    BUTTON_SPACING = 20
-    BUTTON_OFFSET_X = 5
-    BUTTON_OFFSET_Y = 10
+    BUTTON_HEIGHT = 36
+    BUTTON_SPACING = 8
+    BUTTON_OFFSET_X = 8
+    FONT_SIZE = 16
+    ACTIVE_INDICATOR_WIDTH = 4
 
     # Colors
-    BG_COLOR = (1,1,1,1)  # Light warm cream
-    ACTIVE_BG = (150, 150, 150, 255) # Warm cream with orange tint
-    ACTIVE_TEXT = (105, 24, 0, 255)  # Warm cream with orange tint
-    INACTIVE_TEXT = (130, 50, 30, 255) # Warm cream with orange tint
+    BG_COLOR = (1, 1, 1, 1)  # White sidebar background
+    ACTIVE_BG = (0.98, 0.93, 0.90, 1.0)  # Subtle warm cream/peach highlight (RGBA 0-1)
+    ACTIVE_INDICATOR_COLOR = (130 / 255, 50 / 255, 30 / 255, 1.0)  # Reddish-orange accent bar (RGBA 0-1)
+    ACTIVE_TEXT = (105, 24, 0, 255)  # Deep reddish-orange text (RGBA 0-255)
+    INACTIVE_TEXT = (130, 50, 30, 255)  # Warm reddish-orange / terracotta text (RGBA 0-255)
     BORDER_COLOR = (1, 1, 1, 1)
 
     SUBJECT = f"{ViewConstants.APP_NAME.value} - Support Request"
@@ -39,20 +57,22 @@ I need help with {ViewConstants.APP_NAME.value}.
 Sent from {ViewConstants.APP_NAME.value}
 """
 
-class Assets(Enum):
-    # Menu item text images
-    WELCOME = "Assets/welcome_sidebar_text.png"
-    EXPENSES = "Assets/expenses_sidebar_text.png"
-    INCOME = "Assets/income_sidebar_text.png"
-    TRANSFERS = "Assets/transfers_sidebar_text.png"
-    DASHBOARD = "Assets/dashboard_sidebar_text.png"
-    ADD_PLANNED_TRANSACTION = "Assets/add_planned_sidebar_text.png"
-    PLAID = "Assets/plaid_sidebar_text.png"
-    UPLOAD = "Assets/upload_sidebar_text.png"
-    CONTACT = "Assets/contact_sidebar_text.png"
-  
+
+class MenuItems(Enum):
+    """Sidebar menu items mapping view names to display text."""
+    WELCOME = "Welcome"
+    EXPENSES = "Expenses"
+    INCOME = "Income"
+    TRANSFERS = "Transfers"
+    DASHBOARD = "Dashboard"
+    ADD_PLANNED_TRANSACTION = "Add Planned"
+    PLAID = "Plaid"
+    UPLOAD = "Upload"
+    CONTACT = "Contact"
+
+
 class Sidebar:
-    """Navigation sidebar with highlight on active item.
+    """Navigation sidebar with reddish-orange text buttons and active highlight.
 
     The sidebar draws a vertical list of view names. Clicking an item
     sets it active and asks the :class:`ViewManager` to switch.
@@ -60,50 +80,99 @@ class Sidebar:
 
     def __init__(self):
         """Initialize sidebar with default items and initial selection."""
-        self.view_mgr: Optional[ViewManager] = None  # Assigned after construction
-        self.active = Assets.WELCOME.name  # Default active item
-        # Load menu item text images
-        self.textures = self.set_textures()
+        self.view_mgr = None  # Assigned after construction
+        self.active = MenuItems.WELCOME.name  # Default active item
+        self.font = ImageFont.truetype(
+            resource_path(ViewConstants.FONT_TYPE.value),
+            MenuConstants.FONT_SIZE.value,
+        )
+        # Pre-render and cache text textures for active and inactive states
+        self.text_textures = self._create_text_textures()
 
-    def set_textures(self):
-        """Load menu item text images as OpenGL textures."""
+    def _render_text_texture(self, text: str, color: tuple) -> tuple:
+        """Render text string to a cached OpenGL RGBA texture."""
+        tmp = Image.new("RGBA", (1, 1))
+        d = ImageDraw.Draw(tmp)
+        bbox = d.textbbox((0, 0), text, font=self.font)
+        text_w = max(1, bbox[2] - bbox[0])
+        text_h = max(1, bbox[3] - bbox[1])
+
+        img = Image.new("RGBA", (text_w, text_h), (0, 0, 0, 0))
+        draw = ImageDraw.Draw(img)
+        draw.text((-bbox[0], -bbox[1]), text, font=self.font, fill=color)
+        img_data = img.tobytes("raw", "RGBA", 0, -1)
+
+        tex_id = glGenTextures(1)
+        glBindTexture(GL_TEXTURE_2D, tex_id)
+        glTexImage2D(
+            GL_TEXTURE_2D,
+            0,
+            GL_RGBA,
+            text_w,
+            text_h,
+            0,
+            GL_RGBA,
+            GL_UNSIGNED_BYTE,
+            img_data,
+        )
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR)
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR)
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE)
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE)
+
+        return (tex_id, text_w, text_h)
+
+    def _create_text_textures(self) -> dict:
+        """Pre-render active and inactive OpenGL textures for all menu items."""
         textures = {}
-        for item in Assets:
-            textures[item.name] = gl.load_texture(resource_path(item.value), transpose=True)
+        for item in MenuItems:
+            textures[item.name] = {
+                "active": self._render_text_texture(item.value, MenuConstants.ACTIVE_TEXT.value),
+                "inactive": self._render_text_texture(item.value, MenuConstants.INACTIVE_TEXT.value),
+            }
         return textures
 
     def draw(self):
-        """Render the sidebar background, border, and navigation items.
-
-        Args:
-            tr (TextRenderer): Text renderer for UIText.
-        """
-        # Draw the big background rectangle for the whole sidebar in light gray
+        """Render the sidebar background, border, and text navigation buttons."""
+        # Draw the sidebar background rectangle
         draw_rect(0, 0, MenuConstants.WIDTH.value, MenuConstants.HEIGHT.value, MenuConstants.BG_COLOR.value)
 
-        # Draw the thin gray line on the right edge of the sidebar
-        draw_rect(MenuConstants.WIDTH.value - MenuConstants.BORDER_WIDTH.value, 0, MenuConstants.BORDER_WIDTH.value, MenuConstants.HEIGHT.value, MenuConstants.BORDER_COLOR.value)
+        # Draw the thin line on the right edge of the sidebar
+        draw_rect(
+            MenuConstants.WIDTH.value - MenuConstants.BORDER_WIDTH.value,
+            0,
+            MenuConstants.BORDER_WIDTH.value,
+            MenuConstants.HEIGHT.value,
+            MenuConstants.BORDER_COLOR.value,
+        )
 
         # Start at the top where the first button should go
         y = MenuConstants.PADDING_TOP.value
+        btn_h = MenuConstants.BUTTON_HEIGHT.value
+        btn_w = MenuConstants.WIDTH.value - MenuConstants.BORDER_WIDTH.value
 
-        # Draw a button for each menu item (Welcome, Search, Credentials, etc.)
-        for name, texture in self.textures.items():
-            # Check if this button is the one that's currently selected
-            is_active = (name == self.active)
-            height = texture[1].height// MenuConstants.BUTTON_IMAGE_SCALE.value
-            width = texture[1].width// MenuConstants.BUTTON_IMAGE_SCALE.value
-            # Write the button name (like "Welcome" or "Search") on the button
-            draw_texture(
-                texture[0],
-                MenuConstants.PADDING_LEFT.value + MenuConstants.BUTTON_OFFSET_X.value,
-                y + MenuConstants.BUTTON_OFFSET_Y.value,
-                width,
-                height
-            )
+        # Draw each text button
+        for item in MenuItems:
+            is_active = (item.name == self.active)
 
-            # Move down to where the next button should go
-            y += height + MenuConstants.BUTTON_SPACING.value
+            if is_active:
+                draw_rect(0, y, btn_w, btn_h, MenuConstants.ACTIVE_BG.value)
+                draw_rect(
+                    0,
+                    y,
+                    MenuConstants.ACTIVE_INDICATOR_WIDTH.value,
+                    btn_h,
+                    MenuConstants.ACTIVE_INDICATOR_COLOR.value,
+                )
+
+            state = "active" if is_active else "inactive"
+            tex_id, text_w, text_h = self.text_textures[item.name][state]
+
+            text_x = MenuConstants.PADDING_LEFT.value + MenuConstants.BUTTON_OFFSET_X.value
+            text_y = y + (btn_h - text_h) / 2
+            draw_texture(tex_id, text_x, text_y, text_w, text_h)
+
+            y += btn_h + MenuConstants.BUTTON_SPACING.value
 
     def handle_click(self, x: float, y: float) -> bool:
         """Handle click and update the active item if a button is hit.
@@ -115,37 +184,30 @@ class Sidebar:
         Returns:
             bool: True if a sidebar button was activated.
         """
-        # If they clicked to the right of the sidebar, ignore it
-        
         if x > MenuConstants.WIDTH.value:
             return False
 
-        # Start at the top where the first button is
         btn_y = MenuConstants.PADDING_TOP.value
+        btn_h = MenuConstants.BUTTON_HEIGHT.value
 
-        # Check each button to see if they clicked on it
-        for name, texture in self.textures.items():
-            height = texture[1].height//MenuConstants.BUTTON_IMAGE_SCALE.value
-            # Check if the click is inside this button's rectangle
-            if (MenuConstants.PADDING_LEFT.value <= x <= MenuConstants.WIDTH.value - MenuConstants.PADDING_LEFT.value and
-                btn_y <= y <= btn_y + height):
+        for item in MenuItems:
+            if (0 <= x <= MenuConstants.WIDTH.value and
+                    btn_y <= y <= btn_y + btn_h):
 
                 # Handle Contact Support as an action (open email)
-                if "CONTACT".lower() in name.lower():
+                if "CONTACT".lower() in item.name.lower():
                     self._open_support_email()
                     return True
 
                 # Otherwise, switch to the view
-                self.active = name.lower()
+                self.active = item.name
                 if self.view_mgr:
-                    self.view_mgr.switch_to(name)
+                    self.view_mgr.switch_to(item.name)
 
                 return True
 
-            # Move down to where the next button is
-            btn_y += height + MenuConstants.BUTTON_SPACING.value
+            btn_y += btn_h + MenuConstants.BUTTON_SPACING.value
 
-        # They didn't click on any button
         return False
 
     def _open_support_email(self):
@@ -154,5 +216,3 @@ class Sidebar:
         body = MenuConstants.BODY.value
         mailto_url = f"mailto:raydebra89@gmail.com?subject={urllib.parse.quote(subject)}&body={urllib.parse.quote(body)}"
         webbrowser.open(mailto_url)
-
-

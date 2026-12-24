@@ -1,7 +1,14 @@
 from datetime import datetime, timedelta
 from typing import List, Dict, Optional
 from enum import Enum
-import requests
+import json
+import urllib.error
+import urllib.request
+
+try:
+    import requests
+except ImportError:
+    requests = None
 
 
 class PlaidEnvironment(Enum):
@@ -69,19 +76,44 @@ class PlaidClient:
             Exception: If request fails
         """
         url = f"{self.environment}/{endpoint}"
-        payload['client_id'] = self.client_id
-        payload['secret'] = self.secret
+        request_payload = dict(payload)
+        request_payload['client_id'] = self.client_id
+        request_payload['secret'] = self.secret
 
+        if requests is not None:
+            try:
+                response = requests.post(url, json=request_payload, headers=self.base_headers)
+                if response.status_code >= 400:
+                    try:
+                        err_body = response.json()
+                        err_msg = err_body.get('error_message') or err_body.get('error_code') or response.text
+                    except Exception:
+                        err_msg = response.text
+                    raise Exception(f"Plaid API HTTP {response.status_code}: {err_msg}")
+                return response.json()
+            except requests.exceptions.RequestException as e:
+                raise Exception(f"Plaid API request failed: {e}") from e
+
+        data = json.dumps(request_payload).encode('utf-8')
+        req = urllib.request.Request(
+            url,
+            data=data,
+            headers=self.base_headers,
+            method='POST'
+        )
         try:
-            response = requests.post(url, json=payload, headers=self.base_headers)
-            response.raise_for_status()
-            return response.json()
-        except requests.exceptions.HTTPError as e:
-            raise Exception(f"Plaid API HTTP error: {e}") from e
-        except requests.exceptions.RequestException as e:
+            with urllib.request.urlopen(req, timeout=30) as resp:
+                return json.loads(resp.read().decode('utf-8'))
+        except urllib.error.HTTPError as e:
+            body_text = e.read().decode('utf-8', errors='replace')
+            try:
+                err_body = json.loads(body_text)
+                err_msg = err_body.get('error_message') or err_body.get('error_code') or body_text
+            except Exception:
+                err_msg = body_text
+            raise Exception(f"Plaid API HTTP {e.code}: {err_msg}") from e
+        except urllib.error.URLError as e:
             raise Exception(f"Plaid API request failed: {e}") from e
-        except Exception as e:
-            raise Exception(f"Plaid API error: {e}") from e
 
     def create_link_token(
         self,

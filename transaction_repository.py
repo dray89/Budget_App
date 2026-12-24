@@ -171,3 +171,82 @@ class TransactionRepository:
         conn.close()
 
         return rows_deleted
+
+    def get_transaction_by_id(self, transaction_id: str) -> Optional[dict]:
+        """Fetch a single transaction row by transaction_id.
+
+        Args:
+            transaction_id: Primary key of the transaction
+
+        Returns:
+            Dict with transaction fields, or None if not found
+        """
+        conn = self._get_connection()
+        cursor = conn.cursor()
+
+        cursor.execute(
+            f"""
+            SELECT {DBColumnNames.TRANSACTION_ID.value},
+                   {DBColumnNames.DATE.value},
+                   {DBColumnNames.MERCHANT_NAME.value},
+                   {DBColumnNames.AMOUNT.value},
+                   {DBColumnNames.CATEGORY_PRIMARY.value}
+            FROM {TableNames.TRANSACTIONS.value}
+            WHERE {DBColumnNames.TRANSACTION_ID.value} = ?
+            """,
+            (transaction_id,),
+        )
+        row = cursor.fetchone()
+        conn.close()
+
+        if not row:
+            return None
+
+        return {
+            DBColumnNames.TRANSACTION_ID.value: row[0],
+            DBColumnNames.DATE.value: row[1],
+            DBColumnNames.MERCHANT_NAME.value: row[2],
+            DBColumnNames.AMOUNT.value: row[3],
+            DBColumnNames.CATEGORY_PRIMARY.value: row[4],
+        }
+
+    def update_transaction_by_id(
+        self,
+        transaction_id: str,
+        date: str,
+        merchant_name: str,
+        amount: float,
+        category_primary: str,
+    ) -> bool:
+        """Update all editable fields of a single transaction by transaction_id.
+
+        Args:
+            transaction_id: Primary key of the transaction
+            date: Normalized date string (YYYY-MM-DD)
+            merchant_name: Merchant / payee name
+            amount: Signed transaction amount
+            category_primary: Primary category string
+
+        Returns:
+            True if a row was updated, False otherwise
+        """
+        conn = self._get_connection()
+        cursor = conn.cursor()
+
+        cursor.execute(
+            f"""
+            UPDATE {TableNames.TRANSACTIONS.value}
+            SET {DBColumnNames.DATE.value} = ?,
+                {DBColumnNames.MERCHANT_NAME.value} = ?,
+                {DBColumnNames.AMOUNT.value} = ?,
+                {DBColumnNames.CATEGORY_PRIMARY.value} = ?
+            WHERE {DBColumnNames.TRANSACTION_ID.value} = ?
+            """,
+            (date, merchant_name, amount, category_primary, transaction_id),
+        )
+        updated = cursor.rowcount > 0
+
+        conn.commit()
+        conn.close()
+
+        return updated

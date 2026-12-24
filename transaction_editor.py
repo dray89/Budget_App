@@ -6,6 +6,7 @@ from mock_data_source import MockDataSource
 from transaction_repository import TransactionRepository
 from dropdown import Dropdown, DropdownConstants
 from selectable_list import SelectableList, SelectableListConstants
+from textbox import TextBox
 from datetime import datetime
 from glfw_wrapper import GLFWConstants
 import gl_wrapper as gl
@@ -94,6 +95,38 @@ class CategoryEditorConstants(Enum):
     DELETE_BTN_CONFIRM_SHADOW_COLOR = (105, 24, 0, 255)  # Deeper reddish-orange
     DELETE_BTN_SPACING = 20
 
+    # Inline Edit button (Transaction mode)
+    EDIT_BTN_TEXT = "Edit"
+    EDIT_BTN_WIDTH = 100
+    EDIT_BTN_HEIGHT = 40
+    EDIT_BTN_TEXT_SIZE = 18
+    EDIT_BTN_TEXT_THICKNESS = 5
+    EDIT_BTN_TEXT_COLOR = (255, 255, 255, 255)
+    EDIT_BTN_SHADOW_COLOR = (49, 126, 241, 255)
+
+    # Inline Edit panel Save / Cancel buttons
+    SAVE_BTN_TEXT = "Save"
+    SAVE_BTN_WIDTH = 110
+    SAVE_BTN_HEIGHT = 36
+    SAVE_BTN_TEXT_SIZE = 16
+    SAVE_BTN_TEXT_THICKNESS = 5
+    SAVE_BTN_TEXT_COLOR = (255, 255, 255, 255)
+    SAVE_BTN_SHADOW_COLOR = (32, 130, 115, 255)  # Bohemian teal
+
+    CANCEL_BTN_TEXT = "Cancel"
+    CANCEL_BTN_WIDTH = 110
+    CANCEL_BTN_HEIGHT = 36
+    CANCEL_BTN_TEXT_SIZE = 16
+    CANCEL_BTN_TEXT_THICKNESS = 5
+    CANCEL_BTN_TEXT_COLOR = (255, 255, 255, 255)
+    CANCEL_BTN_SHADOW_COLOR = (100, 116, 139, 255)  # Muted slate
+
+    EDIT_PANEL_HEIGHT = 270
+    EDIT_PANEL_BG = (0.97, 0.97, 0.98, 1.0)
+    EDIT_PANEL_BORDER = (0.82, 0.85, 0.89, 1.0)
+    EDIT_STATUS_ERROR_COLOR = (130, 50, 30, 255)
+    EDIT_STATUS_OK_COLOR = (32, 130, 115, 255)
+
     # More button
     MORE_BTN_HEIGHT = 30
     MORE_BTN_TEXT = "More"
@@ -143,6 +176,13 @@ class CategoryEditor:
         self.toggle_mode_btn_bounds = None
         self.delete_btn_bounds = None
         self.delete_confirm_pending = False
+        self.edit_btn_bounds = None
+        self.save_edit_btn_bounds = None
+        self.cancel_edit_btn_bounds = None
+        self.editing_transaction_id = None
+        self.edit_widgets = None
+        self.edit_status_message = ""
+        self.edit_status_is_error = False
         self.item_id_map = {}  # Maps display row string -> transaction_id
         self.category_dropdown = None
         self.item_list = None
@@ -294,26 +334,54 @@ class CategoryEditor:
         
 
     def draw_dropdown(self):
-        # Draw dropdown
-        self.draw_dropdown_subtitle()
+        if self.show_merchants:
+            # Merchant mode: keep category assignment dropdown & Submit button
+            self.edit_btn_bounds = None
+            self.save_edit_btn_bounds = None
+            self.cancel_edit_btn_bounds = None
+            self.delete_btn_bounds = None
 
-        self.category_dropdown.y = self.start_y
+            self.draw_dropdown_subtitle()
+            self.category_dropdown.y = self.start_y
+            self.category_dropdown.draw()
+            self.other_input_box()
 
-        self.category_dropdown.draw()
+            self.start_y += self.category_dropdown.height + CategoryEditorConstants.DROPDOWN_PADDING.value
 
-        self.other_input_box()
+            self.draw_submit_button()
+            self.draw_toggle_mode_button()
+            self.start_y += CategoryEditorConstants.SUBMIT_BTN_HEIGHT.value
 
-        self.start_y += self.category_dropdown.height + CategoryEditorConstants.DROPDOWN_PADDING.value
+            self.category_dropdown.draw_list()
+        else:
+            # Transaction mode: hide category assignment, show Edit | Edit by Merchant | Delete
+            self.submit_btn_bounds = None
+            self.start_y += 10
 
-        self.draw_submit_button()
+            self.draw_edit_button()
+            self.draw_toggle_mode_button()
+            self.draw_delete_button()
+            self.start_y += CategoryEditorConstants.EDIT_BTN_HEIGHT.value
 
-        self.draw_toggle_mode_button()
-
-        self.draw_delete_button()
-
-        self.start_y += CategoryEditorConstants.SUBMIT_BTN_HEIGHT.value
-
-        self.category_dropdown.draw_list()
+            if self.editing_transaction_id and self.edit_widgets:
+                self.draw_edit_panel()
+            elif self.edit_status_message:
+                self.start_y += 12
+                self.text_renderer.get_font(ViewConstants.FONT_TYPE.value, 13)
+                color = (
+                    CategoryEditorConstants.EDIT_STATUS_ERROR_COLOR.value
+                    if self.edit_status_is_error
+                    else CategoryEditorConstants.EDIT_STATUS_OK_COLOR.value
+                )
+                self.text_renderer.draw_text_over_image(
+                    self.edit_status_message,
+                    CategoryEditorConstants.START_X.value,
+                    self.start_y,
+                    ViewConstants.WINDOW_WIDTH.value,
+                    ViewConstants.WINDOW_HEIGHT.value,
+                    color,
+                )
+                self.start_y += 22
 
     def draw_submit_button(self):
         # Draw submit button
@@ -348,9 +416,52 @@ class CategoryEditor:
             self.start_y + CategoryEditorConstants.SUBMIT_BTN_HEIGHT.value
         )
 
+    def draw_edit_button(self):
+        # Only shown in Transaction mode
+        btn_x = CategoryEditorConstants.START_X.value
+        btn_y = self.start_y
+        font = self.text_renderer.get_font(
+            ViewConstants.FONT_TYPE.value,
+            CategoryEditorConstants.EDIT_BTN_TEXT_SIZE.value,
+        )
+
+        draw_button_cutout(
+            self.text_renderer,
+            self.background.texture_id,
+            btn_x,
+            btn_y,
+            CategoryEditorConstants.EDIT_BTN_WIDTH.value,
+            CategoryEditorConstants.EDIT_BTN_HEIGHT.value,
+            CategoryEditorConstants.EDIT_BTN_TEXT.value,
+            ViewConstants.WINDOW_WIDTH.value,
+            font,
+            0,
+            0,
+            CategoryEditorConstants.EDIT_BTN_TEXT_SIZE.value,
+            CategoryEditorConstants.EDIT_BTN_TEXT_THICKNESS.value,
+            CategoryEditorConstants.EDIT_BTN_TEXT_COLOR.value,
+            CategoryEditorConstants.EDIT_BTN_SHADOW_COLOR.value,
+        )
+
+        self.edit_btn_bounds = (
+            btn_x,
+            btn_y,
+            btn_x + CategoryEditorConstants.EDIT_BTN_WIDTH.value,
+            btn_y + CategoryEditorConstants.EDIT_BTN_HEIGHT.value,
+        )
+
     def draw_toggle_mode_button(self):
-        # Draw toggle mode button next to submit button
-        btn_x = CategoryEditorConstants.START_X.value + CategoryEditorConstants.SUBMIT_BTN_WIDTH.value + CategoryEditorConstants.TOGGLE_BTN_SPACING.value
+        # Draw toggle mode button next to Submit (Merchant mode) or Edit (Transaction mode)
+        leading_width = (
+            CategoryEditorConstants.SUBMIT_BTN_WIDTH.value
+            if self.show_merchants
+            else CategoryEditorConstants.EDIT_BTN_WIDTH.value
+        )
+        btn_x = (
+            CategoryEditorConstants.START_X.value
+            + leading_width
+            + CategoryEditorConstants.TOGGLE_BTN_SPACING.value
+        )
         btn_y = self.start_y
         btn_text = "Edit by Merchant" if not self.show_merchants else "Edit by Transaction"
 
@@ -369,7 +480,7 @@ class CategoryEditor:
             0,
             0,
             CategoryEditorConstants.SUBMIT_BTN_TEXT_SIZE.value,
-            CategoryEditorConstants.SUBMIT_BTN_TEXT_THICKNESS.value, 
+            CategoryEditorConstants.SUBMIT_BTN_TEXT_THICKNESS.value,
             CategoryEditorConstants.TOGGLE_BTN_TEXT_COLOR.value,
             CategoryEditorConstants.TOGGLE_BTN_SHADOW_COLOR.value
         )
@@ -391,7 +502,7 @@ class CategoryEditor:
 
         btn_x = (
             CategoryEditorConstants.START_X.value
-            + CategoryEditorConstants.SUBMIT_BTN_WIDTH.value
+            + CategoryEditorConstants.EDIT_BTN_WIDTH.value
             + CategoryEditorConstants.TOGGLE_BTN_SPACING.value
             + CategoryEditorConstants.TOGGLE_BTN_WIDTH.value
             + CategoryEditorConstants.DELETE_BTN_SPACING.value
@@ -438,6 +549,147 @@ class CategoryEditor:
             btn_x + CategoryEditorConstants.DELETE_BTN_WIDTH.value,
             btn_y + CategoryEditorConstants.DELETE_BTN_HEIGHT.value,
         )
+
+    def draw_edit_panel(self):
+        """Draw inline full-field editor panel for the selected transaction."""
+        self.start_y += 20
+        panel_x = CategoryEditorConstants.START_X.value
+        panel_y = self.start_y
+        panel_w = 530
+        panel_h = CategoryEditorConstants.EDIT_PANEL_HEIGHT.value - 20
+        pad = 20
+
+        # Panel background and border
+        draw_rect(panel_x, panel_y, panel_w, panel_h, CategoryEditorConstants.EDIT_PANEL_BG.value)
+        bw = 1
+        bc = CategoryEditorConstants.EDIT_PANEL_BORDER.value
+        draw_rect(panel_x, panel_y, panel_w, bw, bc)
+        draw_rect(panel_x, panel_y + panel_h - bw, panel_w, bw, bc)
+        draw_rect(panel_x, panel_y, bw, panel_h, bc)
+        draw_rect(panel_x + panel_w - bw, panel_y, bw, panel_h, bc)
+
+        label_font_size = 12
+        self.text_renderer.get_font(ViewConstants.FONT_TYPE.value, label_font_size)
+        label_color = CategoryEditorConstants.TEXT_SECONDARY.value
+        inner_x = panel_x + pad
+        cur_y = panel_y + 14
+
+        # Row 1: Date | Type | Amount
+        self.text_renderer.draw_text_over_image("Date (YYYY-MM-DD)", inner_x, cur_y, ViewConstants.WINDOW_WIDTH.value, ViewConstants.WINDOW_HEIGHT.value, label_color)
+        self.text_renderer.draw_text_over_image("Type", inner_x + 170, cur_y, ViewConstants.WINDOW_WIDTH.value, ViewConstants.WINDOW_HEIGHT.value, label_color)
+        self.text_renderer.draw_text_over_image("Amount", inner_x + 340, cur_y, ViewConstants.WINDOW_WIDTH.value, ViewConstants.WINDOW_HEIGHT.value, label_color)
+        cur_y += 18
+
+        date_box = self.edit_widgets["date"]
+        type_dd = self.edit_widgets["txn_type"]
+        amount_box = self.edit_widgets["amount"]
+        date_box.x, date_box.y, date_box.width = inner_x, cur_y, 150
+        type_dd.x, type_dd.y, type_dd.width = inner_x + 170, cur_y, 150
+        amount_box.x, amount_box.y, amount_box.width = inner_x + 340, cur_y, 150
+        date_box.draw()
+        type_dd.draw()
+        amount_box.draw()
+        cur_y += 48
+
+        # Row 2: Merchant
+        self.text_renderer.get_font(ViewConstants.FONT_TYPE.value, label_font_size)
+        self.text_renderer.draw_text_over_image("Merchant", inner_x, cur_y, ViewConstants.WINDOW_WIDTH.value, ViewConstants.WINDOW_HEIGHT.value, label_color)
+        cur_y += 18
+        merchant_box = self.edit_widgets["merchant"]
+        merchant_box.x, merchant_box.y, merchant_box.width = inner_x, cur_y, 490
+        merchant_box.draw()
+        cur_y += 48
+
+        # Row 3: Category (+ Other write-in box when selected)
+        self.text_renderer.get_font(ViewConstants.FONT_TYPE.value, label_font_size)
+        self.text_renderer.draw_text_over_image("Category", inner_x, cur_y, ViewConstants.WINDOW_WIDTH.value, ViewConstants.WINDOW_HEIGHT.value, label_color)
+        cat_dd = self.edit_widgets["category"]
+        show_other = (cat_dd.get_selected_value() == "Other")
+        if show_other:
+            self.text_renderer.draw_text_over_image("New Category", inner_x + 260, cur_y, ViewConstants.WINDOW_WIDTH.value, ViewConstants.WINDOW_HEIGHT.value, label_color)
+        cur_y += 18
+        cat_dd.x, cat_dd.y, cat_dd.width = inner_x, cur_y, 240
+        cat_dd.draw()
+        if show_other:
+            custom_box = self.edit_widgets["custom_category"]
+            custom_box.x, custom_box.y, custom_box.width = inner_x + 260, cur_y, 230
+            custom_box.draw()
+        cur_y += 50
+
+        # Row 4: Save / Cancel buttons
+        save_x = inner_x
+        cancel_x = save_x + CategoryEditorConstants.SAVE_BTN_WIDTH.value + 16
+        save_font = self.text_renderer.get_font(ViewConstants.FONT_TYPE.value, CategoryEditorConstants.SAVE_BTN_TEXT_SIZE.value)
+        draw_button_cutout(
+            self.text_renderer,
+            self.background.texture_id,
+            save_x,
+            cur_y,
+            CategoryEditorConstants.SAVE_BTN_WIDTH.value,
+            CategoryEditorConstants.SAVE_BTN_HEIGHT.value,
+            CategoryEditorConstants.SAVE_BTN_TEXT.value,
+            ViewConstants.WINDOW_WIDTH.value,
+            save_font,
+            0,
+            0,
+            CategoryEditorConstants.SAVE_BTN_TEXT_SIZE.value,
+            CategoryEditorConstants.SAVE_BTN_TEXT_THICKNESS.value,
+            CategoryEditorConstants.SAVE_BTN_TEXT_COLOR.value,
+            CategoryEditorConstants.SAVE_BTN_SHADOW_COLOR.value,
+        )
+        self.save_edit_btn_bounds = (
+            save_x,
+            cur_y,
+            save_x + CategoryEditorConstants.SAVE_BTN_WIDTH.value,
+            cur_y + CategoryEditorConstants.SAVE_BTN_HEIGHT.value,
+        )
+
+        draw_button_cutout(
+            self.text_renderer,
+            self.background.texture_id,
+            cancel_x,
+            cur_y,
+            CategoryEditorConstants.CANCEL_BTN_WIDTH.value,
+            CategoryEditorConstants.CANCEL_BTN_HEIGHT.value,
+            CategoryEditorConstants.CANCEL_BTN_TEXT.value,
+            ViewConstants.WINDOW_WIDTH.value,
+            save_font,
+            0,
+            0,
+            CategoryEditorConstants.CANCEL_BTN_TEXT_SIZE.value,
+            CategoryEditorConstants.CANCEL_BTN_TEXT_THICKNESS.value,
+            CategoryEditorConstants.CANCEL_BTN_TEXT_COLOR.value,
+            CategoryEditorConstants.CANCEL_BTN_SHADOW_COLOR.value,
+        )
+        self.cancel_edit_btn_bounds = (
+            cancel_x,
+            cur_y,
+            cancel_x + CategoryEditorConstants.CANCEL_BTN_WIDTH.value,
+            cur_y + CategoryEditorConstants.CANCEL_BTN_HEIGHT.value,
+        )
+
+        # Status / validation message next to buttons
+        if self.edit_status_message:
+            self.text_renderer.get_font(ViewConstants.FONT_TYPE.value, 12)
+            status_color = (
+                CategoryEditorConstants.EDIT_STATUS_ERROR_COLOR.value
+                if self.edit_status_is_error
+                else CategoryEditorConstants.EDIT_STATUS_OK_COLOR.value
+            )
+            self.text_renderer.draw_text_over_image(
+                self.edit_status_message,
+                cancel_x + CategoryEditorConstants.CANCEL_BTN_WIDTH.value + 16,
+                cur_y + 10,
+                ViewConstants.WINDOW_WIDTH.value,
+                ViewConstants.WINDOW_HEIGHT.value,
+                status_color,
+            )
+
+        # Draw open dropdown lists last so they float above inputs and buttons
+        type_dd.draw_list()
+        cat_dd.draw_list()
+
+        self.start_y += panel_h
 
 
     def draw_dropdown_subtitle(self, text= "Assign a new category"):
@@ -636,6 +888,150 @@ class CategoryEditor:
         self.search_text = ""
         self.load_data()
 
+    def _parse_edit_date(self, date_str: str):
+        """Parse date string in YYYY-MM-DD, MM/DD/YYYY, or MM-DD-YYYY format."""
+        cleaned = date_str.strip()
+        for fmt in ("%Y-%m-%d", "%m/%d/%Y", "%m-%d-%Y"):
+            try:
+                return datetime.strptime(cleaned, fmt).strftime("%Y-%m-%d")
+            except ValueError:
+                continue
+        return None
+
+    def _unfocus_edit_textboxes(self):
+        if not self.edit_widgets:
+            return
+        for key in ("date", "merchant", "amount", "custom_category"):
+            self.edit_widgets[key].is_focused = False
+
+    def handle_edit(self):
+        """Open the inline edit panel pre-filled with the selected transaction."""
+        if self.show_merchants or not self.item_list:
+            return
+
+        selected_items = self.item_list.get_selected_values()
+        transaction_ids = [
+            self.item_id_map[item]
+            for item in selected_items
+            if item in self.item_id_map
+        ]
+
+        if not transaction_ids:
+            self.editing_transaction_id = None
+            self.edit_widgets = None
+            self.edit_status_message = "Select a transaction to edit."
+            self.edit_status_is_error = True
+            return
+
+        txn_id = transaction_ids[0]
+        txn = self.transaction_repository.get_transaction_by_id(txn_id)
+        if not txn:
+            self.edit_status_message = "Could not load transaction."
+            self.edit_status_is_error = True
+            return
+
+        raw_date = str(txn.get(DBColumnNames.DATE.value) or "")
+        raw_date = raw_date.split(" ")[0].split("T")[0]
+        merchant = str(txn.get(DBColumnNames.MERCHANT_NAME.value) or "")
+        amount = float(txn.get(DBColumnNames.AMOUNT.value) or 0.0)
+        raw_cat = str(txn.get(DBColumnNames.CATEGORY_PRIMARY.value) or "")
+
+        if "transfer" in raw_cat.lower():
+            default_type = "Transfers"
+        elif amount > 0:
+            default_type = "Income"
+        else:
+            default_type = "Expenses"
+
+        type_options = ["Income", "Expenses", "Transfers"]
+        type_idx = type_options.index(default_type)
+
+        cat_options = list(self.categories) if getattr(self, "categories", None) else ["Other"]
+        if "Other" not in cat_options:
+            cat_options.append("Other")
+        display_cat = raw_cat.replace("_", " ").strip().title()
+        if display_cat and display_cat not in cat_options:
+            cat_options.append(display_cat)
+            cat_options.sort()
+        cat_idx = cat_options.index(display_cat) if display_cat in cat_options else cat_options.index("Other")
+
+        self.editing_transaction_id = txn_id
+        self.edit_status_message = ""
+        self.edit_status_is_error = False
+        self.search_bar_focused = False
+        self.edit_widgets = {
+            "date": TextBox(0, 0, 150, placeholder="YYYY-MM-DD", initial_value=raw_date, height=DropdownConstants.DROPDOWN_HEIGHT.value),
+            "txn_type": Dropdown(x=0, y=0, width=150, options=type_options, selected_index=type_idx),
+            "amount": TextBox(0, 0, 150, placeholder="0.00", initial_value=f"{abs(amount):.2f}", height=DropdownConstants.DROPDOWN_HEIGHT.value),
+            "merchant": TextBox(0, 0, 490, placeholder="Merchant name", initial_value=merchant, height=DropdownConstants.DROPDOWN_HEIGHT.value),
+            "category": Dropdown(x=0, y=0, width=240, options=cat_options, selected_index=cat_idx),
+            "custom_category": TextBox(0, 0, 230, placeholder="New category...", initial_value="", height=DropdownConstants.DROPDOWN_HEIGHT.value),
+        }
+
+    def handle_save_edit(self):
+        """Validate and persist inline edits to the selected transaction."""
+        if not self.editing_transaction_id or not self.edit_widgets:
+            return
+
+        normalized_date = self._parse_edit_date(self.edit_widgets["date"].value)
+        if not normalized_date:
+            self.edit_status_message = "Invalid date format"
+            self.edit_status_is_error = True
+            return
+
+        merchant = self.edit_widgets["merchant"].value.strip()
+        if not merchant:
+            self.edit_status_message = "Merchant required"
+            self.edit_status_is_error = True
+            return
+
+        raw_amount = self.edit_widgets["amount"].value.strip().replace("$", "").replace(",", "")
+        try:
+            parsed_amount = float(raw_amount)
+        except ValueError:
+            self.edit_status_message = "Invalid amount"
+            self.edit_status_is_error = True
+            return
+
+        cat_value = self.edit_widgets["category"].get_selected_value()
+        if cat_value == "Other":
+            cat_value = self.edit_widgets["custom_category"].value.strip()
+            if not cat_value:
+                self.edit_status_message = "Category required"
+                self.edit_status_is_error = True
+                return
+
+        txn_type = self.edit_widgets["txn_type"].get_selected_value()
+        if txn_type == "Expenses":
+            parsed_amount = -abs(parsed_amount)
+        elif txn_type == "Income":
+            parsed_amount = abs(parsed_amount)
+        elif txn_type == "Transfers":
+            if "transfer" not in cat_value.lower():
+                cat_value = "TRANSFER_OUT" if parsed_amount < 0 else "TRANSFER_IN"
+
+        self.transaction_repository.update_transaction_by_id(
+            self.editing_transaction_id,
+            normalized_date,
+            merchant,
+            parsed_amount,
+            cat_value,
+        )
+
+        self.handle_cancel_edit()
+        self.item_list.selected_values.clear()
+        self.search_text = ""
+        self.load_data()
+
+    def handle_cancel_edit(self):
+        """Close the inline edit panel and clear edit state."""
+        self.editing_transaction_id = None
+        self.edit_widgets = None
+        self.save_edit_btn_bounds = None
+        self.cancel_edit_btn_bounds = None
+        self.edit_status_message = ""
+        self.edit_status_is_error = False
+
     def handle_click(self, x: float, y: float) -> str:
         """Handle mouse clicks.
 
@@ -647,7 +1043,51 @@ class CategoryEditor:
             View name to switch to, or None
         """
         # Custom logging logic: Handling click in CategoryEditor
-        # Check submit button click
+        # Handle open inline edit dropdowns first so clicks on options don't leak
+        if self.editing_transaction_id and self.edit_widgets:
+            for dd_key in ("txn_type", "category"):
+                dd = self.edit_widgets[dd_key]
+                if dd.is_open:
+                    dd.handle_click(x, y)
+                    self._unfocus_edit_textboxes()
+                    self.search_bar_focused = False
+                    return None
+
+            if self.save_edit_btn_bounds:
+                x1, y1, x2, y2 = self.save_edit_btn_bounds
+                if x1 <= x <= x2 and y1 <= y <= y2:
+                    self.handle_save_edit()
+                    return None
+
+            if self.cancel_edit_btn_bounds:
+                x1, y1, x2, y2 = self.cancel_edit_btn_bounds
+                if x1 <= x <= x2 and y1 <= y <= y2:
+                    self.handle_cancel_edit()
+                    return None
+
+            edit_clicked = False
+            for dd_key in ("txn_type", "category"):
+                if self.edit_widgets[dd_key].handle_click(x, y):
+                    edit_clicked = True
+            tb_keys = ["date", "merchant", "amount"]
+            if self.edit_widgets["category"].get_selected_value() == "Other":
+                tb_keys.append("custom_category")
+            for tb_key in tb_keys:
+                if self.edit_widgets[tb_key].handle_click(x, y):
+                    edit_clicked = True
+            if edit_clicked:
+                self.search_bar_focused = False
+                self.delete_confirm_pending = False
+                return None
+
+        # Check edit button click (Transaction mode)
+        if self.edit_btn_bounds:
+            x1, y1, x2, y2 = self.edit_btn_bounds
+            if x1 <= x <= x2 and y1 <= y <= y2:
+                self.handle_edit()
+                return None
+
+        # Check submit button click (Merchant mode)
         if self.submit_btn_bounds:
             x1, y1, x2, y2 = self.submit_btn_bounds
             if x1 <= x <= x2 and y1 <= y <= y2:
@@ -687,8 +1127,8 @@ class CategoryEditor:
                 self.item_list.items_to_show += SelectableListConstants.ITEMS_PER_PAGE.value
                 return None
 
-        # Handle dropdown click
-        if self.category_dropdown:
+        # Handle dropdown click (Merchant mode only)
+        if self.show_merchants and self.category_dropdown:
             self.category_dropdown.handle_click(x, y)
 
         # Handle all selectable list clicks (item_list and any child class lists)
@@ -724,6 +1164,8 @@ class CategoryEditor:
 
     def handle_toggle_mode(self):
         """Handle toggle mode button click - must be implemented in subclass."""
+        self.handle_cancel_edit()
+        self.delete_confirm_pending = False
         if self.show_merchants:
             self.show_merchants = False
             self.load_data()
@@ -734,8 +1176,12 @@ class CategoryEditor:
     def handle_mouse_move(self, x: float, y: float):
         """Handle mouse movement."""
         # Custom logging logic: Handling mouse movement in CategoryEditor
-        # Handle dropdown hover
-        if self.category_dropdown:
+        if self.editing_transaction_id and self.edit_widgets:
+            self.edit_widgets["txn_type"].handle_mouse_move(x, y)
+            self.edit_widgets["category"].handle_mouse_move(x, y)
+
+        # Handle dropdown hover (Merchant mode only)
+        if self.show_merchants and self.category_dropdown:
             self.category_dropdown.handle_mouse_move(x, y)
 
         # Handle item list hover
@@ -750,6 +1196,16 @@ class CategoryEditor:
     def handle_key(self, key, scancode, action, mods, window=None):
         """Handle keyboard input."""
         # Custom logging logic: Handling keyboard input in CategoryEditor
+        if self.editing_transaction_id and self.edit_widgets:
+            tb_keys = ["date", "merchant", "amount"]
+            if self.edit_widgets["category"].get_selected_value() == "Other":
+                tb_keys.append("custom_category")
+            for tb_key in tb_keys:
+                tb = self.edit_widgets[tb_key]
+                if tb.is_focused:
+                    tb.handle_key(key, action, mods)
+                    return
+
         if action == GLFWConstants.PRESS or action == GLFWConstants.REPEAT:
             # Handle search bar input if focused
             if self.search_bar_focused:
@@ -764,8 +1220,8 @@ class CategoryEditor:
                     self.custom_category_text += char
                 return
 
-            # Handle custom category input if input box is visible
-            if self.show_input_box:
+            # Handle custom category input if input box is visible (Merchant mode)
+            if self.show_merchants and self.show_input_box:
                 if key == GLFWConstants.KEY_BACKSPACE:
                     self.custom_category_text = self.custom_category_text[:-1]
                 elif key == GLFWConstants.KEY_ENTER:
@@ -828,7 +1284,12 @@ class CategoryEditor:
         Returns:
             Total height of content
         """
-        return self.num_rows * self.row_height
+        extra = (
+            CategoryEditorConstants.EDIT_PANEL_HEIGHT.value
+            if (not getattr(self, "show_merchants", True) and self.editing_transaction_id)
+            else 0
+        )
+        return self.num_rows * self.row_height + extra
 
     def format_transaction_rows(self, data_df):
         """Format transaction dataframe rows for SelectableList display.

@@ -186,6 +186,7 @@ class CategoryEditor:
         self.item_id_map = {}  # Maps display row string -> transaction_id
         self.category_dropdown = None
         self.item_list = None
+        self.show_merchants = False
         self.row_height = SelectableListConstants.ITEM_HEIGHT.value
         self.num_rows = 0 
 

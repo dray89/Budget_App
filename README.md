@@ -1,219 +1,159 @@
 # Spend-aholic
 
-A cash flow management application with Plaid API integration and modern UI.
+A desktop cash flow management and balance-forecasting application built with Python, OpenGL/GLFW, SQLite, and Plaid API integration.
+
+Spend-aholic focuses on **balance awareness**—tracking actual transactions, recurring planned entries, and projected balances over time so you can see what's coming and avoid overdraws or missed payments.
 
 ## Features
 
-- Calculate balance from transactions
-- Calculate total income and expenses
-- Monitor 30-day income and expense trends
-- Calculate average daily income and expenses
-- Calculate amount transferable
-- Calculate running totals
-- Generate summary reports
-- Connect to Plaid API for bank transactions
-- Manage Plaid Link tokens and access tokens
-- Retrieve account balances and transaction data
+- **Cash Flow Dashboard** (`dashboard.py`, `balance_graph.py`, `cash_flow.py`): Calculates current balance, income, expenses, next-30-day projections, year-to-date totals, and balance-over-time graphs.
+- **Transaction & Category Editors** (`transaction_editor.py`, `expense_category_editor.py`, `income_category_editor.py`, `transfer_category_editor.py`): Browse, filter, edit, categorize, and delete expenses, income, and transfers organized by date or merchant.
+- **Planned Transactions** (`transaction_form_base.py`, `planned_transaction_repository.py`): Add and manage recurring planned income, expenses, and transfers stored separately from actual bank transactions.
+- **Bulk Transaction Entry** (`bulk_transaction_entry.py`): Enter multiple transactions in one view.
+- **CSV Upload** (`upload_view.py`): Import bank transaction CSV files directly into the SQLite database. Required columns: `merchant_name`, `date`, `amount`, `category_primary`.
+- **Plaid Integration** (`plaid_client.py`, `plaid_link_manager.py`, `plaid_view.py`, `pull_plaid_data.py`): REST client with standard-library `urllib.request` fallback (when `requests` isn't installed), browser-based Plaid Link manager, and sandbox pull script.
 
-## Files
+## Navigation Views
 
-### Core Logic
-- `cash_flow.py`: CashFlow class with calculation functions
-- `plaid_client.py`: PlaidClient class for Plaid API integration
-- `mock_data_source.py`: MockDataSource for testing with Excel data
-- `planned_expense_repository.py`: SQLite repository for user-entered planned expenses
-- `budget.xlsx`: Sample budget spreadsheet (legacy)
+The left sidebar (`menu.py`) maps to these screens via `view_manager.py`:
 
-### Database
-- `budget_data.db`: SQLite database with Plaid-compatible transaction schema
-- `create_database.py`: Database schema creation script
-- `import_transactions.py`: Import bank CSV data into database
-- `transaction_data.csv`: Bank transaction export (imported to database)
-
-### UI Components
-- `view_constants.py`: UI constants and configuration
-- `view_manager.py`: View management system
-- `background.py`: Background rendering
-- `gl_wrapper.py`: OpenGL wrapper utilities
-- `glfw_wrapper.py`: GLFW window wrapper
-- `gui.py`: GUI components
-- `icon.py`: Application icon handling
-- `render_text.py`: Text rendering system
-- `scrollbar.py`: Scrollbar component
-- `welcome.py`: Welcome screen view
-- `menu.py`: Sidebar menu navigation
-- `eula.py`: End User License Agreement view
-- `dashboard.py`: Dashboard view (to be restructured to Cash Flow)
-- `transactions.py`: Transactions view (to be split into Expenses/Income)
-- `plaid_view.py`: Plaid connection view (to be moved to Settings)
-- `helpers.py`: Helper utilities
-- `Assets/`: UI assets directory
-- `create_placeholders.py`: Script to generate placeholder images
-
-## Database Schema
-
-The application uses a SQLite database with a Plaid-compatible transaction schema. This allows seamless integration with the Plaid API while supporting manual transaction imports.
-
-### Transaction Table Structure
-
-Main table: `transactions`
-- **Identification**: `transaction_id` (primary key), `account_id`
-- **Financial**: `amount`, `iso_currency_code`, `unofficial_currency_code`
-- **Temporal**: `date`, `authorized_date`, `datetime`, `authorized_datetime`
-- **Status**: `pending`, `pending_transaction_id`
-- **Merchant**: `merchant_name`, `merchant_entity_id`
-- **Location**: `location_address`, `location_city`, `location_region`, `location_postal_code`, `location_country`, `location_lat`, `location_lon`, `location_store_number`
-- **Payment Metadata**: `payment_meta_reference_number`, `payment_meta_ppd_id`, `payment_meta_payee`, `payment_meta_payer`, `payment_meta_payment_method`, `payment_meta_payment_processor`
-- **Categorization**: `category_primary`, `category_detailed`, `category_confidence_level`
-- **Additional**: `payment_channel`, `transaction_code`
-- **Custom**: `transferable_amount`, `transfer_flag`, `notes`
-
-Related table: `counterparties` (one-to-many with transactions)
-
-### Creating the Database
-
-```python
-# Create database with Plaid schema
-python create_database.py
-```
-
-### Importing Transaction Data
-
-```python
-# Import bank CSV data into database
-python import_transactions.py
-```
-
-The import script:
-- Parses bank transaction CSV files
-- Extracts merchant names from descriptions
-- Auto-categorizes transactions using Plaid category taxonomy
-- Determines payment channel (online, in store, other)
-- Generates unique transaction IDs
-- Imports data into Plaid-compatible schema
-
-## Usage
-
-### CashFlow Calculations
-
-```python
-from cash_flow import CashFlow
-from datetime import datetime
-
-# Initialize calculator
-cf = CashFlow()
-
-# Transaction format: list of dicts with 'amount' and 'date' keys
-transactions = [
-    {'amount': 100.0, 'date': datetime(2025, 7, 1)},
-    {'amount': -50.0, 'date': datetime(2025, 7, 2)},
-    {'amount': 200.0, 'date': datetime(2025, 7, 15)}
-]
-
-# Calculate balance
-balance = cf.calculate_balance(transactions)
-
-# Calculate income last 30 days
-income = cf.calculate_income_last_n_days(transactions, 30)
-
-# Get summary of all metrics
-summary = cf.calculate_summary(transactions)
-```
-
-### Plaid API Integration
-
-```python
-from plaid_client import PlaidClient, PlaidEnvironment, PlaidProduct, PlaidCountryCode
-from datetime import datetime
-
-# Initialize Plaid client
-plaid = PlaidClient(
-    client_id="your_client_id",
-    secret="your_secret",
-    environment=PlaidEnvironment.SANDBOX
-)
-
-# Create link token
-link_token_response = plaid.create_link_token(
-    user_id="user123",
-    products=[PlaidProduct.TRANSACTIONS],
-    country_codes=[PlaidCountryCode.US]
-)
-
-# Exchange public token for access token
-token_response = plaid.exchange_public_token("public_token_from_link")
-access_token = token_response['access_token']
-
-# Get account balances
-balances = plaid.get_balance(access_token)
-
-# Get recent transactions
-transactions = plaid.get_recent_transactions(access_token, days=30)
-```
-
-### Planned Expense Repository
-
-```python
-from planned_expense_repository import PlannedExpenseRepository, Recurrence
-
-# Initialize repository (uses AppData by default)
-repo = PlannedExpenseRepository()
-
-# Create a planned expense
-expense_id = repo.create(
-    description="Netflix Subscription",
-    amount=15.99,
-    category="Entertainment",
-    recurrence=Recurrence.MONTHLY.value,
-    start_date="2025-01-01",
-    tags=["streaming", "subscription"]
-)
-
-# Update an expense
-repo.update(expense_id, amount=17.99)
-
-# Get all active expenses
-expenses = repo.get_all(active_only=True)
-
-# Generate occurrences for date range
-occurrences = repo.generate_occurrences("2025-01-01", "2025-12-31")
-
-# Add/remove tags
-repo.add_tag(expense_id, "entertainment")
-repo.remove_tag(expense_id, "subscription")
-
-# Soft delete
-repo.delete(expense_id)
-```
+| Menu Item | View Module | Purpose |
+| --- | --- | --- |
+| Welcome | `welcome.py` | Getting started / landing screen |
+| Expenses | `expense_category_editor.py` | View, categorize, edit, and delete expenses |
+| Income | `income_category_editor.py` | View, categorize, edit, and delete income |
+| Transfers | `transfer_category_editor.py` | View, categorize, edit, and delete transfers |
+| Dashboard | `dashboard.py` | Balance, cash flow metrics, and graph view |
+| Add Planned | `transaction_form_base.py` | Add planned income, expenses, or transfers |
+| Plaid | `plaid_view.py` | Manage connected bank accounts via Plaid |
+| Upload | `upload_view.py` | Import CSV transactions into SQLite |
+| Contact | `menu.py` | Opens a pre-filled support email |
 
 ## Requirements
 
-- Python 3.x
-- requests
-- Pillow (for placeholder image generation)
-- PyOpenGL
-- glfw
-- pandas (for Excel data reading)
-- numpy (for data arrays)
-- openpyxl (for Excel file support)
+- Python 3.x (Windows desktop environment)
+- Dependencies listed in `requirements.txt` (`glfw`, `PyOpenGL`, `pandas`, `numpy`, `pillow`, `matplotlib`, `PySide6`)
+- Standard-library modules used by the app include `sqlite3`, `tkinter`, `urllib`, `http.server`, `threading`, and `webbrowser`
+- Optional: `requests` (used by `plaid_client.py` if installed; otherwise falls back to `urllib.request`) and `plaid-python` (for `pull_plaid_data.py`)
 
-## Development
+## Getting Started
 
-### Generating Placeholder Images
+### 1. Install Dependencies
 
-To regenerate placeholder images for new views:
+```bash
+pip install -r requirements.txt
+```
+
+### 2. Run the Application
+
+```bash
+python app.py
+```
+
+The window defaults to `1024x768` with a `160px` sidebar (`view_constants.py`).
+
+### 3. Databases
+
+By default, `MockDataSource` (`mock_data_source.py`) stores runtime SQLite databases in Windows AppData:
+
+- `%APPDATA%\budget_app\from_plaid.db` — actual imported transactions, counterparties, user transaction metadata, and merchant categories
+- `%APPDATA%\budget_app\user_added_transactions.db` — user-created planned transactions and tags
+
+To initialize a standalone local schema (`budget_data.db`) or run legacy CSV imports:
+
+```bash
+python create_database.py
+python import_transactions.py
+```
+
+### 4. Plaid Configuration
+
+`plaid_link_manager.py` and `pull_plaid_data.py` read credentials from environment variables:
+
+| Variable | Required | Notes |
+| --- | --- | --- |
+| `PLAID_CLIENT_ID` | Yes | Your Plaid client ID |
+| `PLAID_CODE` or `PLAID_SECRET` | Yes | Your Plaid secret key (`PLAID_SECRET` is checked first in `PlaidLinkManager`) |
+| `PLAID_ENV` | No | `SANDBOX` (default), `DEVELOPMENT`, or `PRODUCTION` |
+| `PLAID_SANDBOX_ACCESS_TOKEN` | Only for `pull_plaid_data.py` | Existing sandbox access token for pulling sample JSON data |
+
+> **Current status:** `plaid_view.py` is wired to `PlaidLinkManager` (`plaid_link_manager.py`), and `plaid_client.py` includes a `urllib.request` fallback and JSON error reporting.
+
+#### Using `PlaidClient` Directly
+
+```python
+from plaid_client import PlaidClient, PlaidEnvironment, PlaidProduct, PlaidCountryCode
+
+plaid = PlaidClient(
+    client_id="your_client_id",
+    secret="your_secret",
+    environment=PlaidEnvironment.SANDBOX,
+)
+
+link_token = plaid.create_link_token(
+    user_id="budget_app_local_user",
+    products=[PlaidProduct.TRANSACTIONS],
+    country_codes=[PlaidCountryCode.US],
+)
+
+token_response = plaid.exchange_public_token("public_token_from_link")
+access_token = token_response["access_token"]
+
+accounts = plaid.get_accounts(access_token)
+balances = plaid.get_balance(access_token)
+transactions = plaid.get_recent_transactions(access_token, days=30)
+```
+
+## Project Structure
+
+### Entry Point & App Shell
+- `app.py` — Main application coordinator, GLFW loop, scissor clipping, scrolling, and input routing
+- `view_manager.py` — View enum and screen switching
+- `view_constants.py` — Window size, card layout, shadow colors, and font constants
+- `menu.py` — Left navigation sidebar
+- `async_logger.py` — Background queue-based file logger
+
+### Data, Repositories & Business Logic
+- `cash_flow.py` — Balance, income, expense, transfer, and forecast calculations
+- `mock_data_source.py` — Loads transactions and planned entries from AppData SQLite databases
+- `transaction_repository.py` — SQLite access for actual transactions
+- `planned_transaction_repository.py` — SQLite repository for recurring planned transactions
+- `column_names.py` — Shared database column and category enums
+- `time_series.py` — Time series view/helpers
+
+### Plaid Integration
+- `plaid_client.py` — Plaid REST API client with `requests` / `urllib.request` support
+- `plaid_link_manager.py` — Background-thread Plaid Link flow using a local callback server and system browser
+- `plaid_view.py` — Connected bank accounts UI screen
+- `pull_plaid_data.py` — Utility script to pull sample Sandbox transactions to `plaid_structure_sample.json`
+
+### UI Rendering & Views
+- `gl_wrapper.py`, `glfw_wrapper.py`, `gui.py` — OpenGL/GLFW window and drawing wrappers
+- `background.py`, `helpers.py`, `icon.py`, `render_text.py` — Rendering utilities, textures, and text layout
+- `dropdown.py`, `textbox.py`, `scrollbar.py`, `selectable_list.py`, `graph.py` — Reusable UI widgets
+- `dashboard.py`, `balance_graph.py` — Dashboard metrics and balance graph
+- `transaction_editor.py`, `expense_category_editor.py`, `income_category_editor.py`, `transfer_category_editor.py` — Transaction and category editors
+- `transaction_form_base.py`, `add_planned_expense.py`, `add_planned_income.py`, `add_planned_transfer.py` — Planned transaction entry forms
+- `bulk_transaction_entry.py` — Bulk transaction entry view
+- `upload_view.py` — CSV upload view
+- `welcome.py`, `eula.py` — Welcome and EULA screens
+- `Assets/` — Images, icons, and visual assets (`create_placeholders.py` regenerates placeholder assets)
+
+### Scripts & Data Utilities
+- `create_database.py` — Creates a SQLite database with the Plaid-compatible schema
+- `import_transactions.py` — Legacy CSV importer into the Plaid-compatible schema
+- `import_new_transactions.py` — Additional transaction import script
+- `verify_db.py` — Database verification script
+
+## Development Notes
+
+- See `app_plan.md` and `todo.md` for architecture notes and task tracking.
+- Regenerate placeholder sidebar/UI assets if needed with:
 
 ```bash
 python create_placeholders.py
 ```
 
-This creates temporary sidebar text and icon images in the `Assets/` directory. Replace these with final branded assets when ready.
-
-### App Structure
-
-See `app_plan.md` for detailed architecture and feature specifications.
-See `todo.md` for current development tasks.
-
 ## Links
 
-raydebra.gumroad.com
+- `raydebra.gumroad.com`

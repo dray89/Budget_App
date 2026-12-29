@@ -1,5 +1,7 @@
 # Spend-aholic
 
+<img width="1000" height="787" alt="Screenshot 2026-12-29 083304" src="https://github.com/user-attachments/assets/0d457e9c-984b-4389-8e07-e638868f8ec5" />
+
 A desktop cash flow management and balance-forecasting application built with Python, OpenGL/GLFW, SQLite, and Plaid API integration.
 
 Spend-aholic focuses on **balance awareness**—tracking actual transactions, recurring planned entries, and projected balances over time so you can see what's coming and avoid overdraws or missed payments.

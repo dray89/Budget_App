@@ -71,7 +71,7 @@ class CategoryEditorConstants(Enum):
     SUBMIT_BTN_TEXT_SIZE = 18
     SUBMIT_BTN_TEXT_THICKNESS = 5
     SUBMIT_BTN_TEXT_COLOR = (255, 255, 255, 255)
-    SUBMIT_BTN_SHADOW_COLOR = (49, 126, 241, 255)
+    SUBMIT_BTN_SHADOW_COLOR = (130, 50, 30, 255)
     SUBMIT_BTN_MARGIN_TOP = 30
 
     # Toggle mode button
@@ -80,7 +80,7 @@ class CategoryEditorConstants(Enum):
     TOGGLE_BTN_TEXT_SIZE = 16
   
     TOGGLE_BTN_TEXT_COLOR = (255, 255, 255, 255)
-    TOGGLE_BTN_SHADOW_COLOR = (49, 126, 241, 255)
+    TOGGLE_BTN_SHADOW_COLOR = (130, 50, 30, 255)
     TOGGLE_BTN_SPACING = 20 
 
     # Delete button
@@ -102,7 +102,7 @@ class CategoryEditorConstants(Enum):
     EDIT_BTN_TEXT_SIZE = 18
     EDIT_BTN_TEXT_THICKNESS = 5
     EDIT_BTN_TEXT_COLOR = (255, 255, 255, 255)
-    EDIT_BTN_SHADOW_COLOR = (49, 126, 241, 255)
+    EDIT_BTN_SHADOW_COLOR = (130, 50, 30, 255)
 
     # Inline Edit panel Save / Cancel buttons
     SAVE_BTN_TEXT = "Save"

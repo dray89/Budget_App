@@ -34,7 +34,7 @@ class App:
 
         self.window = None
         self.icon = None
-        self.background = None
+        self.background = resource_path('Assets/background_8.png')
         self.view_manager = None
         self.sidebar = None
 
@@ -50,7 +50,7 @@ class App:
             self.icon = Icon()
 
             # Create the background (shared by all views)
-            self.background = Background(resource_path('Assets/background_5.png'))
+            self.background = Background(self.background)
 
             # Create the view manager with all screens (pass background reference)
             self.view_manager = ViewManager(self.background)

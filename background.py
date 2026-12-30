@@ -29,7 +29,7 @@ class BackgroundConstants(Enum):
 class Background:
     """Manages the textured background and white card that appears behind all views."""
 
-    def __init__(self, background_image: str = 'background_5.png'):
+    def __init__(self, background_image):
         """Initialize background with specified texture.
 
         Parameters

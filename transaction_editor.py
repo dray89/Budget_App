@@ -111,7 +111,7 @@ class CategoryEditorConstants(Enum):
     SAVE_BTN_TEXT_SIZE = 16
     SAVE_BTN_TEXT_THICKNESS = 5
     SAVE_BTN_TEXT_COLOR = (255, 255, 255, 255)
-    SAVE_BTN_SHADOW_COLOR = (32, 130, 115, 255)  # Bohemian teal
+    SAVE_BTN_SHADOW_COLOR = (130, 50, 30, 255)  # Reddish-orange / terracotta
 
     CANCEL_BTN_TEXT = "Cancel"
     CANCEL_BTN_WIDTH = 110
@@ -119,7 +119,7 @@ class CategoryEditorConstants(Enum):
     CANCEL_BTN_TEXT_SIZE = 16
     CANCEL_BTN_TEXT_THICKNESS = 5
     CANCEL_BTN_TEXT_COLOR = (255, 255, 255, 255)
-    CANCEL_BTN_SHADOW_COLOR = (100, 116, 139, 255)  # Muted slate
+    CANCEL_BTN_SHADOW_COLOR = (130, 50, 30, 255)  # Reddish-orange / terracotta
 
     EDIT_PANEL_HEIGHT = 270
     EDIT_PANEL_BG = (0.97, 0.97, 0.98, 1.0)
@@ -130,7 +130,7 @@ class CategoryEditorConstants(Enum):
     # More button
     MORE_BTN_HEIGHT = 30
     MORE_BTN_TEXT = "More"
-    MORE_BTN_TEXT_SIZE = 20
+    MORE_BTN_TEXT_SIZE = 14
     MORE_BTN_TEXT_COLOR = (21, 101, 192, 255)
     MORE_BTN_WIDTH = 100
 
@@ -1265,7 +1265,7 @@ class CategoryEditor:
                 text_size,
                 1,
                 (255, 255, 255, 255),
-                (80, 80, 80, 255)
+                (130, 50, 30, 255)
             )
 
             self.more_btn_bounds = (more_btn_x, more_btn_y, more_btn_x + width, more_btn_y + height)

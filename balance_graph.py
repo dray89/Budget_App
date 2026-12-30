@@ -80,7 +80,7 @@ class BalanceGraphConstants(Enum):
     VIEW_MORE_BTN_TEXT_OFFSET_Y = 13
     VIEW_MORE_BTN_TEXT_THICKNESS = 2
     VIEW_MORE_BTN_TEXT_COLOR = (255, 255, 255, 255)
-    VIEW_MORE_BTN_SHADOW_COLOR = (80, 80, 80, 255)
+    VIEW_MORE_BTN_SHADOW_COLOR = (130, 50, 30, 255)
     VIEW_MORE_BTN_MARGIN_TOP = 16
 
 
@@ -105,74 +105,72 @@ class BalanceGraph:
         self.graph_texture = None
         self._generate_graph()
 
+    def _build_daily_balance_series(self, actual_txns, planned_all, end_ts):
+        """Build one non-overlapping daily running balance series partitioned at today."""
+        today_ts = pd.Timestamp(datetime.now()).normalize()
+        frames = []
+
+        if actual_txns is not None and not actual_txns.empty:
+            actual_part = actual_txns[['date', 'amount']].copy()
+            actual_part['date'] = pd.to_datetime(actual_part['date']).dt.normalize()
+            actual_part = actual_part[actual_part['date'] <= today_ts]
+            if not actual_part.empty:
+                frames.append(actual_part)
+
+        if planned_all is not None and not planned_all.empty:
+            planned_part = planned_all[['date', 'amount']].copy()
+            planned_part['date'] = pd.to_datetime(planned_part['date']).dt.normalize()
+            planned_part = planned_part[(planned_part['date'] > today_ts) & (planned_part['date'] <= end_ts)]
+            if not planned_part.empty:
+                frames.append(planned_part)
+
+        if not frames:
+            full_dates = pd.date_range(today_ts, max(today_ts, end_ts), freq='D')
+            return pd.Series(0.0, index=full_dates)
+
+       
+        combined = pd.concat(frames, ignore_index=True).sort_values('date')
+        combined['balance'] = combined['amount'].cumsum(axis=0, skipna=True)
+
+        # End-of-day running balance for each date that has activity
+        daily_balance = combined.groupby('date')['balance'].last()
+
+        start_ts = min(daily_balance.index.min(), today_ts)
+        full_dates = pd.date_range(start_ts, max(today_ts, end_ts), freq='D')
+
+        # Carry the previous day's balance forward on days with no transactions
+        return daily_balance.reindex(full_dates).ffill().fillna(0.0)
+
     def _generate_graph(self):
         """Generate balance graph as OpenGL texture."""
-        # Custom logging logic: Generating balance graph
-
         # Get only transactions on or before today (exclude future planned rows synced into transactions)
         today_ts = pd.Timestamp(datetime.now()).normalize()
         transactions = self.data_source.transactions_corrected.copy()
-        transactions['date'] = pd.to_datetime(transactions['date'])
+        transactions['date'] = pd.to_datetime(transactions['date']).dt.normalize()
         transactions = transactions[transactions['date'] <= today_ts].sort_values('date')
 
-        # Calculate running balance for past/current transactions
-        transactions['balance'] = transactions['amount'].cumsum()
-
-        # Get current balance (last transaction on or before today)
-        current_balance = transactions['balance'].iloc[-1] if not transactions.empty else 0
-
-        # Get planned transactions
+        # Get planned transactions and expand recurrences
         planned_income = self.data_source.planned_income
         planned_expenses = self.data_source.planned_expenses
         planned_transfers = self.data_source.planned_transfers
-
-        # Combine all planned transactions
         planned_all = pd.concat([planned_income, planned_expenses, planned_transfers], ignore_index=True)
-
-        # Expand recurring transactions
         planned_all_expanded = self.expand_recurring_transactions(planned_all)
 
-        # Save copy for table before filtering
-        planned_for_table = planned_all_expanded.copy() if not planned_all_expanded.empty else pd.DataFrame()
+        # Build one shared daily balance series for both graph (90 days) and table
+        end_ts = today_ts + timedelta(days=90)
+        self.actual_transactions = transactions
+        self.planned_for_table = planned_all_expanded.copy() if not planned_all_expanded.empty else pd.DataFrame()
+        full_balances = self._build_daily_balance_series(transactions, self.planned_for_table, end_ts)
+        self.current_balance = float(full_balances.loc[today_ts])
 
-        # Filter to only 3 months from today for graph
-        today = datetime.now()
-        three_months_out = today + timedelta(days=90)
-
-        # Build a daily balance series so the line only drops on actual transaction dates
-        # (instead of drawing a steep diagonal ramp across empty days leading up to rent)
-        dates = []
-        balances = []
-        if not transactions.empty:
-            actual_daily = transactions.groupby(transactions['date'].dt.normalize())['amount'].sum().cumsum()
-            dates.extend(actual_daily.index.tolist())
-            balances.extend(actual_daily.tolist())
-
-        planned_filtered = pd.DataFrame()
-        if not planned_all_expanded.empty:
-            planned_all_expanded['date'] = pd.to_datetime(planned_all_expanded['date']).dt.normalize()
-            planned_filtered = planned_all_expanded[
-                (planned_all_expanded['date'] >= today_ts) & (planned_all_expanded['date'] <= three_months_out)
-            ].sort_values('date')
-
-        daily_changes = (
-            planned_filtered.groupby('date')['amount'].sum().to_dict()
-            if not planned_filtered.empty else {}
-        )
-        running_balance = current_balance
-        end_ts = pd.Timestamp(three_months_out).normalize()
-        day_cursor = today_ts
-        while day_cursor <= end_ts:
-            running_balance += daily_changes.get(day_cursor, 0.0)
-            dates.append(day_cursor)
-            balances.append(running_balance)
-            day_cursor += timedelta(days=1)
+        # Slice to today moving forward for the graph
+        graph_balances = full_balances.loc[today_ts:end_ts]
 
         # Create graph using Graph utility
         line_color = tuple(c/255 for c in BalanceGraphConstants.LINE_COLOR.value)
         self.graph_texture = self.graph.create_line_graph(
-            x_data=dates,
-            y_data=balances,
+            x_data=graph_balances.index.tolist(),
+            y_data=graph_balances.tolist(),
             xlabel='Date',
             ylabel='Balance ($)',
             line_color=line_color
@@ -180,42 +178,39 @@ class BalanceGraph:
 
         self.graph_width, self.graph_height = self.graph.get_texture_dimensions()
 
-        # Store daily balance data for table
-        self.planned_for_table = planned_for_table
-        self.current_balance = current_balance
+        # Slice the same series for the daily balance projection table
         self.daily_balances = self._calculate_daily_balances(
-            transactions, self.planned_for_table, self.current_balance, self.projection_days
+            self.actual_transactions, self.planned_for_table, self.current_balance, self.projection_days
         )
 
     def _calculate_daily_balances(self, transactions, planned_all, current_balance, days=14):
         """Calculate daily balance from today for the next `days` days."""
-        today = datetime.now().replace(hour=0, minute=0, second=0, microsecond=0)
-        end_date = today + timedelta(days=days - 1)
+        today_ts = pd.Timestamp(datetime.now()).normalize()
+        end_ts = today_ts + timedelta(days=days - 1)
 
-        daily_data = []
+        if transactions is not None:
+            full_balances = self._build_daily_balance_series(transactions, planned_all, end_ts)
+            table_series = full_balances.loc[today_ts:end_ts]
+            return pd.DataFrame({
+                'date': table_series.index.strftime('%Y-%m-%d'),
+                'balance': table_series.values,
+            })
 
-        # Prepare planned transactions
-        if not planned_all.empty:
-            planned_copy = planned_all.copy()
-            planned_copy['date'] = pd.to_datetime(planned_copy['date'])
+        # Fallback if only current_balance was passed
+        full_dates = pd.date_range(today_ts, end_ts, freq='D')
+        if planned_all is not None and not planned_all.empty:
+            planned_part = planned_all[['date', 'amount']].copy()
+            planned_part['date'] = pd.to_datetime(planned_part['date']).dt.normalize()
+            planned_part = planned_part[(planned_part['date'] > today_ts) & (planned_part['date'] <= end_ts)]
+            daily_changes = planned_part.groupby('date')['amount'].sum()
         else:
-            planned_copy = pd.DataFrame()
+            daily_changes = pd.Series(dtype=float)
 
-        current_day = today
-        while current_day <= end_date:
-            day_str = current_day.strftime('%Y-%m-%d')
-
-            # Get all planned transactions up to and including this day
-            if not planned_copy.empty:
-                transactions_up_to_day = planned_copy[planned_copy['date'] <= current_day]
-                day_balance = current_balance + transactions_up_to_day['amount'].sum()
-            else:
-                day_balance = current_balance
-
-            daily_data.append({'date': day_str, 'balance': day_balance})
-            current_day += timedelta(days=1)
-
-        return pd.DataFrame(daily_data)
+        table_series = current_balance + daily_changes.reindex(full_dates, fill_value=0.0).cumsum()
+        return pd.DataFrame({
+            'date': table_series.index.strftime('%Y-%m-%d'),
+            'balance': table_series.values,
+        })
 
     def draw_table(self):
         """Draw daily balance table."""

@@ -266,6 +266,8 @@ class CashFlow:
             return 0.0
 
         ytd_df = self.filter_by_year(transactions)
+        today = pd.Timestamp(self.date).normalize()
+        ytd_df = ytd_df[ytd_df[DBColumnNames.DATE.value] <= today]
         return float(ytd_df[DBColumnNames.AMOUNT.value].sum())
 
     def calculate_ytd_balance(self, transactions) -> float:

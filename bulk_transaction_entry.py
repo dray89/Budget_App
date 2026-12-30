@@ -54,7 +54,7 @@ class BulkTransactionEntryConstants(Enum):
     ADD_ROW_BTN_TEXT = "Add Row"
     ADD_ROW_BTN_TEXT_SIZE = 15
     ADD_ROW_BTN_TEXT_COLOR = (255, 255, 255, 255)
-    ADD_ROW_BTN_SHADOW_COLOR = (32, 130, 115, 255)  # Toned-down bohemian teal
+    ADD_ROW_BTN_SHADOW_COLOR = (130, 50, 30, 255)  # Reddish-orange / terracotta
     ADD_ROW_BTN_MARGIN_TOP = 20
 
     SAVE_BTN_WIDTH = 130
@@ -62,7 +62,7 @@ class BulkTransactionEntryConstants(Enum):
     SAVE_BTN_TEXT = "Save All"
     SAVE_BTN_TEXT_SIZE = 15
     SAVE_BTN_TEXT_COLOR = (255, 255, 255, 255)
-    SAVE_BTN_SHADOW_COLOR = (32, 130, 115, 255)  # Toned-down bohemian teal
+    SAVE_BTN_SHADOW_COLOR = (130, 50, 30, 255)  # Reddish-orange / terracotta
     SAVE_BTN_MARGIN_LEFT = 15
 
     BACK_BTN_WIDTH = 100
@@ -70,13 +70,13 @@ class BulkTransactionEntryConstants(Enum):
     BACK_BTN_TEXT = "Back"
     BACK_BTN_TEXT_SIZE = 15
     BACK_BTN_TEXT_COLOR = (255, 255, 255, 255)
-    BACK_BTN_SHADOW_COLOR = (100, 116, 139, 255)
+    BACK_BTN_SHADOW_COLOR = (130, 50, 30, 255)  # Reddish-orange / terracotta
     BACK_BTN_MARGIN_LEFT = 15
 
     REMOVE_BTN_TEXT = "X"
     REMOVE_BTN_TEXT_SIZE = 13
     REMOVE_BTN_TEXT_COLOR = (255, 255, 255, 255)
-    REMOVE_BTN_SHADOW_COLOR = (185, 28, 28, 255)
+    REMOVE_BTN_SHADOW_COLOR = (130, 50, 30, 255)  # Reddish-orange / terracotta
 
     BOTTOM_PADDING = 180
     STATUS_MARGIN_TOP = 16

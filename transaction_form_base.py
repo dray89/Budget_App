@@ -40,7 +40,7 @@ class TransactionFormBaseConstants(Enum):
     DELETE_BTN_TEXT_SIZE = 16
     DELETE_BTN_TEXT_THICKNESS = 1
     DELETE_BTN_TEXT_COLOR = (255, 255, 255, 255)
-    DELETE_BTN_SHADOW_COLOR = (220, 38, 38, 255)
+    DELETE_BTN_SHADOW_COLOR = (130, 50, 30, 255)
     DELETE_BTN_MARGIN_TOP = 20
 
     # Edit button
@@ -50,7 +50,7 @@ class TransactionFormBaseConstants(Enum):
     EDIT_BTN_TEXT_SIZE = 16
     EDIT_BTN_TEXT_THICKNESS = 1
     EDIT_BTN_TEXT_COLOR = (255, 255, 255, 255)
-    EDIT_BTN_SHADOW_COLOR = (251, 146, 60, 255)
+    EDIT_BTN_SHADOW_COLOR = (130, 50, 30, 255)
 
     # Add button
     ADD_BTN_WIDTH = 100
@@ -59,7 +59,7 @@ class TransactionFormBaseConstants(Enum):
     ADD_BTN_TEXT_SIZE = 16
     ADD_BTN_TEXT_THICKNESS = 1
     ADD_BTN_TEXT_COLOR = (255, 255, 255, 255)
-    ADD_BTN_SHADOW_COLOR = (34, 197, 94, 255)
+    ADD_BTN_SHADOW_COLOR = (130, 50, 30, 255)
 
     # Button spacing
     BTN_GAP = 15

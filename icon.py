@@ -3,13 +3,12 @@ from PIL import Image
 import gl_wrapper as gl
 from gl_wrapper import GLConstants
 import glfw_wrapper as glfw
-from pathlib import Path
+from helpers import resource_path
 
 
 class IconConstants(Enum):
     """Icon configuration constants for OpenGL texture rendering."""
-    BASE_DIR = Path(__file__).resolve().parent
-    ICON_PATH = BASE_DIR / "Assets" / "icon.png"
+    ICON_PATH = "Assets/icon.png"
     ICON_WIDTH = 32  # Windows taskbar icon size
     ICON_HEIGHT = 32  # Windows taskbar icon size
     SMALL_ICON_SIZE = 16  # Small icon for title bar
@@ -73,7 +72,7 @@ class Icon:
             If image loading fails.
         """
         try:
-            self.img_data = self.load_icon_from_file(IconConstants.ICON_PATH.value, IconConstants.TRANSPOSE.value)
+            self.img_data = self.load_icon_from_file(resource_path(IconConstants.ICON_PATH.value), IconConstants.TRANSPOSE.value)
         except FileNotFoundError as e:
             raise FileNotFoundError(f"Icon image not found: {IconConstants.ICON_PATH.value}") from e
         except Exception as e:

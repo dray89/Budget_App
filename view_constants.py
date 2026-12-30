@@ -4,7 +4,7 @@ from enum import Enum
 class ViewConstants(Enum):
     """Standard constants for all views with card layout."""
     # Application
-    APP_NAME = "Spend-aholic"
+    APP_NAME = "Spend-a-holic"
 
     # Window dimensions (source of truth)
     WINDOW_WIDTH = 1024

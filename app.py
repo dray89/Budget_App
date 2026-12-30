@@ -138,6 +138,8 @@ class App:
             self.content_height = current_view.get_content_height()   # Default to card height
         else:
             self.content_height = card_height
+        self.max_scroll = max(0, self.content_height - card_height)
+        self.scroll_offset = max(0, min(self.scroll_offset, self.max_scroll))
 
         # Set scissor box (origin is bottom-left in OpenGL)
         window_height = AppWindowConstants.WINDOW_HEIGHT.value

@@ -1,6 +1,6 @@
 from enum import Enum
 from render_text import TextRenderer
-from helpers import draw_rect, resource_path, draw_texture
+from helpers import draw_rect, resource_path, draw_texture, draw_button_cutout, calculate_text_width
 from view_constants import ViewConstants
 from mock_data_source import MockDataSource
 from graph import Graph
@@ -61,8 +61,9 @@ class BalanceGraphConstants(Enum):
     LINE_COLOR = (21, 101, 192)
 
     # Table
+    DEFAULT_PROJECTION_DAYS = 14
+    PROJECTION_INCREMENT_DAYS = 14
     TABLE_TITLE_SIZE = 24
-    TABLE_TITLE_TEXT = "Daily Balance Projection (Through End of Month)"
     TABLE_TITLE_MARGIN = 20
     TABLE_HEADER_SIZE = 16
     TABLE_ROW_SIZE = 14
@@ -70,6 +71,17 @@ class BalanceGraphConstants(Enum):
     TABLE_DATE_COL_WIDTH = 150
     TABLE_BALANCE_COL_WIDTH = 150
     TEXT_SECONDARY = (113, 128, 150, 255)
+
+    # View More button
+    VIEW_MORE_BTN_WIDTH = 150
+    VIEW_MORE_BTN_HEIGHT = 40
+    VIEW_MORE_BTN_TEXT = "View More"
+    VIEW_MORE_BTN_TEXT_SIZE = 14
+    VIEW_MORE_BTN_TEXT_OFFSET_Y = 13
+    VIEW_MORE_BTN_TEXT_THICKNESS = 2
+    VIEW_MORE_BTN_TEXT_COLOR = (255, 255, 255, 255)
+    VIEW_MORE_BTN_SHADOW_COLOR = (80, 80, 80, 255)
+    VIEW_MORE_BTN_MARGIN_TOP = 16
 
 
 class BalanceGraph:
@@ -86,6 +98,10 @@ class BalanceGraph:
             height=BalanceGraphConstants.GRAPH_HEIGHT.value,
             dpi=BalanceGraphConstants.GRAPH_DPI.value
         )
+        self.projection_days = BalanceGraphConstants.DEFAULT_PROJECTION_DAYS.value
+        self.view_more_btn_bounds = None
+        self.planned_for_table = pd.DataFrame()
+        self.current_balance = 0
         self.graph_texture = None
         self._generate_graph()
 
@@ -165,19 +181,16 @@ class BalanceGraph:
         self.graph_width, self.graph_height = self.graph.get_texture_dimensions()
 
         # Store daily balance data for table
-        self.daily_balances = self._calculate_daily_balances(transactions, planned_for_table, current_balance)
+        self.planned_for_table = planned_for_table
+        self.current_balance = current_balance
+        self.daily_balances = self._calculate_daily_balances(
+            transactions, self.planned_for_table, self.current_balance, self.projection_days
+        )
 
-    def _calculate_daily_balances(self, transactions, planned_all, current_balance):
-        """Calculate daily balance from today through end of current month."""
+    def _calculate_daily_balances(self, transactions, planned_all, current_balance, days=14):
+        """Calculate daily balance from today for the next `days` days."""
         today = datetime.now().replace(hour=0, minute=0, second=0, microsecond=0)
-
-        # Calculate end of month
-        if today.month == 12:
-            end_of_month = today.replace(day=31)
-        else:
-            # Get last day of current month
-            next_month = today.replace(day=28) + timedelta(days=4)
-            end_of_month = next_month - timedelta(days=next_month.day)
+        end_date = today + timedelta(days=days - 1)
 
         daily_data = []
 
@@ -189,7 +202,7 @@ class BalanceGraph:
             planned_copy = pd.DataFrame()
 
         current_day = today
-        while current_day <= end_of_month:
+        while current_day <= end_date:
             day_str = current_day.strftime('%Y-%m-%d')
 
             # Get all planned transactions up to and including this day
@@ -211,8 +224,9 @@ class BalanceGraph:
 
         # Draw table title
         self.text_renderer.get_font(ViewConstants.FONT_TYPE.value, BalanceGraphConstants.TABLE_TITLE_SIZE.value)
+        table_title = f"Daily Balance Projection (Next {self.projection_days} Days)"
         self.text_renderer.draw_text_over_image(
-            BalanceGraphConstants.TABLE_TITLE_TEXT.value,
+            table_title,
             x,
             y,
             ViewConstants.WINDOW_WIDTH.value,
@@ -273,7 +287,7 @@ class BalanceGraph:
 
         # Draw title
         x = ViewConstants.CARD_X.value + BalanceGraphConstants.START_X_OFFSET.value
-        y = self.start_y
+        y = self.start_y + 25
 
         self.text_renderer.get_font(ViewConstants.FONT_TYPE.value, BalanceGraphConstants.TITLE_SIZE.value)
         self.text_renderer.draw_text_over_image(
@@ -298,8 +312,9 @@ class BalanceGraph:
             )
             self.start_y += self.graph_height + 40
 
-        # Draw daily balance table
+        # Draw daily balance table and View More button
         self.draw_table()
+        self.draw_view_more_button()
 
     def expand_recurring_transactions(self, transactions_df):
         """Expand recurring transactions into individual occurrences based on recurrence and end_date.
@@ -380,13 +395,66 @@ class BalanceGraph:
         num_rows = len(self.daily_balances) if hasattr(self, 'daily_balances') else 0
         height += num_rows * BalanceGraphConstants.TABLE_ROW_HEIGHT.value
 
+        # View More button + spacing
+        height += (
+            BalanceGraphConstants.VIEW_MORE_BTN_MARGIN_TOP.value
+            + BalanceGraphConstants.VIEW_MORE_BTN_HEIGHT.value
+        )
+
         # Bottom padding
         height += 50
 
         return height
 
+    def draw_view_more_button(self):
+        """Draw the cutout 'View More' button below the daily balance table."""
+        if not self.background:
+            self.view_more_btn_bounds = None
+            return
+
+        self.start_y += BalanceGraphConstants.VIEW_MORE_BTN_MARGIN_TOP.value
+        btn_x = ViewConstants.CARD_X.value + BalanceGraphConstants.START_X_OFFSET.value
+        btn_y = self.start_y
+
+        btn_w = BalanceGraphConstants.VIEW_MORE_BTN_WIDTH.value
+        btn_h = BalanceGraphConstants.VIEW_MORE_BTN_HEIGHT.value
+        btn_text = BalanceGraphConstants.VIEW_MORE_BTN_TEXT.value
+        text_size = BalanceGraphConstants.VIEW_MORE_BTN_TEXT_SIZE.value
+
+        font = self.text_renderer.get_font(ViewConstants.FONT_TYPE.value, text_size)
+        text_width = calculate_text_width(btn_text, text_size, font)
+        text_x = btn_w / 2 - text_width / 2
+
+        draw_button_cutout(
+            self.text_renderer,
+            self.background.texture_id,
+            btn_x,
+            btn_y,
+            btn_w,
+            btn_h,
+            btn_text,
+            text_width,
+            font,
+            text_x,
+            BalanceGraphConstants.VIEW_MORE_BTN_TEXT_OFFSET_Y.value,
+            text_size,
+            BalanceGraphConstants.VIEW_MORE_BTN_TEXT_THICKNESS.value,
+            BalanceGraphConstants.VIEW_MORE_BTN_TEXT_COLOR.value,
+            BalanceGraphConstants.VIEW_MORE_BTN_SHADOW_COLOR.value
+        )
+
+        self.view_more_btn_bounds = (btn_x, btn_y, btn_w, btn_h)
+        self.start_y += btn_h
+
     def handle_click(self, x: float, y: float) -> str:
         """Handle mouse clicks."""
+        if self.view_more_btn_bounds:
+            btn_x, btn_y, btn_w, btn_h = self.view_more_btn_bounds
+            if btn_x <= x <= btn_x + btn_w and btn_y <= y <= btn_y + btn_h:
+                self.projection_days += BalanceGraphConstants.PROJECTION_INCREMENT_DAYS.value
+                self.daily_balances = self._calculate_daily_balances(
+                    None, self.planned_for_table, self.current_balance, self.projection_days
+                )
         return None
 
     def handle_mouse_move(self, x: float, y: float):

@@ -1,4 +1,4 @@
-# Spend-aholic
+# Spend-a-holic
 
 <img width="1018" height="798" alt="Screenshot 2027-01-01 135528" src="https://github.com/user-attachments/assets/2213e7e9-96da-42fc-ae78-0318420d028c" />
 

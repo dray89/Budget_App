@@ -1,7 +1,8 @@
 # Spend-aholic
 
 <img width="1000" height="787" alt="Screenshot 2026-12-29 083304" src="https://github.com/user-attachments/assets/0d457e9c-984b-4389-8e07-e638868f8ec5" />
-<img width="1025" height="812" alt="Screenshot 2026-12-29 173729" src="https://github.com/user-attachments/assets/dd6ac7b6-4463-4518-a535-6f762b7dc4e6" />
+<img width="1017" height="800" alt="Screenshot 2027-01-01 140145" src="https://github.com/user-attachments/assets/039b5fec-9d14-4b98-9294-bc8e0144fb57" />
+<img width="1021" height="792" alt="Screenshot 2027-01-01 140108" src="https://github.com/user-attachments/assets/e280f26e-a26e-4ab7-9988-ab858f6ffc9c" />
 
 A desktop cash flow management and balance-forecasting application built with Python, OpenGL/GLFW, SQLite, and Plaid API integration.
 
